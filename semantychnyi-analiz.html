@@ -559,6 +559,14 @@ code,pre,.tp-m,.tp-code{font-variant-ligatures:none}
 .nw .eps,.pt .eps,.tp-mark .eps,.alt.new .eps{color:inherit}
 /* за посиланням на слайд заголовок не ховається під верхню панель */
 .slide{scroll-margin-top:110px}
+/* головна, проєкт, про курс: вузька колонка посередині, як у змісті ПТП */
+.tp-page:has(.hub) .tp-wrap{max-width:calc(46rem + 2*var(--space-4))}
+.tp-page:has(.hub) .hero{background:none;border-bottom:0}
+.tp-page:has(.hub) .hero .tp-wrap{padding-block:var(--space-7) var(--space-4)}
+.tp-page:has(.hub) .tp-sections a:first-child{margin-left:0;padding-left:0}
+/* план лекції лише в меню ліворуч (кнопка «План»), без карток на першому слайді */
+.title-slide:has(.plan){grid-template-columns:minmax(0,48rem)!important}
+.title-slide>:has(>.plan){display:none}
 </style>
 
 <div class="tp-page">
