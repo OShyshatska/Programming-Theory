@@ -1,0 +1,946 @@
+<title>Розвиток основних понять програмування</title>
+<script>
+/* tp-theme-sync: each course page lives on its own origin, so the chosen theme
+   travels in the link (#…&tp-dark / #tp-light) and is saved on arrival. */
+(() => {
+  const root = document.documentElement, RX = /(^#|&)tp-(dark|light)(?=&|$)/;
+  const save = t => { try { localStorage.setItem('tp-theme', t); } catch (_) {} };
+  const m = RX.exec(location.hash);
+  if (m) {
+    root.dataset.theme = m[2]; save(m[2]);
+    let h = location.hash.replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    if (h === '#') h = '';
+    try { history.replaceState(history.state, '', location.pathname + location.search + h); } catch (_) {}
+  } else {
+    try { const t = localStorage.getItem('tp-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch (_) {}
+  }
+  const tag = a => {
+    const t = root.dataset.theme;
+    if (t !== 'dark' && t !== 'light') return;
+    const href = a.getAttribute('href') || '';
+    if (!/^https:\/\/claude\.ai\/artifact\//.test(href)) return;
+    const [base, hash = ''] = href.split('#');
+    let h = ('#' + hash).replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    h = h === '#' ? '#tp-' + t : h + '&tp-' + t;
+    a.setAttribute('href', base + h);
+  };
+  const onLink = e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) tag(a); };
+  ['pointerdown', 'click', 'auxclick', 'contextmenu', 'keydown'].forEach(ev => addEventListener(ev, onLink, true));
+  // a plain click on a course page opens it in this same tab (Ctrl/middle click still opens a new one)
+  addEventListener('click', e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href^="https://claude.ai/artifact/"]');
+    if (a) a.setAttribute('target', '_top');
+  }, true);
+})();
+</script>
+<style>/* primary buttons (pager «далі», trainer actions): soft accent, like the current plan item */
+.tp-btn.primary,.btn.primary{background:var(--accent-soft)!important;border-color:var(--accent-soft)!important;color:var(--ink)!important;font-weight:500!important}
+.tp-btn.primary:not(:disabled):hover,.btn.primary:not(:disabled):hover{background:var(--accent-soft)!important;border-color:var(--accent)!important;color:var(--ink)!important}
+</style>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Literata:opsz,wght@7..72,600;7..72,700&display=swap">
+<style>
+/* Стиль: дизайн-система «Теорія програмування · стиль» (kit/tp.css), далі — правила цієї лекції на тих самих токенах. */
+/* Теорія програмування · стиль: tp.css — tokens.json + components/bundle.css in one file for lecture and practical pages.
+   Regenerate when either changes; do not edit by hand. */
+:root {
+  --bg: #f8f7f4;
+  --surface: #ffffff;
+  --surface-sunk: #f0efeb;
+  --line: #e2e0da;
+  --line-strong: #8f8c83;
+  --scroll: #c4c1b9;
+  --ink: #1d1e25;
+  --ink-muted: #4b4c56;
+  --accent: #4b58a6;
+  --accent-soft: #eceefa;
+  --on-accent: #ffffff;
+  --nt: #4b58a6;
+  --term: #0f766e;
+  --eps: #585962;
+  --mark: #fbe7b5;
+  --mark-ink: #3e3000;
+  --ok: #17663f;
+  --ok-soft: #ddf1e5;
+  --wip: #7a4d00;
+  --wip-soft: #f8ecd2;
+  --bad: #b42318;
+  --bad-soft: #fbe3df;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --measure: 44rem;
+  --page-max: 76rem;
+  --touch: 40px;
+  --bp-narrow: 720px;
+  --font-display: "Literata", Georgia, "Times New Roman", serif;
+  --font-body: "Golos Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+}
+/* Теорія програмування — component styles. Every value comes from tokens.css; prefix tp-. */
+
+/* ---------- base ---------- */
+html{font-size:18px;-webkit-text-size-adjust:100%}
+@media (max-width:720px){html{font-size:17px}}
+.tp-page{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6}
+.tp-page *{box-sizing:border-box}
+.tp-page a{color:var(--accent);text-underline-offset:3px}
+.tp-page :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tp-page h1,.tp-page h2,.tp-page h3{font-family:var(--font-display);line-height:1.25;text-wrap:balance;margin:0}
+.tp-page h1{font-size:2rem;font-weight:700}
+.tp-page h2{font-size:1.5rem;font-weight:700}
+.tp-page h3{font-size:1.08rem;font-weight:600}
+.tp-page p{margin:0}
+.tp-muted{color:var(--ink-muted)}
+.tp-small{font-size:.94rem;line-height:1.5}
+.tp-label{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+
+/* scrollbars: thin and quiet, both themes */
+*{scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--line-strong);background-clip:padding-box}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+*::-webkit-scrollbar-corner{background:transparent}
+
+/* ---------- layout ---------- */
+.tp-wrap{max-width:var(--page-max);margin:0 auto;padding-left:max(var(--space-4),env(safe-area-inset-left,0px));padding-right:max(var(--space-4),env(safe-area-inset-right,0px))}
+.tp-prose{max-width:var(--measure);display:flex;flex-direction:column;gap:var(--space-3)}
+.tp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--space-5);align-items:start}
+.tp-cols > *{min-width:0}
+.tp-stack{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.tp-scroll{overflow-x:auto;max-width:100%}
+@media (max-width:720px){
+  .tp-cols{grid-template-columns:minmax(0,1fr)}
+  .tp-page h1{font-size:1.6rem}
+  .tp-page h2{font-size:1.3rem}
+}
+
+/* ---------- notation ---------- */
+.tp-nt{color:var(--nt);font-family:var(--font-mono);font-weight:600}
+.tp-nt sub,.tp-t sub{font-size:.7em;font-weight:500}
+.tp-t{color:var(--term);font-family:var(--font-mono)}
+.tp-eps{color:var(--eps);font-family:var(--font-mono);font-style:italic}
+.tp-var{font-family:var(--font-mono)}
+.tp-mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 .15em}
+.tp-mark .tp-nt,.tp-mark .tp-t{color:inherit}
+.tp-del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through 1.5px;border-radius:3px;padding:0 .15em}
+.tp-del .tp-nt,.tp-del .tp-t{color:inherit}
+.tp-m{font-family:var(--font-mono);font-size:.94em;white-space:nowrap}
+.tp-state{font-family:var(--font-mono);font-size:.92rem;background:var(--surface-sunk);border-radius:var(--radius-sm);padding:.05em .4em;white-space:nowrap}
+
+/* grammar */
+.tp-gram{font-family:var(--font-mono);font-size:.98rem;display:flex;flex-direction:column;gap:var(--space-1);overflow-x:auto}
+.tp-rule{display:grid;grid-template-columns:minmax(2.4em,auto) auto minmax(0,1fr);gap:0 .5em;align-items:baseline;white-space:nowrap}
+.tp-rule > :first-child{text-align:right}
+.tp-arrow,.tp-bar{color:var(--ink-muted)}
+.tp-bar{padding:0 .3em}
+
+/* code */
+.tp-code{margin:0;font-family:var(--font-mono);font-size:.95rem;line-height:1.6;background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto;white-space:pre;color:var(--ink)}
+.tp-code .kw{color:var(--term);font-weight:500}
+.tp-code .cm{color:var(--ink-muted);font-style:italic}
+
+/* ---------- theory blocks ---------- */
+.tp-def,.tp-thm,.tp-ex{border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-def{background:var(--surface);border:1px solid var(--line)}
+.tp-thm{background:var(--accent-soft)}
+.tp-ex{border:1px dashed var(--line-strong)}
+.tp-def > .tp-label:first-child,.tp-thm > .tp-label:first-child,.tp-ex > .tp-label:first-child{margin-bottom:-2px}
+.tp-thm > .tp-label:first-child{color:var(--accent)}
+.tp-def b,.tp-thm b{font-weight:600}
+.tp-formula{font-family:var(--font-mono);background:var(--surface-sunk);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);overflow-x:auto;line-height:1.8}
+
+/* proof by steps */
+.tp-proof{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-proof .tp-step{padding-top:var(--space-2);border-top:1px solid var(--line)}
+.tp-proof .tp-step:first-of-type{border-top:0;padding-top:0}
+.tp-proof .tp-step[hidden]{display:none}
+.tp-proof .tp-step b{font-weight:600}
+
+/* ---------- interactive ---------- */
+.tp-btn{font:500 .95rem/1.2 var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm);min-height:var(--touch);padding:0 var(--space-4);cursor:pointer;display:inline-flex;align-items:center;gap:var(--space-2)}
+.tp-btn:hover{border-color:var(--accent)}
+.tp-btn:disabled{opacity:.45;cursor:default}
+.tp-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.tp-btn.small{min-height:32px;padding:0 var(--space-3);font-size:.85rem}
+.tp-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.tp-input{font:400 .95rem/1.4 var(--font-mono);color:var(--ink);background:var(--surface-sunk);border:1px solid var(--line-strong);border-radius:var(--radius-md);min-height:var(--touch);padding:var(--space-2) var(--space-3);min-width:0;width:100%}
+textarea.tp-input{min-height:7rem;resize:vertical;line-height:1.6}
+
+.tp-status{display:inline-flex;align-items:center;gap:var(--space-1);font-size:.84rem;font-weight:600;line-height:1.5;padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.tp-status.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-status.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-status.bad{background:var(--bad-soft);color:var(--bad)}
+.tp-status.neutral{background:var(--surface-sunk);color:var(--ink-muted)}
+.tp-verdict{border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);font-weight:500}
+.tp-verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-verdict.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-verdict.bad{background:var(--bad-soft);color:var(--bad)}
+
+.tp-trainer{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.tp-trainer-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line)}
+.tp-trainer-body{padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-trainer-foot{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line);background:var(--surface-sunk)}
+.tp-count{font-family:var(--font-mono);font-size:.86rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+
+.tp-tape{display:flex;gap:3px;overflow-x:auto;padding-block:var(--space-1)}
+.tp-cell{flex:none;min-width:2.2rem;height:2.4rem;display:grid;place-items:center;font-family:var(--font-mono);font-size:1.1rem;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-sm)}
+.tp-cell.cur{background:var(--mark);color:var(--mark-ink);border-color:var(--mark-ink)}
+.tp-cell.done{color:var(--ink-muted)}
+
+/* ---------- stepper: progress line for step-by-step algorithms ---------- */
+.tp-steps{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-phases{display:flex;gap:var(--space-5);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tp-phases::-webkit-scrollbar{display:none}
+.tp-ph{flex:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;padding:0 0 var(--space-2);color:var(--ink-muted);font:500 .95rem/1.3 var(--font-body);cursor:pointer;white-space:nowrap}
+.tp-ph:hover{color:var(--ink)}
+.tp-ph.on{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-phn{color:var(--ink-muted);font-weight:400;font-variant-numeric:tabular-nums;margin-left:6px}
+.tp-track{display:flex;align-items:center;padding:10px 4px}
+.tp-track i{flex:1;min-width:6px;height:2px;background:var(--line)}
+.tp-track i.done{background:var(--accent)}
+.tp-dot{flex:none;position:relative;width:12px;height:12px;border-radius:50%;border:0;padding:0;background:var(--line-strong);cursor:pointer}
+.tp-dot::after{content:"";position:absolute;inset:-10px}
+.tp-dot.done{background:var(--accent)}
+.tp-dot.noop{background:var(--surface);box-shadow:inset 0 0 0 2px var(--line-strong)}
+.tp-dot.noop.done{box-shadow:inset 0 0 0 2px var(--accent)}
+.tp-dot.cur{width:18px;height:18px;background:var(--surface);box-shadow:inset 0 0 0 4px var(--accent)}
+.tp-dot:hover:not(.cur){box-shadow:0 0 0 3px var(--accent-soft)}
+.tp-steps-bar{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:center;justify-content:space-between}
+.tp-steps-pos{font-size:.95rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.tp-steps-pos b{color:var(--ink);font-weight:500}
+.tp-seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--radius-sm);overflow:hidden}
+.tp-seg button{border:0;background:var(--surface);color:var(--ink-muted);min-height:36px;padding:0 var(--space-3);font:400 .92rem var(--font-body);cursor:pointer}
+.tp-seg button+button{border-left:1px solid var(--line-strong)}
+.tp-seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);font-weight:500}
+.tp-pager{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.tp-pager .next{margin-left:auto}
+.tp-pager [hidden],.tp-pager[hidden]{display:none}
+
+/* self-check */
+.tp-check{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-check details{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3)}
+.tp-check summary{cursor:pointer;font-weight:500;min-height:28px}
+.tp-check details p{margin-top:var(--space-2);color:var(--ink-muted)}
+
+/* tables */
+.tp-table{border-collapse:collapse;width:100%;font-size:.97rem}
+.tp-table th,.tp-table td{text-align:left;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line);vertical-align:top}
+.tp-table th{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+.tp-table td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+
+/* ---------- chrome: navigation ---------- */
+.tp-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+.tp-top-in{display:flex;align-items:center;gap:var(--space-3);min-height:52px}
+.tp-home{font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;white-space:nowrap}
+.tp-home:hover{color:var(--accent)}
+.tp-sections{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tp-sections::-webkit-scrollbar{display:none}
+.tp-sections a{flex:none;padding:var(--space-3) var(--space-3) calc(var(--space-3) - 2px);font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.tp-sections a:hover{color:var(--ink)}
+.tp-sections a[aria-current="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-tools{display:flex;gap:var(--space-1)}
+.tp-tool{min-width:36px;height:36px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--radius-sm);cursor:pointer;font:600 .82rem var(--font-body)}
+.tp-tool:hover{border-color:var(--accent)}
+.tp-bottom{position:sticky;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tp-bottom-in{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:56px}
+@media (max-width:720px){.tp-home span{display:none}.tp-tools .opt{display:none}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* hover: every enabled control lights up under the cursor (mouse only, not touch) */
+@media (hover:hover){
+  .tp-btn:not(:disabled):hover,.tp-tool:hover,.tp-seg button:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+  .tp-btn.primary:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink));border-color:color-mix(in srgb,var(--accent) 82%,var(--ink));color:var(--on-accent)}
+  .tp-ph:hover{color:var(--accent)}
+}
+
+
+/* ---------- lecture layer: plan sidebar + one section at a time, sticky top bar and bottom pager ---------- */
+html{font-size:calc(18px * var(--zoom,1))}
+@media (max-width:720px){html{font-size:calc(17px * var(--zoom,1))}}
+body{margin:0;background:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+.tp-page input,.tp-page textarea{color:var(--ink)}
+.app{display:grid;grid-template-columns:18rem minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:env(safe-area-inset-top,0px);height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--surface);padding:var(--space-4) var(--space-3) var(--space-6)}
+.side .ttl{font-family:var(--font-display);font-weight:700;font-size:1.05rem;line-height:1.25;margin:var(--space-1) var(--space-2) var(--space-4);text-wrap:balance}
+.side ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.side a{display:grid;grid-template-columns:4.6rem 1fr;gap:var(--space-1);padding:var(--space-2);border-radius:var(--radius-sm);color:var(--ink);text-decoration:none;font-size:.92rem;line-height:1.35}
+.side a .sec{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-muted);padding-top:.12rem}
+.side a:hover{background:var(--surface-sunk)}
+.side a[aria-current="true"]{background:var(--accent-soft);font-weight:500}
+.side a[aria-current="true"] .sec{color:var(--accent)}
+@media (min-width:821px){.app.collapsed{grid-template-columns:minmax(0,1fr)}.app.collapsed .side{display:none}}
+.main{min-width:0;display:flex;flex-direction:column}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-5);background:var(--surface);border-bottom:1px solid var(--line);min-height:52px}
+.bar .where{font-size:.92rem;color:var(--ink-muted);min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{flex:1;padding:var(--space-5) var(--space-6) var(--space-7);max-width:96rem;width:100%}
+.slide-head{margin-bottom:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1)}
+.pager-bar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) var(--space-5) calc(var(--space-2) + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+.pager-bar .tp-btn{display:block;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:38px}
+.pager-bar .tp-btn.ghost{visibility:hidden}
+@media (max-width:1100px){.tp-cols,.title-slide,.two{grid-template-columns:minmax(0,1fr)!important}}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;width:min(19rem,85vw);z-index:20;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.25)}
+  .side.open{transform:none}
+  .stage{padding:var(--space-4) var(--space-4) var(--space-6)}
+  .bar,.pager-bar{padding-left:var(--space-4);padding-right:var(--space-4)}
+  .tp-home span,#fsBtn,#zoomOut,#zoomIn{display:none}
+}
+@media (prefers-reduced-motion:reduce){.side{transition:none}}
+
+.title-slide{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--space-6);align-items:start}
+.plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:var(--space-2)}
+.plan a{display:block;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);text-decoration:none;color:var(--ink);font-size:.92rem;line-height:1.4}
+.plan a:hover{border-color:var(--accent)}
+.plan a b{font-family:var(--font-mono);font-weight:500;font-size:.8rem;color:var(--ink-muted);display:block}
+.tp-page ul.tight,.tp-page ol.tight{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:var(--space-1)}
+.kw{color:var(--term);font-family:var(--font-mono)}
+.tag{font-size:.84rem;background:var(--surface-sunk);color:var(--ink-muted);padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.fld{display:flex;flex-direction:column;gap:var(--space-1);font-size:.88rem;color:var(--ink-muted);min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-3)}
+.err{color:var(--bad);font-size:.92rem}
+
+
+/* ---------- terms ---------- */
+.term{font-family:var(--font-mono);font-size:.95rem;line-height:1.85;overflow-wrap:anywhere}
+.term .cf{font-weight:600}
+.term .bf{color:var(--term)}
+.term .dn{color:var(--nt)}
+.term .cst{text-decoration:overline;text-decoration-thickness:1.5px}
+.term .pend{color:var(--wip)}
+.term .pend code{font-family:inherit;color:var(--ink)}
+.term .next{outline:1.5px dashed var(--accent);outline-offset:1px;border-radius:3px}
+.term .fresh{background:var(--mark);color:var(--mark-ink);border-radius:3px}
+.term .fresh .pend,.term .fresh .bf,.term .fresh .dn,.term .fresh .pend code{color:inherit}
+.box{background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);overflow-x:auto}
+.pre{white-space:pre;overflow-wrap:normal}
+.hist{display:flex;flex-direction:column;gap:0;max-height:24rem;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md)}
+.hist div{padding:var(--space-1) var(--space-3);border-top:1px solid var(--line)}
+.hist div:first-child{border-top:0}
+.hist div.cur{background:var(--accent-soft)}
+.rulebox{font-size:.92rem;display:flex;flex-direction:column;gap:var(--space-1);min-height:1.6em}
+.rulebox .rn{font-family:var(--font-mono);color:var(--accent);font-weight:600}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:30rem;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md)}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2);padding:var(--space-1) var(--space-3);border-top:1px solid var(--line);font-family:var(--font-mono);font-size:.88rem;line-height:1.7}
+.log li:first-child{border-top:0}
+.log li .tx{overflow-wrap:anywhere}
+.log li .ag{font-family:var(--font-body);font-size:.78rem;color:var(--accent);white-space:nowrap;padding-top:.15rem}
+.log li.cur{background:var(--mark);color:var(--mark-ink)}
+.log li.cur .term *{color:inherit}
+.log li.bad{background:var(--bad-soft);color:var(--bad)}
+.choices{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.choices .tp-btn.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.choices .tp-btn.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.choices .tp-btn.missed{border-style:dashed;border-color:var(--ok);color:var(--ok)}
+.rec{font-family:var(--font-mono);font-size:1.15rem;background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto}
+.case{border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2);background:var(--surface)}
+.case details summary{cursor:pointer;font-size:.9rem;color:var(--accent)}
+.res-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-1) var(--space-3);align-items:baseline}
+.res-grid dt{font-size:.88rem;color:var(--ink-muted)}
+.res-grid dd{margin:0;font-family:var(--font-mono);overflow-wrap:anywhere}
+.fig text{font-family:var(--font-body);font-size:13px;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.fig text.m{font-family:var(--font-mono);font-size:12.5px;fill:var(--term)}
+.fig text.big{font-family:var(--font-mono);font-size:15px;font-weight:600;fill:var(--nt)}
+.fig rect{fill:var(--surface);stroke:var(--line-strong)}
+.fig g.on rect{fill:var(--accent-soft);stroke:var(--accent)}
+.fig path,.fig line{fill:none;stroke:var(--line-strong);stroke-width:1.4}
+.fig .acc{stroke:var(--accent);stroke-width:1.8}
+.fig .dash{stroke-dasharray:5 4}
+.fig .ah{fill:var(--line-strong)}
+.fig .ah2{fill:var(--accent)}
+.fig g[data-k]{cursor:pointer}
+</style>
+<style>
+/* ---------- розділи 2–3: схеми понять, вікторини ---------- */
+.cg{width:100%;height:auto;max-height:26rem}
+.cgw{overflow-x:auto}
+@media (max-width:720px){.cg{min-width:440px;max-height:none}}
+.fig g.off{opacity:.13;pointer-events:none}
+.fig g[data-e]{cursor:pointer}
+.fig g[data-e] line{stroke:var(--line-strong);stroke-width:1.5}
+.fig g[data-e].on line{stroke:var(--accent);stroke-width:2.4}
+.fig text.el{font-size:12.5px;fill:var(--accent);paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}
+.fig g[data-e].on text.el{font-weight:600}
+.fig text.s{font-size:11.5px;fill:var(--ink-muted)}
+.fig g.on text.s{fill:var(--ink)}
+.fig g.hl rect{stroke:var(--accent);stroke-width:2.2}
+.info{min-height:5.5rem;display:flex;flex-direction:column;gap:var(--space-2)}
+.info h3{font-size:1.02rem}
+.stepbar{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.stepbar .txt{flex:1 1 14rem;font-size:.94rem;color:var(--ink-muted)}
+.tp-thm.pr > .tp-label:first-child{color:var(--ink-muted)}
+.tp-thm.pr{background:var(--surface-sunk)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.dict{display:flex;flex-direction:column;gap:var(--space-2)}
+.dict .w{font-family:var(--font-display);font-size:1.25rem;font-weight:700}
+.dict ol{margin:0;padding-left:1.3rem;display:flex;flex-direction:column;gap:var(--space-1)}
+.dict button.lnk{font:inherit;color:var(--accent);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.trail{font-family:var(--font-mono);font-size:.9rem;color:var(--ink-muted)}
+.tp-table.cmp td{font-size:.93rem}
+.tp-table.cmp td:first-child{font-weight:500;white-space:nowrap}
+/* long inline formulas wrap on phones instead of widening the page */
+@media (max-width:720px){.tp-prose .tp-m,.tp-check .tp-m,.tp-def .tp-m,.tp-thm .tp-m,.tp-ex .tp-m{white-space:normal;overflow-wrap:anywhere}}
+</style>
+
+
+<div class="tp-page">
+<div class="app">
+<nav class="side" id="side" aria-label="План лекції">
+  <div class="ttl">Розвиток основних понять програмування</div>
+  <ol id="toc"></ol>
+</nav>
+<div class="main">
+  <div class="bar">
+    <button class="tp-btn small" id="menuBtn" aria-controls="side" aria-expanded="true">☰ <span id="menuLbl">Сховати план</span></button>
+    <a class="tp-home" href="https://claude.ai/artifact/EqFuboQ6ScGHsjJb7WLbdj" target="_blank" rel="noopener">← <span>Зміст курсу</span></a>
+    <span class="where" id="where"></span>
+    <div class="tp-tools">
+      <button class="tp-tool" id="zoomOut" aria-label="Зменшити шрифт">A−</button>
+      <button class="tp-tool" id="zoomIn" aria-label="Збільшити шрифт">A+</button>
+      <button class="tp-tool" id="themeBtn" aria-label="Світла або темна тема">◐</button>
+      <button class="tp-tool" id="fsBtn" aria-label="На весь екран">⛶</button>
+    </div>
+  </div>
+  <main class="stage" id="stage">
+
+<!-- 0 -->
+<section class="slide" data-sec="Вступ" data-title="Тема і план">
+  <div class="title-slide">
+    <div class="tp-stack">
+      <span class="tp-label">Теорія програмування · Тема 5 · Розділ 2, § 2.1–2.3 · Посібник: М. С. Нікітченко</span>
+      <h1>Предметні області та методи їх опису. Розвиток основних понять програмування</h1>
+      <p class="tp-muted">У розділі 1 ми формалізували одну конкретну мову. Тепер відступимо на крок назад і запитаємо: що таке програма і програмування взагалі? Словникові визначення тут не допомагають, тож поняття доведеться розвивати за загальними законами пізнання — від абстрактного до конкретного.</p>
+      <div class="tp-def">
+        <span class="tp-label">Три принципи композиційно-номінативного підходу</span>
+        <ul class="tight">
+          <li><b>Розвиток</b> (від абстрактного до конкретного): поняття програми уточнюється поступово, від найабстрактніших визначень до багатших.</li>
+          <li><b>Композиційність</b>: програми — функції, побудовані з інших функцій спеціальними операціями, композиціями.</li>
+          <li><b>Номінативність</b>: для роботи з програмами і даними використовують відношення іменування.</li>
+        </ul>
+        <p class="tp-small tp-muted">Ідеї сягають давнини: розвиток — Геракліт, Гегель; композиційність мовних виразів — Фреге, Карнап; композиційне програмування — В. Н. Редько; іменування — від Аристотеля до Кріпке.</p>
+      </div>
+      <p class="tp-small tp-muted">Попередня лекція: <a href="https://claude.ai/artifact/PJ357jxWbmgsnCPvHyZUAf" target="_blank" rel="noopener">тема 4, коректність програм</a>. Перехід між розділами: кнопки внизу, стрілки ← → або план ліворуч.</p>
+    </div>
+    <div class="tp-stack">
+      <h3>План лекції</h3>
+      <div class="plan" id="plan"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="slide" data-sec="§ 2.1" data-title="Словникові визначення програми" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Почнемо з того, що кажуть словники. <b>Етимологія:</b> грецьке <i>prographein</i> — попередній запис (<i>pro</i> — перед, <i>graphein</i> — писати); пізніше латинське <i>programma</i> — письмове повідомлення.</p>
+      <p>У визначеннях програми трапляються слова «план», «послідовність», «дія», «інструкція», «програмування», «комп’ютер». Але визначення плану знову посилається на програму. Спробуйте пройти цим ланцюжком у тренажері.</p>
+      <div class="tp-def"><span class="tp-label">Два висновки</span>
+        <ol class="tight">
+          <li>Словникові визначення ведуть до <b>хибного кола</b>: замість розкриття терміна — тавтологія «програма — це план, а план — це програма».</li>
+          <li>Поняття програми <b>дуже широке</b>: його не можна визначити як конкретизацію іншого поняття, за родовидовою схемою Аристотеля.</li>
+        </ol>
+      </div>
+      <p>Проте словники дають початкове уявлення про значення термінів — «Не бійтесь заглядати у словник», як радив М. Т. Рильський. Питання «як визначати такі загальні терміни?» виводить нас із програмування до <b>гносеології</b> (епістемології) — науки про взаємини суб’єкта та об’єкта, закони, форми й методи пізнання.</p>
+    </div>
+    <div class="tp-trainer" id="dict">
+      <div class="tp-trainer-head"><h3>Пошук у словнику</h3><span class="tp-count" data-role="count"></span></div>
+      <div class="tp-trainer-body">
+        <div class="dict" data-role="entry"></div>
+        <div class="trail" data-role="trail"></div>
+        <div data-role="verdict"></div>
+      </div>
+      <div class="tp-trainer-foot"><button class="tp-btn" type="button" data-role="reset">Спочатку</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-sec="§ 2.2" data-title="Гносеологічний підхід. Тріада розвитку" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <div class="tp-thm pr"><span class="tp-label">Принцип гносеологічності</span>
+        <p>Уточнення основних понять програмування здійснюється відповідно до загальних законів гносеології, застосування яких має програмологічну спрямованість.</p>
+      </div>
+      <p>Загальноприйнятих законів пізнання немає, є різні школи. Досліднику лишається приєднатися до однієї зі шкіл, розробити власний підхід або ігнорувати гносеологію. Як у шахах: власний дебют — надто дорого, ігнорувати теорію дебютів — програш на початку партії. Обираємо підхід, найближчий до практики програмування, де головне — <b>поступове уточнення</b>. Такий підхід — <b>діалектична логіка</b> Гегеля.</p>
+      <div class="tp-def"><span class="tp-label">Принципи побудови системи категорій</span>
+        <ol class="tight">
+          <li>Розвиток від абстрактного (бідного за смислом) до конкретного (багатшого).</li>
+          <li>Тріадичний розвиток: від категорії до протилежної і їх об’єднання в третій.</li>
+          <li>Три групи категорій — три етапи пізнання: <b>синкретичний</b> (зовнішні відношення предмета), <b>аналітичний</b> (внутрішня структура), <b>синтетичний</b> (єдність зовнішнього і внутрішнього).</li>
+        </ol>
+        <p class="tp-small tp-muted">Приклади категорій: абстрактне — конкретне, якість — кількість — міра, елемент — частина — ціле, форма — зміст, явище — сутність, одиничне — особливе — всезагальне.</p>
+      </div>
+      <div class="tp-thm pr"><span class="tp-label">Принцип програмологічної проекції категорій</span>
+        <p>Категорії розглядаються лише в тих аспектах, які відображають властивості програмування.</p>
+      </div>
+      <p><b>Закон заперечення заперечення:</b> зміна заперечує змінюване, наступне заперечення веде не до повторення початкового, а до нового рівня розвитку зі збереженням його властивостей. <b>Абстрактне</b> (лат. <i>abstractio</i> — відволікання) — одностороннє, просте; <b>конкретне</b> (лат. <i>concretus</i> — зрощене) — єдність багатьох сторін.</p>
+    </div>
+    <div class="tp-trainer" id="triad">
+      <div class="tp-trainer-head"><h3>Тріада розвитку: теза — антитеза — синтез</h3><span class="tag">рис. 2.1</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-seg" data-role="seg"></div>
+        <div data-role="svg"></div>
+        <div class="stepbar" data-role="steps"></div>
+        <div class="info" data-role="info"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-sec="§ 2.2" data-title="Принцип розвитку та його наслідки" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Зміст поняття задають судження про властивості предмета. Сукупність суджень на певному етапі дослідження — <b>рівень абстракції</b>. Крок конкретизації вводить нові поняття і судження, що розкривають нові властивості.</p>
+      <div class="tp-thm"><span class="tp-label">Принцип розвитку (від абстрактного до конкретного)</span>
+        <p>Програмні поняття уточнюються у процесі розвитку: від найабстрактніших уявлень про загальні істотні властивості програм і програмування — до конкретніших, специфічних, і нарешті до розкриття понять у їх багатстві та взаємозв’язках.</p>
+      </div>
+      <p>Принцип не абсолютний: його треба брати в єдності з рухом від конкретного до абстрактного, пам’ятаючи про відносність аспектів (діалектика понять).</p>
+      <div class="tp-def"><span class="tp-label">Наслідки принципу розвитку</span>
+        <ul class="tight">
+          <li><b>Фіксації рівня абстракції</b>: чітко вказувати рівень, що розглядається.</li>
+          <li><b>Достатньої підстави</b>: в умовиводах — лише властивості, явно визначені раніше.</li>
+          <li><b>Інкапсуляції рівнів</b>: не використовувати властивості, задані на інших рівнях і не визначені на поточному.</li>
+          <li><b>Кумулятивності</b>: попередні властивості не відкидаються, а зберігаються на нових рівнях, можливо, в іншій формі.</li>
+          <li><b>Генетичності</b>: структури програм похідні від їх генетичних структур (структур породження).</li>
+          <li><b>Єдності логічного та історичного</b>: підстава вибору напрямку розвитку; варіант принципу єдності теорії та практики.</li>
+        </ul>
+      </div>
+      <div class="tp-ex"><span class="tp-label">Підсумок гносеологічних положень</span>
+        <p>Предмети пов’язані між собою, тож кожен — єдність багатьох сторін і не визначається одним визначенням. Спочатку беремо деякі аспекти (абстрактно), далі уточнюємо — за родовидовою схемою або, загальніше, за тріадою розвитку. Вибір аспектів залежить від мети, зазвичай за схемою: зовнішні — внутрішні — взаємозв’язок. Принципи діють на філософському, науковому і формальному рівнях.</p>
+      </div>
+    </div>
+    <div class="tp-trainer" id="prin">
+      <div class="tp-trainer-head"><h3>Який принцип?</h3><span class="tp-count" data-role="score"></span></div>
+      <div class="tp-trainer-body" data-role="cases"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-sec="§ 2.3.1" data-title="Початкова тріада понять програмування" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>З чого почати розвиток? Поняття програми і програмування все одно виводять на всезагальне — <b>людство (суспільство)</b>. Його особливі сфери — освіта, охорона здоров’я, оборона… Серед них сфера практичної діяльності, пов’язаної з програмами, — <b>сфера інформатизації</b>. За принципом програмологічної проекції беремо її за всезагальне. Теорію розглядаємо на трьох рівнях (рис. 2.2): <b>філософському</b> (категорії), <b>науковому</b> (наукові поняття), <b>формальному</b> (формальні поняття).</p>
+      <p><b>Філософський рівень.</b> Суб’єкт у діяльнісному аспекті діє цілеспрямовано: <b>ціль</b> — антитеза суб’єкта, їх синтез — <b>засіб</b>. Розвиваючи далі, отримуємо пентаду: суб’єкт — ціль — засіб — використання засобів — створення засобів.</p>
+      <p><b>Науковий рівень.</b> Початок — <b>користувач</b>. Йому протистоїть зовнішній світ як сукупність проблем: ціль користувача — розв’язок <b>проблеми</b>. Синтез — розв’язок проблеми, у програмуванні — <b>програма</b> як план. Користувач — теза, проблема — антитеза, програма — синтез.</p>
+      <div class="tp-def"><span class="tp-label">Тріада цільового призначення програм</span>
+        <p>Задає умови існування і мету програм: програми — засоби розв’язку проблем користувача. Поняття користувача, проблеми і програми — програмологічні проекції категорій суб’єкта, цілі та засобу.</p>
+        <ul class="tight">
+          <li><b>актуальність</b> — користувач обирає важливі для нього проблеми;</li>
+          <li><b>адекватність</b> — програма відповідно (правильно) розв’язує проблему;</li>
+          <li><b>прагматика</b> (від гр. <i>pragma</i> — діло, дія) — користувач користується програмою.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tp-trainer" id="tr1">
+      <div class="tp-trainer-head"><h3>Користувач — проблема — програма</h3><span class="tag">рис. 2.3</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-seg" data-role="seg"></div>
+        <div data-role="svg"></div>
+        <div class="stepbar" data-role="steps"></div>
+        <div class="info" data-role="info"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-sec="§ 2.3.2–2.3.3" data-title="Тріади прагматичності та основних понять" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p><b>Тріада прагматичності</b> розкриває відношення прагматики. Користувач — теза, програма — антитеза; синтез — спосіб користування програмою. Наближаючись до обчислювальної техніки, отримуємо <b>процес виконання</b> (обчислення) програми певним виконавцем, наприклад комп’ютером.</p>
+      <ul class="tight">
+        <li><b>прагматика</b> (програма — користувач);</li>
+        <li><b>обчислюваність</b> (програма — процес виконання): предмет теорії алгоритмів;</li>
+        <li><b>інтерфейс</b> (процес виконання — користувач): людино-машинний діалог, деталізований у стандартах.</li>
+      </ul>
+      <p>Інтерфейс має свої рівні абстракції: без урахування програм і проблем (кольори монітора, швидкість набору), з урахуванням програм (обсяг і розміщення інформації), з урахуванням ще й проблем (чи потрібна реакція в реальному часі).</p>
+      <p><b>Тріада основних понять програмування</b> розкриває адекватність через створення програм — <b>генетичний аспект</b>. Проблема — теза, програма — антитеза, синтез — <b>процес програмування</b>. Саме тут уперше з’являється поняття програмування: суть його — створення єдності проблеми і програми, що її розв’язує.</p>
+      <ul class="tight">
+        <li><b>проблемна орієнтованість</b> процесу програмування;</li>
+        <li><b>генетичність</b> програм («програма — процес програмування»): як телефон відомого бренду, програма від фірми з гарною технологією викликає більше довіри;</li>
+        <li><b>експлікативність</b> («процес програмування — програма»): програма уточнюється від чорної скриньки до структури (деталізація, декомпозиція, <i>refinement</i>).</li>
+      </ul>
+      <p class="tp-formula">адекватність = проблемна орієнтованість × експлікативність</p>
+      <p class="tp-small tp-muted">Символічна, а не формальна формула: чим краще обидва відношення, тим адекватніша програма.</p>
+    </div>
+    <div class="tp-trainer" id="tr23">
+      <div class="tp-trainer-head"><h3>Два оберти розвитку</h3><span class="tag">рис. 2.4, 2.5</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-seg" data-role="seg"></div>
+        <div data-role="svg"></div>
+        <div class="stepbar" data-role="steps"></div>
+        <div class="info" data-role="info"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-sec="§ 2.3.4" data-title="Пентада основних понять програмування" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Три тріади разом вводять п’ять основних понять програмування на професійному рівні: <b>користувач, проблема, програма, процес виконання, процес програмування</b>. Ці поняття з їх відношеннями — <b>пентада основних понять програмування</b>, утворена трьома обертами розвитку (рис. 2.6).</p>
+      <div class="two">
+        <div class="tp-def"><span class="tp-label">Аспекти програми</span><ul class="tight"><li>адекватність</li><li>прагматичність</li><li>обчислюваність</li><li>генетичність</li></ul></div>
+        <div class="tp-def"><span class="tp-label">Аспекти програмування</span><ul class="tight"><li>проблемна орієнтованість</li><li>експлікативність</li></ul></div>
+      </div>
+      <p>Чому оберт «користувач — програма — процес виконання» іде раніше за «проблема — програма — процес програмування»? За <b>принципом історичності</b>: спершу дорогий машинний час змушував дбати про виконання програм, і лише пізніше почали досліджувати методи програмування.</p>
+      <p>Пентада дає визначення програмування різного рівня абстракції. Кожному відповідають свої методи — як у школі: спершу вчать писати букви (синтаксис), потім правильно викладати думки (семантика), потім звертатися до різних людей, нарешті — враховувати обставини спілкування.</p>
+      <div class="tp-ex"><span class="tp-label">Куди далі</span>
+        <p>Ця пентада описує будь-яке програмування — навіть телепрограми чи план роботи на тиждень. Вона розкриває <b>зовнішні</b> властивості програм. За гносеологічними принципами далі треба перейти до <b>внутрішніх</b> аспектів — це тема 6.</p>
+      </div>
+    </div>
+    <div class="tp-trainer" id="pent">
+      <div class="tp-trainer-head"><h3>Пентада і визначення програмування</h3><span class="tag">рис. 2.6</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-row"><span class="tp-label">Оберти:</span><div class="tp-seg" data-role="turns"><button type="button" data-t="0">1</button><button type="button" data-t="1">2</button><button type="button" data-t="2" aria-pressed="true">3</button></div></div>
+        <div class="tp-row"><span class="tp-label">Визначення:</span><div class="tp-seg" data-role="defs"><button type="button" data-d="0">1</button><button type="button" data-d="1">2</button><button type="button" data-d="2">3</button><button type="button" data-d="3">4</button></div></div>
+        <div data-role="svg"></div>
+        <div class="stepbar" data-role="steps"></div>
+        <div class="info" data-role="info"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-sec="Підсумки" data-title="Підсумки і контрольні питання" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <h3>Що ми зробили</h3>
+      <ul class="tight">
+        <li>Показали, що словникові визначення програми ведуть до хибного кола, а саме поняття надто широке для родовидового визначення.</li>
+        <li>Обрали гносеологічну основу — спрощену діалектичну логіку — і сформулювали принципи гносеологічності, програмологічної проекції, розвитку та його наслідки.</li>
+        <li>Розгорнули поняття на трьох рівнях: філософському, науковому, формальному.</li>
+        <li>Побудували тріади «користувач — проблема — програма», «користувач — програма — процес виконання», «проблема — програма — процес програмування» і пентаду основних понять програмування з її відношеннями.</li>
+      </ul>
+      <p>Далі (тема 6, § 2.4–2.7): внутрішні аспекти програм — тріада і пентада основних програмних понять, сутнісні та семіотичні аспекти, програми і мови.</p>
+    </div>
+    <div class="tp-stack">
+      <h3>Контрольні питання (1–12 до розділу 2)</h3>
+      <div class="tp-check">
+        <details><summary>1. Проаналізуйте словникові визначення програми та програмування.</summary><p>Вони використовують слова «план», «послідовність», «інструкція» тощо, але визначення плану знову посилається на програму: виникає хибне коло. Поняття програми надто широке, щоб визначити його через рід і вид.</p></details>
+        <details><summary>2. Розкрийте зміст принципу гносеологічності.</summary><p>Основні поняття програмування уточнюються за загальними законами гносеології, конкретизованими для програмування і теорії програмування (програмології).</p></details>
+        <details><summary>3. Наведіть приклади категорій.</summary><p>Абстрактне — конкретне, об’єктивне — суб’єктивне, якість — кількість — міра, елемент — частина — ціле, форма — зміст, явище — сутність, одиничне — особливе — всезагальне.</p></details>
+        <details><summary>4. Розкрийте зміст принципу програмологічної проекції.</summary><p>Категорії розглядаються лише в тих аспектах, які відображають властивості програмування.</p></details>
+        <details><summary>5. Розкрийте зміст категорій «абстрактне» та «конкретне».</summary><p>Абстрактне — одностороннє, просте, нерозвинуте; конкретне — єдність різних сторін, багатостороннє, системне.</p></details>
+        <details><summary>6. Як формулюється принцип розвитку?</summary><p>Програмні поняття уточнюються від найабстрактніших уявлень про загальні істотні властивості до конкретніших і, нарешті, до розкриття в багатстві та взаємозв’язках.</p></details>
+        <details><summary>7. Як розуміється відносний характер принципу розвитку?</summary><p>Принцип береться в єдності з рухом від конкретного до абстрактного; слід враховувати відносність аспектів, їх переходи одне в одне і складні взаємовідношення понять (діалектика понять).</p></details>
+        <details><summary>8. Які поняття та відношення утворюють початкову тріаду?</summary><p>Користувач, проблема, програма; відношення актуальності, адекватності, прагматики.</p></details>
+        <details><summary>9. Які поняття та відношення утворюють тріаду прагматичності?</summary><p>Користувач, програма, процес виконання; прагматика, обчислюваність, інтерфейс.</p></details>
+        <details><summary>10. Які поняття та відношення утворюють тріаду основних понять програмування?</summary><p>Проблема, програма, процес програмування; проблемна орієнтованість, генетичність, експлікативність (і адекватність).</p></details>
+        <details><summary>11. Які поняття та відношення утворюють пентаду основних понять програмування?</summary><p>Користувач, проблема, програма, процес виконання, процес програмування з відношеннями актуальності, адекватності, прагматики, обчислюваності, інтерфейсу, проблемної орієнтованості, генетичності та експлікативності.</p></details>
+        <details><summary>12. Наведіть визначення програмування різних рівнів абстракції.</summary><p>Процес побудови програм; … що має на меті розв’язання певних проблем; … актуальних для користувача; … шляхом їх виконання.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+  </main>
+  <nav class="pager-bar" aria-label="Сусідні розділи">
+    <button class="tp-btn" id="prev">← Назад</button>
+    <span class="tp-count" id="pos"></span>
+    <button class="tp-btn primary" id="next">Далі →</button>
+  </nav>
+</div>
+</div>
+</div>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const role=(root,r)=>root.querySelector(`[data-role="${r}"]`);
+const norm=s=>s.replace(/\s+/g,' ').trim();
+const SUBD='₀₁₂₃₄₅₆₇₈₉', sub=i=>String(i).split('').map(d=>SUBD[+d]).join('');
+
+/* ============ схеми понять (тріади, пентади) ============ */
+// spec: {label, w, h, nw, nh, nodes:[{id,x,y,t,s,info:{h,b}}], edges:[{a,b,t,dx,dy,info:{h,b}}], steps:[{show:[ids], text}], intro}
+function diagram(R,spec){
+  const box=role(R,'svg'), info=role(R,'info'), bar=role(R,'steps');
+  const W=spec.w||460, H=spec.h||300, NW=spec.nw||140, NH=spec.nh||48;
+  const N=Object.fromEntries(spec.nodes.map(n=>[n.id,n]));
+  let shown=new Set(spec.nodes.map(n=>n.id)), hl=new Set(), sel=null, k=0;
+  // "a|b" draws a two-line label centred on the point
+  const lines=(t,x)=>{ const p=t.split('|'); return p.length===1?t:p.map((s,i)=>`<tspan x="${x}" dy="${i?'1.15em':`${-(p.length-1)*0.575}em`}">${s}</tspan>`).join(''); };
+  const clip=(a,b)=>{ const dx=b.x-a.x, dy=b.y-a.y, t=Math.min(dx?(NW/2+3)/Math.abs(dx):1e9, dy?(NH/2+3)/Math.abs(dy):1e9); return [a.x+dx*t,a.y+dy*t]; };
+  function draw(){
+    const ed=spec.edges.map((e,i)=>{ const a=N[e.a], b=N[e.b], vis=shown.has(e.a)&&shown.has(e.b), [x1,y1]=clip(a,b), [x2,y2]=clip(b,a);
+      const mx=(a.x+b.x)/2+(e.dx||0), my=(a.y+b.y)/2+(e.dy||0);
+      return `<g data-e="${i}" class="${vis?'':'off'}${sel==='e'+i?' on':''}"><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:transparent;stroke-width:14"/><text class="el" x="${mx}" y="${my}">${lines(e.t,mx)}</text></g>`; }).join('');
+    const nd=spec.nodes.map(n=>`<g data-k="${n.id}" class="${shown.has(n.id)?'':'off'}${sel===n.id?' on':''}${hl.has(n.id)?' hl':''}"><rect x="${n.x-NW/2}" y="${n.y-NH/2}" width="${NW}" height="${NH}" rx="6"/><text x="${n.x}" y="${n.y-(n.s?8:0)}">${n.t}</text>${n.s?`<text class="s" x="${n.x}" y="${n.y+11}">${n.s}</text>`:''}</g>`).join('');
+    box.innerHTML=`<div class="cgw"><svg class="fig cg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(spec.label)}">${ed}${nd}</svg></div>`;
+  }
+  function show(id){
+    sel=id; const it=id==null?null:id[0]==='e'?spec.edges[+id.slice(1)]:N[id];
+    info.innerHTML=it&&it.info?`<h3>${it.info.h}</h3><p>${it.info.b}</p>`:`<p class="tp-small tp-muted">${spec.intro||'Натисніть на поняття або на підпис відношення.'}</p>`;
+    draw();
+  }
+  box.onclick=(e=>{ const g=e.target.closest('g[data-k],g[data-e]'); if(!g||g.classList.contains('off')) return; show(g.dataset.k||'e'+g.dataset.e); });
+  function step(i){
+    k=Math.max(0,Math.min(spec.steps.length-1,i)); const s=spec.steps[k];
+    shown=new Set(s.show); hl=new Set(s.hl||[]);
+    role(bar,'txt').innerHTML=`<b>${k+1}/${spec.steps.length}.</b> ${s.text}`;
+    role(bar,'prev').disabled=k===0; role(bar,'next').disabled=k===spec.steps.length-1;
+    show(s.sel!==undefined?s.sel:null);
+  }
+  if(spec.steps&&bar){
+    bar.innerHTML='<button class="tp-btn small" type="button" data-role="prev">← Крок</button><button class="tp-btn small primary" type="button" data-role="next">Наступний крок</button><button class="tp-btn small" type="button" data-role="full">Уся схема</button><span class="txt" data-role="txt"></span>';
+    role(bar,'prev').onclick=()=>step(k-1); role(bar,'next').onclick=()=>step(k+1);
+    role(bar,'full').onclick=()=>{ k=spec.steps.length-1; step(k); };
+    step(0);
+  } else { if(bar) bar.innerHTML=''; show(null); }
+  return {
+    set(showIds,hlIds,txt){ shown=new Set(showIds||spec.nodes.map(n=>n.id)); hl=new Set(hlIds||[]); if(txt!==undefined&&bar) bar.innerHTML=`<span class="txt">${txt}</span>`; show(null); },
+    select:id=>show(id)
+  };
+}
+// switch between several schemes inside one trainer
+function schemeSwitch(R,specs,names){
+  const seg=role(R,'seg');
+  seg.innerHTML=names.map((n,i)=>`<button type="button" data-s="${i}" aria-pressed="${i===0}">${n}</button>`).join('');
+  let api=diagram(R,specs[0]);
+  seg.addEventListener('click',e=>{ const b=e.target.closest('[data-s]'); if(!b) return; $$('[data-s]',seg).forEach(x=>x.setAttribute('aria-pressed',String(x===b))); api=diagram(R,specs[+b.dataset.s]); });
+  return ()=>api;
+}
+
+/* ============ вікторина з вибором ============ */
+// items: {q, o:[options] (or opts.o), a: index of right option, w: explanation}
+function mcQuiz(R,items,opts={}){
+  let score=0, seen=0;
+  role(R,'cases').innerHTML=items.map((c,i)=>{ const o=c.o||opts.o;
+    return `<div class="case" data-i="${i}"><div>${c.q}</div><div class="choices">${o.map((x,j)=>`<button class="tp-btn small" type="button" data-a="${j}">${x}</button>`).join('')}</div><div data-role="v"></div></div>`; }).join('');
+  role(R,'cases').addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const box=b.closest('.case'); if(box.dataset.done) return; box.dataset.done=1;
+    const c=items[+box.dataset.i], o=c.o||opts.o, ok=+b.dataset.a===c.a; seen++; if(ok) score++;
+    $$('[data-a]',box).forEach(x=>{ if(+x.dataset.a===c.a) x.classList.add(ok?'right':'missed'); else if(x===b) x.classList.add('wrong'); });
+    role(box,'v').innerHTML=`<div class="tp-verdict ${ok?'ok':'bad'}">${ok?'✓':'✕'} ${o[c.a]}. ${c.w}</div>`;
+    role(R,'score').textContent=`правильно ${score} з ${seen}`; });
+}
+
+
+/* ============ tool: словник (§ 2.1) ============ */
+function dictTool(){
+  const R=$('#dict');
+  const E={
+    'програма':{et:'Від грецького prographein — попередній запис; латинське programma — письмове повідомлення.',m:['наперед продуманий [план] якої-небудь діяльності, роботи тощо;','[план] для програмування деякого механізму (як комп’ютер);','послідовність кодів інструкцій, що можна ввести в механізм (наприклад, комп’ютер).']},
+    'план':{m:['креслення або діаграма;','метод досягнення кінцевої мети;','упорядкована класифікація частин проекту або мети;','детальна [програма] дій.']}};
+  let trail=['програма'];
+  function draw(){
+    const w=trail[trail.length-1], e=E[w];
+    role(R,'entry').innerHTML=`<span class="w">${w}</span>${e.et?`<p class="tp-small tp-muted">${e.et}</p>`:''}<ol>${e.m.map(x=>`<li>${x.replace(/\[(.+?)\]/g,(_,t)=>`<button class="lnk" type="button" data-w="${t}">${t}</button>`)}</li>`).join('')}</ol>`;
+    role(R,'trail').textContent='Шлях: '+trail.join(' → ');
+    role(R,'count').textContent=`переходів: ${trail.length-1}`;
+    const loop=trail.length>1&&trail.indexOf(w)<trail.length-1;
+    role(R,'verdict').innerHTML=loop?`<div class="tp-verdict wip">⟲ Повернулися до слова «${w}». Визначення не розкриває змісту — це хибне коло.</div>`:trail.length===1?'<p class="tp-small tp-muted">Натискайте підкреслені слова, щоб перейти до їх визначень.</p>':'';
+  }
+  role(R,'entry').addEventListener('click',e=>{ const b=e.target.closest('[data-w]'); if(!b) return; trail.push(b.dataset.w); draw(); });
+  role(R,'reset').onclick=()=>{ trail=['програма']; draw(); };
+  draw();
+}
+
+/* ============ схеми ============ */
+const TRI=(a,b,c)=>[{...a,id:'a',x:115,y:52},{...b,id:'b',x:345,y:52},{...c,id:'c',x:230,y:232}];
+function triadTool(){
+  const steps=(a,b,c,fin)=>[{show:['a'],text:a,sel:'a'},{show:['a','b'],text:b,sel:'b'},{show:['a','b','c'],text:c,sel:'c'},{show:['a','b','c'],text:fin}];
+  const S1={label:'Тріада розвитку: теща, зять, дружина',h:280,
+    nodes:TRI({t:'Теща',s:'теза',info:{h:'Теза: теща',b:'Хочемо визначити термін «теща». Сам по собі він ще нічого не пояснює.'}},
+      {t:'Зять',s:'антитеза',info:{h:'Антитеза: зять',b:'Із тещею асоціюється протилежний термін — «зять». Два протилежні терміни ще не дають визначення.'}},
+      {t:'Дружина',s:'синтез',info:{h:'Синтез: дружина',b:'Поєднує тещу і зятя: дружина зятя і дочка тещі. Звідси словникове визначення: теща — мати дружини.'}}),
+    edges:[{a:'a',b:'b',t:'заперечення',dy:-8,info:{h:'Заперечення',b:'Перехід від тези до протилежного поняття.'}},{a:'b',b:'c',t:'заперечення',dx:30,info:{h:'Заперечення заперечення',b:'Синтез заперечує антитезу і повертає до тези на новому рівні: дружина пов’язана і з тещею, і з зятем.'}}],
+    steps:steps('Теза: «теща».','Антитеза: «зять».','Синтез: «дружина» поєднує обидва.','Результат: теща — мати дружини.')};
+  const S2={label:'Тріада розвитку: університет',h:280,
+    nodes:TRI({t:'Студенти',s:'теза',info:{h:'Теза: студенти',b:'Перший виокремлений аспект: університет складається зі студентів. Дуже абстрактна характеристика.'}},
+      {t:'Викладачі',s:'антитеза',info:{h:'Антитеза: викладачі',b:'Діалектичне заперечення першого аспекту: університет — це викладачі. Знову неповно.'}},
+      {t:'Навчальний процес',s:'синтез',info:{h:'Синтез: навчальний процес',b:'Університет — студенти та викладачі, пов’язані навчальним процесом (лекції, семінари). Досить конкретно, але під це підпадають і школа, і дитячий садок.'}}),
+    edges:[{a:'a',b:'b',t:'заперечення',dy:-8},{a:'b',b:'c',t:'заперечення',dx:30}],
+    steps:steps('Теза: університет — це студенти.','Антитеза: університет — це викладачі.','Синтез: студенти й викладачі, пов’язані навчальним процесом.','І ця тріада ще абстрактна: далі треба розкривати структуру — навчальні плани, факультети, приміщення.')};
+  const S3={label:'Тріада розвитку: суб’єкт, ціль, засіб',h:280,
+    nodes:TRI({t:'Суб’єкт',s:'теза',info:{h:'Суб’єкт',b:'Філософський рівень: суб’єкт у праксеологічному (діяльнісному) аспекті.'}},
+      {t:'Ціль',s:'антитеза',info:{h:'Ціль',b:'Діяльність суб’єкта цілеспрямована, ціль — його антитеза.'}},
+      {t:'Засіб',s:'синтез',info:{h:'Засіб',b:'Синтез суб’єкта і цілі. Далі тріада розвивається до пентади: суб’єкт — ціль — засіб — використання засобів — створення засобів.'}}),
+    edges:[{a:'a',b:'b',t:'заперечення',dy:-8},{a:'b',b:'c',t:'заперечення',dx:30}],
+    steps:steps('Теза: суб’єкт.','Антитеза: ціль.','Синтез: засіб.','На науковому рівні ця тріада проектується в «користувач — проблема — програма».')};
+  schemeSwitch($('#triad'),[S1,S2,S3],['Теща','Університет','Суб’єкт — ціль — засіб']);
+}
+const N_US={t:'Користувач',s:'суб’єкт',info:{h:'Користувач',b:'Початковий пункт розвитку на науковому рівні; програмологічна проекція категорії суб’єкта.'}};
+const N_PB={t:'Проблема',s:'ціль, мета',info:{h:'Проблема (задача)',b:'Користувачу протистоїть зовнішній світ — сукупність проблем. Ціль користувача — розв’язок проблеми.'}};
+const N_PR={t:'Програма',s:'засіб',info:{h:'Програма',b:'Синтез: програмний розв’язок проблеми, що з’являється як план. Найгірший архітектор відрізняється від бджоли тим, що наперед має ідеальний образ, план.'}};
+const N_EX={t:'Процес виконання',s:'обчислення',info:{h:'Процес виконання',b:'Спосіб користування програмою: її виконання певним виконавцем, наприклад комп’ютером. Тому — процес обчислення програми.'}};
+const N_PG={t:'Процес програмування',s:'генезис програм',info:{h:'Процес програмування',b:'Пов’язує проблему і відповідну програму. Суть програмування — створення єдності проблеми і програми, що її розв’язує.'}};
+const E_ACT={t:'актуальність',info:{h:'Актуальність',b:'Відношення користувача до проблем: насамперед він розв’язує важливі для нього проблеми.'}};
+const E_ADQ={t:'адекватність',info:{h:'Адекватність',b:'Відношення проблеми і програми: програма має найвідповідніше (правильно) розв’язувати проблему.'}};
+const E_PRG={t:'прагматика',info:{h:'Прагматика',b:'Відношення користувача і програми (гр. pragma — діло, дія): користувач користується програмою.'}};
+const E_CMP={t:'обчислюваність',info:{h:'Обчислюваність',b:'Відношення програми і процесу виконання. При конкретизації розгортається в теорію алгоритмів.'}};
+const E_INT={t:'інтерфейс',info:{h:'Інтерфейс',b:'Відношення процесу виконання і користувача: людино-машинний інтерфейс, діалог. Має власні рівні абстракції.'}};
+const E_ORI={t:'проблемна|орієнтованість',info:{h:'Проблемна орієнтованість',b:'Процес програмування спрямований на розв’язок певної проблеми.'}};
+const E_GEN={t:'генетичність,|експлікативність',info:{h:'Генетичність і експлікативність',b:'Генетичність: «програма — процес програмування», якість програми залежить від того, як її створено. Експлікативність: «процес програмування — програма», програма поступово уточнюється від чорної скриньки до структури.'}};
+function tr1Tool(){
+  const sci={label:'Тріада цільового призначення програм',h:280,
+    nodes:TRI(N_US,N_PB,N_PR),
+    edges:[{a:'a',b:'b',...E_ACT,dy:-9},{a:'b',b:'c',...E_ADQ,dx:34},{a:'a',b:'c',...E_PRG,dx:-34}],
+    steps:[{show:['a'],text:'Теза: користувач.',sel:'a'},{show:['a','b'],text:'Антитеза: проблема як ціль користувача.',sel:'b'},{show:['a','b','c'],text:'Синтез: програма — засіб розв’язання проблеми.',sel:'c'},{show:['a','b','c'],text:'Поняття пов’язані відношеннями актуальності, адекватності, прагматики. Натисніть на підпис відношення.'}]};
+  const phil={label:'Пентада категорій філософського рівня',h:300,nw:150,
+    nodes:[{id:'s',x:90,y:50,t:'Суб’єкт',info:{h:'Суб’єкт',b:'Категорія суб’єкта в діяльнісному аспекті.'}},{id:'g',x:370,y:50,t:'Ціль',info:{h:'Ціль',b:'Антитеза суб’єкта: діяльність цілеспрямована.'}},{id:'m',x:230,y:150,t:'Засіб',info:{h:'Засіб',b:'Синтез суб’єкта і цілі.'}},{id:'u',x:90,y:255,t:'Використання засобів',info:{h:'Використання засобів',b:'Розвиток тріади. Програмологічна проекція — процес виконання.'}},{id:'c',x:370,y:255,t:'Створення засобів',info:{h:'Створення засобів',b:'Розвиток тріади. Програмологічна проекція — процес програмування.'}}],
+    edges:[{a:'s',b:'g',t:''},{a:'g',b:'m',t:''},{a:'s',b:'m',t:''},{a:'m',b:'u',t:''},{a:'m',b:'c',t:''}],
+    intro:'Пентада категорій: суб’єкт — ціль — засіб — використання засобів — створення засобів. На науковому рівні їй відповідає пентада основних понять програмування.'};
+  schemeSwitch($('#tr1'),[sci,phil],['Науковий рівень','Філософський рівень']);
+}
+function tr23Tool(){
+  const prag={label:'Тріада прагматичності програм',h:280,nw:150,
+    nodes:TRI(N_US,N_PR,N_EX),
+    edges:[{a:'a',b:'b',...E_PRG,dy:-9},{a:'b',b:'c',...E_CMP,dx:38},{a:'a',b:'c',...E_INT,dx:-32}],
+    steps:[{show:['a','b'],text:'Теза — користувач, антитеза — програма.'},{show:['a','b','c'],text:'Синтез — процес виконання: спосіб користування програмою.',sel:'c'},{show:['a','b','c'],text:'Відношення: прагматика, обчислюваність, інтерфейс.'}]};
+  const base={label:'Тріада основних понять програмування',h:280,nw:168,
+    nodes:TRI(N_PB,N_PR,N_PG),
+    edges:[{a:'a',b:'b',...E_ADQ,dy:-9},{a:'b',b:'c',...E_GEN,dx:52,dy:4},{a:'a',b:'c',...E_ORI,dx:-48}],
+    steps:[{show:['a','b'],text:'Теза — проблема, антитеза — програма.'},{show:['a','b','c'],text:'Синтез — процес програмування: генетичний аспект програм.',sel:'c'},{show:['a','b','c'],text:'Адекватність = проблемна орієнтованість × експлікативність.',sel:'e0'}]};
+  schemeSwitch($('#tr23'),[prag,base],['Прагматичність','Основні поняття']);
+}
+function pentTool(){
+  const R=$('#pent');
+  const spec={label:'Пентада основних понять програмування',w:520,h:330,nw:168,
+    nodes:[{id:'u',x:95,y:45,...N_US},{id:'p',x:425,y:45,...N_PB},{id:'g',x:260,y:165,...N_PR},{id:'e',x:95,y:285,...N_EX},{id:'m',x:425,y:285,...N_PG}],
+    edges:[{a:'u',b:'p',...E_ACT,dy:-8},{a:'p',b:'g',...E_ADQ,dx:28,dy:-6},{a:'u',b:'g',...E_PRG,dx:-28,dy:-6},{a:'g',b:'e',...E_CMP,dx:-34,dy:6},{a:'u',b:'e',...E_INT,dx:-2},{a:'p',b:'m',...E_ORI,dx:0},{a:'g',b:'m',...E_GEN,dx:-40,dy:6}]};
+  const api=diagram(R,spec);
+  const TURN=[['u','p','g'],['u','p','g','e'],['u','p','g','e','m']], TTXT=['Оберт 1: тріада цільового призначення.','Оберт 2: додається процес виконання (тріада прагматичності).','Оберт 3: додається процес програмування (тріада основних понять).'];
+  const DEF=[{ids:['g','m'],t:'Програмування є процес побудови програм.',m:'Методи написання синтаксично правильних програм. У школі — вчать писати букви та слова.'},
+    {ids:['g','m','p'],t:'Програмування є процес побудови програм, що має на меті розв’язання певних проблем.',m:'Методи, що враховують семантику програм і предметну область. У школі — правильно викладати думки.'},
+    {ids:['g','m','p','u'],t:'… розв’язання певних проблем, актуальних для користувача.',m:'Методи, що враховують користувачів та їх особливості. У школі — звертатися до вчителів, однокласників, людей похилого віку.'},
+    {ids:['g','m','p','u','e'],t:'… актуальних для користувача, шляхом їх виконання.',m:'Методи, що враховують інтерфейс та обчислюваність програм. Визначення поєднує всі п’ять понять пентади.'}];
+  const turns=role(R,'turns'), defs=role(R,'defs');
+  const press=(seg,b)=>$$('button',seg).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  turns.addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(!b) return; press(turns,b); press(defs,null); const i=+b.dataset.t; api.set(TURN[i],[],TTXT[i]); });
+  defs.addEventListener('click',e=>{ const b=e.target.closest('[data-d]'); if(!b) return; press(defs,b); press(turns,null); const d=DEF[+b.dataset.d];
+    api.set(TURN[2],d.ids,`<b>Визначення ${+b.dataset.d+1}.</b> ${d.t}`);
+    role(R,'info').innerHTML=`<h3>Охоплені поняття: ${d.ids.length} з 5</h3><p>${d.m}</p>`; });
+  api.set(TURN[2],[],TTXT[2]);
+}
+
+/* ============ quiz: принципи (§ 2.2) ============ */
+function prinTool(){
+  const O=['фіксації рівня абстракції','достатньої підстави','інкапсуляції рівнів','кумулятивності','генетичності'];
+  mcQuiz($('#prin'),[
+    {q:'Студент доводить властивість «програми» і не каже, чи йдеться про абстрактну функцію, семантичний терм чи текст SIPL. Який принцип він порушує?',a:0,w:'Треба чітко вказувати рівень абстракції, що розглядається.'},
+    {q:'У доведенні використано властивість, яка ніде раніше не була визначена: «очевидно, що так».',a:1,w:'В умовиводах можна використовувати лише властивості, явно визначені раніше.'},
+    {q:'Доводячи властивість на рівні абстрактних функцій D → D, використали те, що функцію задано програмою мови SIPL з циклом.',a:2,w:'Властивість задана на іншому, конкретнішому рівні і не визначена на поточному.'},
+    {q:'Перейшовши від функцій до семантичних термів, відкинули часткову визначеність функцій як «вже не потрібну».',a:3,w:'Попередні властивості не відкидаються, а зберігаються на нових рівнях, можливо, в іншій формі.'},
+    {q:'Структуру програми SIPL описують деревом її виводу в БНФ, тобто через спосіб її породження. Який принцип це ілюструє?',a:4,w:'Структури програм похідні від генетичних структур — структур їх породження.'}],{o:O});
+}
+
+/* ============ navigation ============ */
+const slides=$$('.slide'); let curS=0;
+function go(i,push=true){
+  curS=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,j)=>s.hidden=j!==curS);
+  $$('#toc a').forEach((a,j)=>a.setAttribute('aria-current',j===curS?'true':'false'));
+  const s=slides[curS]; $('#where').textContent=`${s.dataset.sec} · ${s.dataset.title}`;
+  const pv=$('#prev'), nx=$('#next'), last=slides.length-1;
+  pv.classList.toggle('ghost',curS===0); nx.classList.toggle('ghost',curS===last);
+  pv.textContent=curS>0?`← ${slides[curS-1].dataset.title}`:'← Назад';
+  nx.textContent=curS<last?`${slides[curS+1].dataset.title} →`:'Далі →';
+  pv.title=pv.textContent; nx.title=nx.textContent;
+  $('#pos').textContent=`${curS+1} / ${slides.length}`;
+  if(push){ try{ history.replaceState(null,'','#s'+curS); }catch(e){} }
+  window.scrollTo({top:0}); $('#side').classList.remove('open');
+}
+function buildNav(){
+  slides.forEach((s,i)=>{
+    $('#toc').insertAdjacentHTML('beforeend',`<li><a href="#s${i}" data-i="${i}"><span class="sec">${s.dataset.sec}</span><span>${s.dataset.title}</span></a></li>`);
+    if(i>0){ $('#plan').insertAdjacentHTML('beforeend',`<a href="#s${i}" data-i="${i}"><b>${s.dataset.sec}</b>${s.dataset.title}</a>`);
+      const h=document.createElement('div'); h.className='slide-head'; h.innerHTML=`<span class="tp-label">${s.dataset.sec}</span><h2>${s.dataset.title}</h2>`; s.prepend(h); }
+  });
+  document.addEventListener('click',e=>{ const a=e.target.closest('a[data-i]'); if(a){ e.preventDefault(); go(+a.dataset.i); } });
+  $('#prev').onclick=()=>go(curS-1); $('#next').onclick=()=>go(curS+1);
+  const narrow=matchMedia('(max-width:820px)');
+  const syncMenu=()=>{ const shown=narrow.matches?$('#side').classList.contains('open'):!$('.app').classList.contains('collapsed');
+    $('#menuLbl').textContent=shown?'Сховати план':'План'; $('#menuBtn').setAttribute('aria-expanded',String(shown)); };
+  if(store.get('sipl-plan')==='hidden') $('.app').classList.add('collapsed');
+  $('#menuBtn').onclick=()=>{ if(narrow.matches) $('#side').classList.toggle('open');
+    else { const c=$('.app').classList.toggle('collapsed'); store.set('sipl-plan',c?'hidden':'shown'); } syncMenu(); };
+  try{ narrow.addEventListener('change',syncMenu); }catch(e){}
+  document.addEventListener('click',()=>setTimeout(syncMenu)); syncMenu();
+  document.addEventListener('keydown',e=>{ if(e.target.closest('input,textarea,select')) return; if(e.altKey||e.ctrlKey||e.metaKey) return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'){ e.preventDefault(); go(curS+1); }
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); go(curS-1); } });
+  let z=parseFloat(store.get('tp-zoom'))||1; const setZ=v=>{ z=Math.round(Math.max(.8,Math.min(1.6,v))*10)/10; document.documentElement.style.setProperty('--zoom',z); store.set('tp-zoom',z); }; setZ(z);
+  $('#zoomIn').onclick=()=>setZ(z+.1); $('#zoomOut').onclick=()=>setZ(z-.1);
+  const root=document.documentElement;
+  const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  const saved=store.get('tp-theme'); if(saved==='dark'||saved==='light') root.dataset.theme=saved;
+  $('#themeBtn').onclick=()=>{ const t=isDark()?'light':'dark'; root.dataset.theme=t; store.set('tp-theme',t); };
+  $('#fsBtn').onclick=()=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else { const p=root.requestFullscreen&&root.requestFullscreen(); p&&p.catch(()=>{}); } }catch(e){} };
+  const m=/^#s(\d+)$/.exec(location.hash); go(m?+m[1]:0,false);
+}
+
+
+
+/* ============ init ============ */
+buildNav(); dictTool(); triadTool(); prinTool(); tr1Tool(); tr23Tool(); pentTool();
+</script>

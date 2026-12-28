@@ -1,0 +1,1834 @@
+<title>Синтаксис мов програмування</title>
+<script>
+/* tp-theme-sync: each course page lives on its own origin, so the chosen theme
+   travels in the link (#…&tp-dark / #tp-light) and is saved on arrival. */
+(() => {
+  const root = document.documentElement, RX = /(^#|&)tp-(dark|light)(?=&|$)/;
+  const save = t => { try { localStorage.setItem('tp-theme', t); } catch (_) {} };
+  const m = RX.exec(location.hash);
+  if (m) {
+    root.dataset.theme = m[2]; save(m[2]);
+    let h = location.hash.replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    if (h === '#') h = '';
+    try { history.replaceState(history.state, '', location.pathname + location.search + h); } catch (_) {}
+  } else {
+    try { const t = localStorage.getItem('tp-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch (_) {}
+  }
+  const tag = a => {
+    const t = root.dataset.theme;
+    if (t !== 'dark' && t !== 'light') return;
+    const href = a.getAttribute('href') || '';
+    if (!/^https:\/\/claude\.ai\/artifact\//.test(href)) return;
+    const [base, hash = ''] = href.split('#');
+    let h = ('#' + hash).replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    h = h === '#' ? '#tp-' + t : h + '&tp-' + t;
+    a.setAttribute('href', base + h);
+  };
+  const onLink = e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) tag(a); };
+  ['pointerdown', 'click', 'auxclick', 'contextmenu', 'keydown'].forEach(ev => addEventListener(ev, onLink, true));
+  // a plain click on a course page opens it in this same tab (Ctrl/middle click still opens a new one)
+  addEventListener('click', e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href^="https://claude.ai/artifact/"]');
+    if (a) a.setAttribute('target', '_top');
+  }, true);
+})();
+</script>
+<style>/* primary buttons (pager «далі», trainer actions): soft accent, like the current plan item */
+.tp-btn.primary,.btn.primary{background:var(--accent-soft)!important;border-color:var(--accent-soft)!important;color:var(--ink)!important;font-weight:500!important}
+.tp-btn.primary:not(:disabled):hover,.btn.primary:not(:disabled):hover{background:var(--accent-soft)!important;border-color:var(--accent)!important;color:var(--ink)!important}
+</style>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Literata:opsz,wght@7..72,600;7..72,700&display=swap">
+<style>
+/* Стиль: дизайн-система «Теорія програмування · стиль» (kit/tp.css), далі — правила цієї лекції на тих самих токенах. */
+/* Теорія програмування · стиль: tp.css — tokens.json + components/bundle.css in one file for lecture and practical pages.
+   Regenerate when either changes; do not edit by hand. */
+:root {
+  --bg: #f8f7f4;
+  --surface: #ffffff;
+  --surface-sunk: #f0efeb;
+  --line: #e2e0da;
+  --line-strong: #8f8c83;
+  --scroll: #c4c1b9;
+  --ink: #1d1e25;
+  --ink-muted: #4b4c56;
+  --accent: #4b58a6;
+  --accent-soft: #eceefa;
+  --on-accent: #ffffff;
+  --nt: #4b58a6;
+  --term: #0f766e;
+  --eps: #585962;
+  --mark: #fbe7b5;
+  --mark-ink: #3e3000;
+  --ok: #17663f;
+  --ok-soft: #ddf1e5;
+  --wip: #7a4d00;
+  --wip-soft: #f8ecd2;
+  --bad: #b42318;
+  --bad-soft: #fbe3df;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --measure: 44rem;
+  --page-max: 76rem;
+  --touch: 40px;
+  --bp-narrow: 720px;
+  --font-display: "Literata", Georgia, "Times New Roman", serif;
+  --font-body: "Golos Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+}
+/* Теорія програмування — component styles. Every value comes from tokens.css; prefix tp-. */
+
+/* ---------- base ---------- */
+html{font-size:18px;-webkit-text-size-adjust:100%}
+@media (max-width:720px){html{font-size:17px}}
+.tp-page{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6}
+.tp-page *{box-sizing:border-box}
+.tp-page a{color:var(--accent);text-underline-offset:3px}
+.tp-page :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tp-page h1,.tp-page h2,.tp-page h3{font-family:var(--font-display);line-height:1.25;text-wrap:balance;margin:0}
+.tp-page h1{font-size:2rem;font-weight:700}
+.tp-page h2{font-size:1.5rem;font-weight:700}
+.tp-page h3{font-size:1.08rem;font-weight:600}
+.tp-page p{margin:0}
+.tp-muted{color:var(--ink-muted)}
+.tp-small{font-size:.94rem;line-height:1.5}
+.tp-label{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+
+/* scrollbars: thin and quiet, both themes */
+*{scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--line-strong);background-clip:padding-box}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+*::-webkit-scrollbar-corner{background:transparent}
+
+/* ---------- layout ---------- */
+.tp-wrap{max-width:var(--page-max);margin:0 auto;padding-left:max(var(--space-4),env(safe-area-inset-left,0px));padding-right:max(var(--space-4),env(safe-area-inset-right,0px))}
+.tp-prose{max-width:var(--measure);display:flex;flex-direction:column;gap:var(--space-3)}
+.tp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--space-5);align-items:start}
+.tp-cols > *{min-width:0}
+.tp-stack{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.tp-scroll{overflow-x:auto;max-width:100%}
+@media (max-width:720px){
+  .tp-cols{grid-template-columns:minmax(0,1fr)}
+  .tp-page h1{font-size:1.6rem}
+  .tp-page h2{font-size:1.3rem}
+}
+
+/* ---------- notation ---------- */
+.tp-nt{color:var(--nt);font-family:var(--font-mono);font-weight:600}
+.tp-nt sub,.tp-t sub{font-size:.7em;font-weight:500}
+.tp-t{color:var(--term);font-family:var(--font-mono)}
+.tp-eps{color:var(--eps);font-family:var(--font-mono);font-style:italic}
+.tp-var{font-family:var(--font-mono)}
+.tp-mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 .15em}
+.tp-mark .tp-nt,.tp-mark .tp-t{color:inherit}
+.tp-del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through 1.5px;border-radius:3px;padding:0 .15em}
+.tp-del .tp-nt,.tp-del .tp-t{color:inherit}
+.tp-m{font-family:var(--font-mono);font-size:.94em;white-space:nowrap}
+.tp-state{font-family:var(--font-mono);font-size:.92rem;background:var(--surface-sunk);border-radius:var(--radius-sm);padding:.05em .4em;white-space:nowrap}
+
+/* grammar */
+.tp-gram{font-family:var(--font-mono);font-size:.98rem;display:flex;flex-direction:column;gap:var(--space-1);overflow-x:auto}
+.tp-rule{display:grid;grid-template-columns:minmax(2.4em,auto) auto minmax(0,1fr);gap:0 .5em;align-items:baseline;white-space:nowrap}
+.tp-rule > :first-child{text-align:right}
+.tp-arrow,.tp-bar{color:var(--ink-muted)}
+.tp-bar{padding:0 .3em}
+
+/* code */
+.tp-code{margin:0;font-family:var(--font-mono);font-size:.95rem;line-height:1.6;background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto;white-space:pre;color:var(--ink)}
+.tp-code .kw{color:var(--term);font-weight:500}
+.tp-code .cm{color:var(--ink-muted);font-style:italic}
+
+/* ---------- theory blocks ---------- */
+.tp-def,.tp-thm,.tp-ex{border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-def{background:var(--surface);border:1px solid var(--line)}
+.tp-thm{background:var(--accent-soft)}
+.tp-ex{border:1px dashed var(--line-strong)}
+.tp-def > .tp-label:first-child,.tp-thm > .tp-label:first-child,.tp-ex > .tp-label:first-child{margin-bottom:-2px}
+.tp-thm > .tp-label:first-child{color:var(--accent)}
+.tp-def b,.tp-thm b{font-weight:600}
+.tp-formula{font-family:var(--font-mono);background:var(--surface-sunk);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);overflow-x:auto;line-height:1.8}
+
+/* proof by steps */
+.tp-proof{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-proof .tp-step{padding-top:var(--space-2);border-top:1px solid var(--line)}
+.tp-proof .tp-step:first-of-type{border-top:0;padding-top:0}
+.tp-proof .tp-step[hidden]{display:none}
+.tp-proof .tp-step b{font-weight:600}
+
+/* ---------- interactive ---------- */
+.tp-btn{font:500 .95rem/1.2 var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm);min-height:var(--touch);padding:0 var(--space-4);cursor:pointer;display:inline-flex;align-items:center;gap:var(--space-2)}
+.tp-btn:hover{border-color:var(--accent)}
+.tp-btn:disabled{opacity:.45;cursor:default}
+.tp-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.tp-btn.small{min-height:32px;padding:0 var(--space-3);font-size:.85rem}
+.tp-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.tp-input{font:400 .95rem/1.4 var(--font-mono);color:var(--ink);background:var(--surface-sunk);border:1px solid var(--line-strong);border-radius:var(--radius-md);min-height:var(--touch);padding:var(--space-2) var(--space-3);min-width:0;width:100%}
+textarea.tp-input{min-height:7rem;resize:vertical;line-height:1.6}
+
+.tp-status{display:inline-flex;align-items:center;gap:var(--space-1);font-size:.84rem;font-weight:600;line-height:1.5;padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.tp-status.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-status.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-status.bad{background:var(--bad-soft);color:var(--bad)}
+.tp-status.neutral{background:var(--surface-sunk);color:var(--ink-muted)}
+.tp-verdict{border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);font-weight:500}
+.tp-verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-verdict.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-verdict.bad{background:var(--bad-soft);color:var(--bad)}
+
+.tp-trainer{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.tp-trainer-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line)}
+.tp-trainer-body{padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-trainer-foot{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line);background:var(--surface-sunk)}
+.tp-count{font-family:var(--font-mono);font-size:.86rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+
+.tp-tape{display:flex;gap:3px;overflow-x:auto;padding-block:var(--space-1)}
+.tp-cell{flex:none;min-width:2.2rem;height:2.4rem;display:grid;place-items:center;font-family:var(--font-mono);font-size:1.1rem;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-sm)}
+.tp-cell.cur{background:var(--mark);color:var(--mark-ink);border-color:var(--mark-ink)}
+.tp-cell.done{color:var(--ink-muted)}
+
+/* ---------- stepper: progress line for step-by-step algorithms ---------- */
+.tp-steps{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-phases{display:flex;gap:var(--space-5);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tp-phases::-webkit-scrollbar{display:none}
+.tp-ph{flex:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;padding:0 0 var(--space-2);color:var(--ink-muted);font:500 .95rem/1.3 var(--font-body);cursor:pointer;white-space:nowrap}
+.tp-ph:hover{color:var(--ink)}
+.tp-ph.on{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-phn{color:var(--ink-muted);font-weight:400;font-variant-numeric:tabular-nums;margin-left:6px}
+.tp-track{display:flex;align-items:center;padding:10px 4px}
+.tp-track i{flex:1;min-width:6px;height:2px;background:var(--line)}
+.tp-track i.done{background:var(--accent)}
+.tp-dot{flex:none;position:relative;width:12px;height:12px;border-radius:50%;border:0;padding:0;background:var(--line-strong);cursor:pointer}
+.tp-dot::after{content:"";position:absolute;inset:-10px}
+.tp-dot.done{background:var(--accent)}
+.tp-dot.noop{background:var(--surface);box-shadow:inset 0 0 0 2px var(--line-strong)}
+.tp-dot.noop.done{box-shadow:inset 0 0 0 2px var(--accent)}
+.tp-dot.cur{width:18px;height:18px;background:var(--surface);box-shadow:inset 0 0 0 4px var(--accent)}
+.tp-dot:hover:not(.cur){box-shadow:0 0 0 3px var(--accent-soft)}
+.tp-steps-bar{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:center;justify-content:space-between}
+.tp-steps-pos{font-size:.95rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.tp-steps-pos b{color:var(--ink);font-weight:500}
+.tp-seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--radius-sm);overflow:hidden}
+.tp-seg button{border:0;background:var(--surface);color:var(--ink-muted);min-height:36px;padding:0 var(--space-3);font:400 .92rem var(--font-body);cursor:pointer}
+.tp-seg button+button{border-left:1px solid var(--line-strong)}
+.tp-seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);font-weight:500}
+.tp-pager{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.tp-pager .next{margin-left:auto}
+.tp-pager [hidden],.tp-pager[hidden]{display:none}
+
+/* self-check */
+.tp-check{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-check details{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3)}
+.tp-check summary{cursor:pointer;font-weight:500;min-height:28px}
+.tp-check details p{margin-top:var(--space-2);color:var(--ink-muted)}
+
+/* tables */
+.tp-table{border-collapse:collapse;width:100%;font-size:.97rem}
+.tp-table th,.tp-table td{text-align:left;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line);vertical-align:top}
+.tp-table th{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+.tp-table td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+
+/* ---------- chrome: navigation ---------- */
+.tp-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+.tp-top-in{display:flex;align-items:center;gap:var(--space-3);min-height:52px}
+.tp-home{font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;white-space:nowrap}
+.tp-home:hover{color:var(--accent)}
+.tp-sections{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tp-sections::-webkit-scrollbar{display:none}
+.tp-sections a{flex:none;padding:var(--space-3) var(--space-3) calc(var(--space-3) - 2px);font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.tp-sections a:hover{color:var(--ink)}
+.tp-sections a[aria-current="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-tools{display:flex;gap:var(--space-1)}
+.tp-tool{min-width:36px;height:36px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--radius-sm);cursor:pointer;font:600 .82rem var(--font-body)}
+.tp-tool:hover{border-color:var(--accent)}
+.tp-bottom{position:sticky;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tp-bottom-in{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:56px}
+@media (max-width:720px){.tp-home span{display:none}.tp-tools .opt{display:none}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* hover: every enabled control lights up under the cursor (mouse only, not touch) */
+@media (hover:hover){
+  .tp-btn:not(:disabled):hover,.tp-tool:hover,.tp-seg button:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+  .tp-btn.primary:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink));border-color:color-mix(in srgb,var(--accent) 82%,var(--ink));color:var(--on-accent)}
+  .tp-ph:hover{color:var(--accent)}
+}
+
+
+/* ---------- lecture layer: plan sidebar + one section at a time, sticky top bar and bottom pager ---------- */
+html{font-size:calc(18px * var(--zoom,1))}
+@media (max-width:720px){html{font-size:calc(17px * var(--zoom,1))}}
+body{margin:0;background:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+.tp-page input,.tp-page textarea{color:var(--ink)}
+.app{display:grid;grid-template-columns:18rem minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:env(safe-area-inset-top,0px);height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--surface);padding:var(--space-4) var(--space-3) var(--space-6)}
+.side .ttl{font-family:var(--font-display);font-weight:700;font-size:1.05rem;line-height:1.25;margin:var(--space-1) var(--space-2) var(--space-4);text-wrap:balance}
+.side ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.side a{display:grid;grid-template-columns:4.6rem 1fr;gap:var(--space-1);padding:var(--space-2);border-radius:var(--radius-sm);color:var(--ink);text-decoration:none;font-size:.92rem;line-height:1.35}
+.side a .sec{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-muted);padding-top:.12rem}
+.side a:hover{background:var(--surface-sunk)}
+.side a[aria-current="true"]{background:var(--accent-soft);font-weight:500}
+.side a[aria-current="true"] .sec{color:var(--accent)}
+@media (min-width:821px){.app.collapsed{grid-template-columns:minmax(0,1fr)}.app.collapsed .side{display:none}}
+.main{min-width:0;display:flex;flex-direction:column}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-5);background:var(--surface);border-bottom:1px solid var(--line);min-height:52px}
+.bar .where{font-size:.92rem;color:var(--ink-muted);min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{flex:1;padding:var(--space-5) var(--space-6) var(--space-7);max-width:96rem;width:100%}
+.slide-head{margin-bottom:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1)}
+.pager-bar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) var(--space-5) calc(var(--space-2) + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+.pager-bar .tp-btn{display:block;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:38px}
+.pager-bar .tp-btn.ghost{visibility:hidden}
+@media (max-width:1100px){.tp-cols,.title-slide,.two{grid-template-columns:minmax(0,1fr)!important}}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;width:min(19rem,85vw);z-index:20;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.25)}
+  .side.open{transform:none}
+  .stage{padding:var(--space-4) var(--space-4) var(--space-6)}
+  .bar,.pager-bar{padding-left:var(--space-4);padding-right:var(--space-4)}
+  .tp-home span,#fsBtn,#zoomOut,#zoomIn{display:none}
+}
+@media (prefers-reduced-motion:reduce){.side{transition:none}}
+
+.title-slide{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--space-6);align-items:start}
+.plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:var(--space-2)}
+.plan a{display:block;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);text-decoration:none;color:var(--ink);font-size:.92rem;line-height:1.4}
+.plan a:hover{border-color:var(--accent)}
+.plan a b{font-family:var(--font-mono);font-weight:500;font-size:.8rem;color:var(--ink-muted);display:block}
+.tp-page ul.tight,.tp-page ol.tight{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:var(--space-1)}
+.kw{color:var(--term);font-family:var(--font-mono)}
+.tag{font-size:.84rem;background:var(--surface-sunk);color:var(--ink-muted);padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.fld{display:flex;flex-direction:column;gap:var(--space-1);font-size:.88rem;color:var(--ink-muted);min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-3)}
+.err{color:var(--bad);font-size:.92rem}
+
+
+/* ---------- тема 8: компоненти лекції ---------- */
+[hidden]{display:none!important}
+button,input,textarea,select{font:inherit;color:inherit}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:20px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.card.plain{background:transparent;border-style:dashed}
+.tag{font-family:var(--font-mono);font-size:.72rem;color:var(--ink-muted);letter-spacing:.04em;text-transform:uppercase}
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0;overflow:hidden}
+.lab-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.lab-h h3{display:flex;align-items:center;gap:10px}
+.lab-h h3::before{content:"";width:.6rem;height:.6rem;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
+.lab-b{padding:18px 20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row label{font-size:.85rem;color:var(--ink-muted)}
+ul.clean{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px}
+
+/* symbols */
+.nt{color:var(--accent);font-family:var(--font-display);font-style:italic;font-weight:500}
+.tm{color:var(--term);font-family:var(--font-mono)}
+.meta{color:var(--wip);font-family:var(--font-mono);font-weight:600}
+.m{font-family:var(--font-display);font-style:italic}
+.mono{font-family:var(--font-mono)}
+code,.code{font-family:var(--font-mono);font-size:.92em}
+pre.code{margin:0;padding:14px 16px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow-x:auto;white-space:pre-wrap;line-height:1.7;font-size:.95rem}
+.fdefs{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;align-items:baseline;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:8px}
+.fdefs dt{font-size:.85rem;color:var(--ink-muted)}
+.fdefs dd{margin:0;font-family:var(--font-display);font-size:1.15rem;white-space:nowrap;overflow-x:auto}
+.fdefs sub{font-size:.65em}
+.fnote{font-family:var(--font-body);font-size:.8rem;color:var(--ink-muted)}
+sup.ks{font-size:.7em;line-height:0;vertical-align:.45em;margin-left:.02em}
+@media (max-width:520px){.fdefs{grid-template-columns:1fr;gap:2px}.fdefs dd{margin-bottom:8px}}
+.formula{font-family:var(--font-display);font-size:1.15rem;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+
+/* controls */
+.btn{border:1px solid var(--line);background:var(--surface);padding:6px 13px;border-radius:7px;cursor:pointer;font-weight:600;font-size:.9rem;line-height:1.3}
+.btn:hover{background:var(--bg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{padding:3px 9px;font-size:.8rem}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.inp{font-family:var(--font-mono);font-size:1rem;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);min-width:0}
+.inp.w{flex:1 1 14rem}
+.inp.n{width:4.5rem}
+textarea.inp{width:100%;min-height:8.5rem;resize:vertical;line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-family:var(--font-mono);border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:2px 8px;font-size:.92rem}
+.chip.hit{background:var(--mark);border-color:var(--wip);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px;font-weight:600;font-size:.88rem}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.wait{background:var(--bg);color:var(--ink-muted);border:1px solid var(--line)}
+.out{display:flex;flex-direction:column;gap:8px;min-width:0}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;align-items:baseline}
+.kv dt{font-family:var(--font-display);font-style:italic;color:var(--ink-muted)}
+.kv dd{margin:0;font-family:var(--font-mono);overflow-wrap:anywhere}
+.note{font-size:.88rem;color:var(--ink-muted)}
+.err{color:var(--bad);font-size:.9rem}
+.scroll{overflow-x:auto;max-width:100%}
+
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-muted);font-weight:600}
+td.y{color:var(--ok);font-weight:700}
+td.n{color:var(--bad);font-weight:700}
+tr.act td{background:var(--mark)}
+.ctab td,.ctab th{text-align:center}
+.ctab td:first-child,.ctab th:first-child{text-align:left}
+
+/* duality diagram */
+.duo{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:center}
+.duo .box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center;min-width:0}
+.duo .box.mid{border:2px solid var(--accent)}
+.duo .arr{font-size:1.6rem;color:var(--ink-muted)}
+@media (max-width:760px){.duo{grid-template-columns:1fr}.duo .arr{transform:rotate(90deg);justify-self:center}}
+
+/* derivation */
+.form{display:flex;flex-wrap:wrap;gap:2px;font-size:1.7rem;font-family:var(--font-mono);min-height:3rem;align-items:center;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.form span{padding:0 2px;border-radius:4px}
+.form span.N{color:var(--accent);font-family:var(--font-display);font-style:italic;font-weight:500}
+.form span.T{color:var(--term)}
+.form span.mark{background:var(--mark);box-shadow:0 0 0 2px var(--wip)}
+.form .epsilon{color:var(--ink-muted)}
+.rules{display:flex;flex-direction:column;gap:6px}
+.rule{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+.rule.off{opacity:.45}
+.rule .rt{font-family:var(--font-mono);min-width:9rem}
+.rule .lb{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-muted);min-width:2.2rem}
+.hist{font-family:var(--font-mono);font-size:1rem;line-height:2;overflow-wrap:anywhere;padding:10px 14px;border:1px dashed var(--line);border-radius:8px}
+.hist sup{color:var(--wip);font-size:.7em;font-weight:600}
+
+/* hierarchy */
+.hier svg{width:100%;height:auto;max-height:420px}
+.lvl{cursor:pointer}
+.lvl rect{stroke:var(--line);stroke-width:1.5;transition:stroke .2s}
+.lvl:hover rect,.lvl:focus rect{stroke:var(--accent)}
+.lvl.on rect{stroke:var(--wip);stroke-width:3}
+.lvl text{fill:var(--ink);font-family:var(--font-body);font-size:15px}
+.lvl text.t{font-weight:700;font-family:var(--font-display)}
+.lvl text.s{fill:var(--ink-muted);font-size:13px}
+
+/* automata */
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs [role=tab]{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+.tabs [role=tab][aria-selected="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.tape{display:flex;gap:3px;overflow-x:auto;padding:26px 4px 6px;max-width:100%}
+.cell{position:relative;flex:0 0 auto;min-width:2.3rem;height:2.5rem;display:grid;place-items:center;font-family:var(--font-mono);font-size:1.2rem;border:1px solid var(--line);background:var(--surface);border-radius:5px}
+.cell.blank{color:var(--ink-muted)}
+.cell.done{opacity:.35}
+.cell.head{border-color:var(--wip);background:var(--mark);box-shadow:0 0 0 2px var(--wip)}
+.cell.head::before{content:attr(data-q);position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:.78rem;font-weight:600;color:var(--wip);white-space:nowrap}
+.stack{display:flex;flex-direction:column;gap:3px;width:4.5rem;min-height:9rem;justify-content:flex-end;padding:6px;border:2px solid var(--ink);border-top:none;border-radius:0 0 8px 8px}
+.stack .cell{min-width:0;width:100%}
+.stack .cell:first-child{border-color:var(--wip);background:var(--mark)}
+.fasvg{width:100%;height:auto;max-height:300px}
+.st circle{fill:var(--surface);stroke:var(--ink);stroke-width:2}
+.st.cur circle{fill:var(--mark);stroke:var(--wip);stroke-width:3}
+.st text{fill:var(--ink);font-family:var(--font-mono);font-size:15px;text-anchor:middle;dominant-baseline:central}
+.edge{fill:none;stroke:var(--ink-muted);stroke-width:1.7}
+.edge.act{stroke:var(--wip);stroke-width:3.2}
+.ah{fill:var(--ink-muted)} .ahA{fill:var(--wip)}
+.elabel{fill:var(--ink);font-size:13px;font-family:var(--font-body);text-anchor:middle;paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}
+.proto{font-family:var(--font-mono);font-size:.95rem;line-height:1.9;max-height:11rem;overflow:auto;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+.proto .qs{color:var(--wip);font-weight:600}
+.cmdtab{font-family:var(--font-mono);font-size:.88rem}
+.cmdtab td{padding:3px 8px}
+.pda-wrap{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end}
+
+/* syntax diagrams + trees */
+.sd svg{width:100%;height:auto}
+.rr{fill:none;stroke:var(--ink);stroke-width:1.7}
+.pt rect{fill:var(--mark);stroke:var(--term);stroke-width:1.5}
+.pt text{fill:var(--term);font-family:var(--font-mono);font-size:16px;text-anchor:middle;dominant-baseline:central}
+.pn rect{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.pn text{fill:var(--accent);font-family:var(--font-display);font-style:italic;font-size:15px;text-anchor:middle;dominant-baseline:central}
+.sdarr{fill:var(--ink)}
+.tree text{font-size:15px;text-anchor:middle;dominant-baseline:central}
+.tree .tn{fill:var(--accent);font-family:var(--font-display);font-style:italic}
+.tree .tt{fill:var(--term);font-family:var(--font-mono);font-size:16px;font-weight:600}
+.tree line{stroke:var(--line);stroke-width:1.5}
+.tree rect.lf{fill:var(--mark);stroke:var(--wip)}
+.tree rect.nb{fill:var(--surface)}
+#gram{max-width:1440px}
+.lab-b.gws{display:grid;grid-template-columns:minmax(300px,410px) minmax(0,1fr);gap:24px;align-items:start}
+.gleft{display:flex;flex-direction:column;gap:18px;min-width:0}
+.gleft textarea.inp{min-height:9.5rem}
+.gleft .form{font-size:1.5rem}
+.gleft .rule .rt{min-width:7rem}
+.gtree{display:flex;flex-direction:column;gap:10px;min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 70px);padding:14px 16px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.gcanvas{overflow:auto;max-height:calc(100vh - 330px);min-height:260px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px}
+@media (max-width:900px){.lab-b.gws{grid-template-columns:1fr}.gtree{position:static}.gcanvas{max-height:none}}
+.tree rect.nn{fill:var(--accent-soft);stroke:var(--accent)}
+.tree rect.tj{fill:var(--mark);stroke:var(--wip);stroke-dasharray:4 3}
+.tree .tjt{fill:var(--wip);font-family:var(--font-mono);font-size:12px;font-weight:600}
+.tree .te{fill:var(--ink-muted);font-family:var(--font-display);font-style:italic}
+.tree .tr{fill:var(--ink-muted);font-family:var(--font-mono);font-size:10.5px;text-anchor:start}
+.tree line.jl{stroke:var(--wip);stroke-dasharray:4 3}
+.tree line.new{stroke:var(--wip);stroke-width:2.5}
+.tree rect.newn{stroke:var(--wip);stroke-width:2.5}
+#gVar svg{display:block}
+#gVar rect{stroke-width:1.5}
+#gVar .vpath rect{fill:var(--mark);stroke:var(--wip);stroke-width:2.5}
+#gVar .valt rect{fill:var(--surface);stroke:var(--line)}
+#gVar .vnext rect{fill:var(--surface);stroke:var(--accent);stroke-dasharray:5 3}
+#gVar .vok rect{stroke:var(--ok);stroke-width:2.5}
+#gVar .vdead rect{stroke:var(--bad);stroke-dasharray:3 3}
+#gVar .valt,#gVar .vnext{cursor:pointer}
+#gVar .valt:hover rect,#gVar .vnext:hover rect,#gVar .valt:focus rect,#gVar .vnext:focus rect{stroke:var(--accent);stroke-width:2.5}
+#gVar .valt{opacity:.8}
+#gVar line{stroke:var(--line);stroke-width:1.5}
+#gVar line.pe{stroke:var(--wip);stroke-width:3.5}
+#gVar line.ne{stroke:var(--accent);stroke-dasharray:5 3}
+#gVar .el{font-family:var(--font-mono);font-size:11px;fill:var(--ink-muted);text-anchor:middle;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+#gVar .el.pe{fill:var(--wip);font-weight:600}
+#gVar .vt{font-size:15px;text-anchor:middle;dominant-baseline:central}
+#gVar .vt .tn{fill:var(--accent);font-family:var(--font-display);font-style:italic}
+#gVar .vt .tt{fill:var(--term);font-family:var(--font-mono);font-size:15px}
+#gVar .mk{font-size:13px;font-weight:700;text-anchor:start;dominant-baseline:central}
+#gVar .mk.ok{fill:var(--ok)} #gVar .mk.bad{fill:var(--bad)}
+.vleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--ink-muted);align-items:center}
+.vleg i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle;border:1.5px solid var(--line);background:var(--surface)}
+.vleg i.lp{background:var(--mark);border-color:var(--wip)} .vleg i.ln{border:1.5px dashed var(--accent)} .vleg i.lo{border-color:var(--ok)} .vleg i.ld{border:1.5px dashed var(--bad)}
+
+/* quiz */
+.q{display:flex;flex-direction:column;gap:8px}
+.q .opts{display:flex;flex-wrap:wrap;gap:6px}
+.q .opts button{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:6px 12px;cursor:pointer;font-family:var(--font-mono);font-size:.92rem}
+.q .opts button.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.q .opts button.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.q .why{font-size:.88rem;color:var(--ink-muted)}
+.theorem{border:1px solid var(--accent);border-radius:10px;padding:14px 18px;background:var(--surface)}
+/* ---------- тема 8: старі компоненти лекції, переведені на токени дизайн-системи ---------- */
+.stage .slide{display:flex;flex-direction:column;gap:var(--space-5)}
+.stage .slide > .slide-head{margin-bottom:0}
+.lede{font-size:1.05rem;color:var(--ink-muted);max-width:var(--measure)}
+.tag{font:500 .86rem/1.4 var(--font-body);color:var(--ink-muted);background:none;padding:0;border-radius:0;white-space:normal;text-transform:none;letter-spacing:0}
+.tp-page h1{font-size:2rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);gap:var(--space-2)}
+.card.plain{border-style:dashed;background:transparent}
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg)}
+.lab-h{padding:var(--space-3) var(--space-4);gap:var(--space-2) var(--space-4)}
+.lab-h h3::before{display:none}
+.lab-b{padding:var(--space-4);gap:var(--space-3)}
+.theorem{background:var(--accent-soft);border:0;border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)}
+.theorem > .tag:first-child{color:var(--accent)}
+.theorem p[style]{font-family:var(--font-body)!important;font-size:1.02rem!important;font-weight:500}
+.row label{font-size:.88rem;color:var(--ink-muted)}
+/* нотація: як у tp-nt / tp-t / tp-m */
+.nt{color:var(--nt);font-family:var(--font-mono);font-style:normal;font-weight:600}
+.tm{color:var(--term);font-family:var(--font-mono)}
+.meta{color:var(--wip);font-family:var(--font-mono);font-weight:600}
+.m{font-family:var(--font-mono);font-style:normal;font-size:.94em}
+pre.code{background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-md);font-size:.95rem}
+.formula{font-family:var(--font-mono);font-size:1rem;background:var(--surface-sunk);border:0;border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3)}
+.fdefs{border-radius:var(--radius-md)}
+.fdefs dt{font-size:.88rem;color:var(--ink-muted)}
+.fdefs dd{font-family:var(--font-mono);font-size:.98rem}
+.kv dt{font-family:var(--font-body);font-style:normal;font-size:.88rem;color:var(--ink-muted)}
+.note{font-size:.94rem;line-height:1.5;color:var(--ink-muted)}
+/* керування: як tp-btn / tp-input / tp-status */
+.btn{font:500 .95rem/1.2 var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm);min-height:var(--touch);padding:0 var(--space-4);display:inline-flex;align-items:center;gap:var(--space-2)}
+.btn.small{min-height:32px;padding:0 var(--space-3);font-size:.85rem}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:hover{background:var(--surface)}
+.btn.primary:hover{filter:none}
+@media (hover:hover){
+  .btn:not(:disabled):hover,.tabs [role=tab]:hover,.q .opts button:not(.right):not(.wrong):hover{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+  .btn.primary:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink));border-color:color-mix(in srgb,var(--accent) 82%,var(--ink));color:var(--on-accent)}
+}
+.inp{font:400 .95rem/1.4 var(--font-mono);color:var(--ink);background:var(--surface-sunk);border:1px solid var(--line-strong);border-radius:var(--radius-md);min-height:var(--touch);padding:var(--space-2) var(--space-3)}
+.pill{border-radius:var(--radius-sm);padding:.05rem .5rem;font-size:.84rem;line-height:1.5}
+.pill.wait{background:var(--surface-sunk);color:var(--ink-muted);border:0}
+.chip{background:var(--surface-sunk);border-color:var(--line);border-radius:var(--radius-sm)}
+.chip.hit{background:var(--mark);color:var(--mark-ink);border-color:var(--mark-ink)}
+/* таблиці: підписи без капітелі */
+.stage table th{font:500 .86rem var(--font-body);text-transform:none;letter-spacing:0;color:var(--ink-muted)}
+.stage table{font-size:.97rem}
+tr.act td{background:var(--mark);color:var(--mark-ink)}
+.tabs [role=tab]{font:500 .95rem var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm);min-height:var(--touch);padding:0 var(--space-4)}
+.tabs [role=tab][aria-selected="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:600}
+.q .opts button{font:500 .92rem var(--font-body);border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);min-height:36px}
+.q b{font-weight:600}
+/* дерева, діаграми, автомати: шрифти й кольори курсу */
+.tree .tn,#gVar .vt .tn,.pn text{font-family:var(--font-mono);font-style:normal;font-weight:600;fill:var(--nt)}
+.tree .te{font-family:var(--font-mono);font-style:italic;fill:var(--eps)}
+.form span.N{font-family:var(--font-mono);font-style:normal;font-weight:600;color:var(--nt)}
+.form span.mark{background:var(--mark);color:var(--mark-ink);box-shadow:0 0 0 2px var(--mark-ink)}
+.form{border-radius:var(--radius-md);background:var(--surface-sunk);border-color:var(--line)}
+.cell{border-radius:var(--radius-sm)}
+.cell.head{background:var(--mark);color:var(--mark-ink);border-color:var(--mark-ink);box-shadow:none}
+.cell.head::before{color:var(--wip)}
+.st.cur circle{fill:var(--mark);stroke:var(--wip)}
+.lvl text{font-family:var(--font-body)}
+.lvl text.t{font-family:var(--font-display);font-weight:600}
+.duo .box{border-radius:var(--radius-md)}
+.duo .box .tag{text-align:center}
+.duo .box p.m{font-size:1rem}
+.gtree{background:var(--surface-sunk);border-radius:var(--radius-lg)}
+.gtree{top:calc(env(safe-area-inset-top,0px) + 64px)}
+.gcanvas{background:var(--surface)}
+.proto{background:var(--surface-sunk);border-radius:var(--radius-md)}
+.title-slide h1{font-size:2rem}
+@media (max-width:720px){.tp-page h1,.title-slide h1{font-size:1.6rem}.form{font-size:1.3rem}}
+</style>
+
+
+<div class="tp-page">
+<div class="app">
+<nav class="side" id="side" aria-label="План лекції">
+  <div class="ttl">Синтаксис мов програмування: формальні мови, граматики, автомати</div>
+  <ol id="toc"></ol>
+</nav>
+<div class="main">
+  <div class="bar">
+    <button class="tp-btn small" id="menuBtn" aria-controls="side" aria-expanded="true">☰ <span id="menuLbl">Сховати план</span></button>
+    <a class="tp-home" href="https://claude.ai/artifact/EqFuboQ6ScGHsjJb7WLbdj" target="_blank" rel="noopener">← <span>Зміст курсу</span></a>
+    <span class="where" id="where"></span>
+    <div class="tp-tools">
+      <button class="tp-tool" id="zoomOut" aria-label="Зменшити шрифт">A−</button>
+      <button class="tp-tool" id="zoomIn" aria-label="Збільшити шрифт">A+</button>
+      <button class="tp-tool" id="themeBtn" aria-label="Світла або темна тема">◐</button>
+      <button class="tp-tool" id="fsBtn" aria-label="На весь екран">⛶</button>
+    </div>
+  </div>
+  <main class="stage" id="stage">
+<!-- 1. ВСТУП -->
+<section class="slide" id="intro" data-sec="Вступ" data-title="Тема і план">
+  <div class="title-slide">
+    <div class="tp-stack">
+      <span class="tp-label">Теорія програмування · Тема 8 · Нікітченко, розд. 4 (§ 4.1–4.8)</span>
+      <h1>Синтаксис мов програмування: формальні мови, граматики, автомати</h1>
+      <p class="tp-muted">Програма — єдність суттєвих аспектів. Синтактика спершу вивчає форму програм окремо від змісту, а потім узгоджує синтаксис з іншими аспектами. Це принцип абстрагування та єдності синтаксичного аспекту.</p>
+      <div class="duo" aria-label="Породження і сприйняття мови">
+        <div class="box"><div class="tag">Породження</div><h3>Граматика G</h3><p class="m">S ⇒* w</p><p class="note">будує всі правильні ланцюжки і жодного неправильного</p></div>
+        <div class="arr">→</div>
+        <div class="box mid"><div class="tag">Об'єкт</div><h3>Формальна мова</h3><p class="m">L ⊆ Σ*</p><p class="note">множина ланцюжків над алфавітом</p></div>
+        <div class="arr">←</div>
+        <div class="box"><div class="tag">Сприйняття</div><h3>Автомат M</h3><p class="m">w ∈ L ?</p><p class="note">перевіряє, чи належить ланцюжок мові</p></div>
+      </div>
+      <p class="note">Обидва методи уточнюють одну абстракцію — транзиційну систему <span class="m">TS = (St, I, F, tr)</span>: множину станів, початкові й заключні стани та відношення переходів <span class="m">tr ⊆ St × St</span>.</p>
+      <p class="tp-small tp-muted">Попередня лекція: <a href="https://claude.ai/artifact/PZQMfz93NGCSq8aC14gSZ1" target="_blank" rel="noopener">тема 7, програмні системи й мови специфікацій</a>. Наступна: <a href="https://claude.ai/artifact/7AwrG4yzRm3XSKHDe6v3wt" target="_blank" rel="noopener">тема 9, КВ-граматики</a>.</p>
+    </div>
+    <div class="tp-stack">
+      <h3>План лекції</h3>
+      <div class="plan" id="plan"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. БНФ -->
+<section class="slide" id="bnf" data-sec="§ 4.8.1" data-title="Нормальні форми Бекуса–Наура" hidden>
+  <div class="head">
+    <p class="lede">БНФ запропонували Дж. Бекус і П. Наур для опису мови АЛГОЛ-60. Майже одночасно Н. Хомський (1959) ввів еквівалентну форму для природних мов — контекстно-вільну граматику.</p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Метасимволи БНФ</h3>
+      <table>
+        <tr><th>Запис</th><th>Значення</th></tr>
+        <tr><td><span class="nt">&lt;оператор&gt;</span></td><td>метазмінна (нетермінал): назва синтаксичного поняття в кутових дужках</td></tr>
+        <tr><td><span class="meta">::=</span></td><td>«є за визначенням»: відділяє ліву частину правила від правої</td></tr>
+        <tr><td><span class="meta">|</span></td><td>альтернатива: «або»</td></tr>
+        <tr><td><span class="tm">if</span>, <span class="tm">:=</span>, <span class="tm">;</span></td><td>основні символи мови (термінали)</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="tag">Приклад 4.16 · оператори мови SIPL</div>
+      <pre class="code" data-bnf>&lt;оператор&gt; ::= &lt;змінна&gt; := &lt;вираз&gt;
+           | &lt;оператор&gt; ; &lt;оператор&gt;
+           | if &lt;умова&gt; then &lt;оператор&gt; else &lt;оператор&gt;
+           | while &lt;умова&gt; do &lt;оператор&gt;
+           | begin &lt;оператор&gt; end
+           | skip</pre>
+      <p class="note">Правило рекурсивне: <span class="nt">&lt;оператор&gt;</span> визначається через себе. Так БНФ описує вкладену, композиційну структуру програм.</p>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-h"><h3>БНФ → контекстно-вільна граматика</h3>
+      <div class="row"><button class="btn small" data-bnfp="sipl">SIPL</button><button class="btn small" data-bnfp="num">Числа</button><button class="btn small" data-bnfp="expr">Вирази</button></div></div>
+    <div class="lab-b">
+      <p class="note">Правило <span class="m">A ::= α₁ | α₂ | … | αₙ</span> перетворюється на набір продукцій <span class="m">A → α₁, A → α₂, …, A → αₙ</span>. Відредагуйте БНФ — граматика оновиться.</p>
+      <div class="grid2">
+        <textarea class="inp" id="bnfIn" spellcheck="false" aria-label="Правила БНФ"></textarea>
+        <div class="out" id="bnfOut"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-h"><h3>Дерево виводу арифметичного виразу</h3>
+      <div class="row"><button class="btn small" data-ex="x+2*(y-1)">x+2*(y−1)</button><button class="btn small" data-ex="a-b-c">a−b−c</button><button class="btn small" data-ex="(a+b)*c">(a+b)*c</button><button class="btn small" data-ex="a+*b">помилка</button></div></div>
+    <div class="lab-b">
+      <div class="grid2">
+        <pre class="code" data-bnf>&lt;вираз&gt; ::= &lt;терм&gt; | &lt;вираз&gt; + &lt;терм&gt; | &lt;вираз&gt; − &lt;терм&gt;
+&lt;терм&gt; ::= &lt;множник&gt; | &lt;терм&gt; * &lt;множник&gt; | &lt;терм&gt; / &lt;множник&gt;
+&lt;множник&gt; ::= &lt;змінна&gt; | &lt;число&gt; | ( &lt;вираз&gt; )</pre>
+        <div class="out">
+          <div class="row"><label for="exIn">Вираз</label><input class="inp w" id="exIn" value="x+2*(y-1)" spellcheck="false"></div>
+          <div id="exMsg"></div>
+          <p class="note">Граматика задає ієрархію: множення «глибше» за додавання, тому має вищий пріоритет. Ліва рекурсія <span class="nt">&lt;вираз&gt;</span> + <span class="nt">&lt;терм&gt;</span> дає лівоасоціативність: a−b−c = (a−b)−c.</p>
+        </div>
+      </div>
+      <div class="scroll tree" id="exTree"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. МБНФ і діаграми -->
+<section class="slide" id="ebnf" data-sec="§ 4.8.2–4.8.3" data-title="Модифіковані БНФ і синтаксичні діаграми" hidden>
+  <div class="head">
+    <p class="lede">Модифіковані БНФ додають позначення для ітерації та необов'язкової частини. Синтаксичні діаграми подають ті самі правила графічно.</p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Нові метасимволи</h3>
+      <table>
+        <tr><th>МБНФ</th><th>Значення</th></tr>
+        <tr><td><span class="meta">{</span> X <span class="meta">}*</span></td><td>ітерація: X повторюється 0, 1, 2, … разів</td></tr>
+        <tr><td><span class="meta">[</span> X <span class="meta">]</span></td><td>необов'язкова частина: X може бути пропущено</td></tr>
+      </table>
+      <p class="note">Дужки { } [ ] та * стають метасимволами, тому як символи мови їх записують спеціальними позначеннями.</p>
+    </div>
+    <div class="card">
+      <div class="row"><h3 style="flex:1">БНФ проти МБНФ</h3><button class="btn small" id="ebnfToggle" aria-pressed="false">Показати МБНФ</button></div>
+      <pre class="code" id="ebnfCode" data-bnf></pre>
+      <p class="note" id="ebnfNote"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Синтаксичні діаграми</h3>
+    <p class="note">Одна вхідна та одна вихідна стрілка. Будуються індуктивно з найпростіших: порожньої, <span class="tm">термінальної</span> (овал) та <span class="nt">нетермінальної</span> (прямокутник) діаграм — за правилами послідовності, альтернативи та ітерації. Слово мови — термінали вздовж шляху від входу до виходу.</p>
+    <div class="grid3 sd">
+      <div><div class="tag">&lt;цифра&gt; · альтернатива</div><div id="sd1"></div></div>
+      <div><div class="tag">&lt;ціле без знака&gt; · ітерація</div><div id="sd2"></div></div>
+    </div>
+    <div class="sd"><div class="tag">&lt;дійсне число&gt; · послідовність з альтернативою · приклад 4.17</div><div id="sd3"></div></div>
+    <div class="row"><label for="sdIn">Перевірити число за діаграмою</label><input class="inp" id="sdIn" value="-12.75" spellcheck="false"><span id="sdOut"></span></div>
+  </div>
+
+  <div class="theorem">
+    <div class="tag">Твердження 4.1</div>
+    <p style="font-size:1.15rem;font-family:var(--font-display)">БНФ, модифіковані БНФ, контекстно-вільні граматики та синтаксичні діаграми — еквівалентні формалізми подання формальних мов.</p>
+    <p class="note">Тому далі працюємо з найзручнішим для математики формалізмом — граматиками. Але спершу треба точно сказати, що таке мова.</p>
+  </div>
+</section>
+
+<!-- 4. ФОРМАЛЬНІ МОВИ -->
+<section class="slide" id="langs" data-sec="§ 4.2" data-title="Алфавіт, ланцюжок, мова" hidden>
+    <div class="grid3">
+    <div class="card"><div class="tag">Визначення 4.1</div><p><b>Алфавіт</b> <span class="m">Σ</span> — скінченна непорожня множина символів. Наприклад, <span class="m">Σ = {0, 1}</span>.</p></div>
+    <div class="card"><div class="tag">Визначення 4.2–4.3</div><p><b>Ланцюжок</b> (слово) — скінченна послідовність символів з <span class="m">Σ</span>. <b>Порожній ланцюжок</b> <span class="m">ε</span> не містить жодного символу.</p></div>
+    <div class="card"><div class="tag">Визначення 4.4</div><p><b>Довжина</b> <span class="m">|w|</span>; <span class="m">|w|<sub>a</sub></span> — кількість входжень символу <span class="m">a</span>; <span class="m">|w|<sub>Σ′</sub></span> — довжина після видалення символів поза <span class="m">Σ′</span>.</p></div>
+    <div class="card"><div class="tag">Визначення 4.5–4.6</div><p><b>Конкатенація</b> <span class="m">wu</span> — дописування <span class="m">u</span> в кінець <span class="m">w</span>. <b>Степінь</b> <span class="m">wⁿ = w·w·…·w</span> (n разів), <span class="m">w⁰ = ε</span>.</p></div>
+    <div class="card"><div class="tag">Визначення 4.7</div><p><span class="m">Σ*</span> — усі ланцюжки, <span class="m">Σ⁺</span> — усі непорожні. <span class="m">(Σ*, ·, ε)</span> — вільна напівгрупа з одиницею (моноїд): конкатенація асоціативна, <span class="m">w·ε = ε·w = w</span>.</p></div>
+    <div class="card"><div class="tag">Визначення 4.9</div><p><b>Формальна мова</b> — будь-яка підмножина <span class="m">L ⊆ Σ*</span>. Приклад 4.6: <span class="m">{aⁿbⁿcⁿ | n ≥ 0} = {ε, abc, aabbcc, …}</span>.</p></div>
+  </div>
+
+  <div class="grid2">
+    <div class="lab">
+      <div class="lab-h"><h3>Лабораторія ланцюжків</h3></div>
+      <div class="lab-b">
+        <div class="row"><label for="slW">w =</label><input class="inp w" id="slW" value="abcbacaacccb" spellcheck="false"></div>
+        <div class="row"><label for="slSub">Σ′ =</label><input class="inp" id="slSub" value="ac" style="width:6rem" spellcheck="false"><label for="slN">n =</label><input class="inp n" id="slN" type="number" min="0" max="5" value="2"></div>
+        <dl class="kv" id="slOut"></dl>
+        <p class="note">Значення за замовчуванням — приклад 4.3 з посібника.</p>
+      </div>
+    </div>
+    <div class="lab">
+      <div class="lab-h"><h3>Вільна напівгрупа Σ*</h3></div>
+      <div class="lab-b">
+        <div class="row"><label for="seA">Σ =</label><input class="inp" id="seA" value="ab" style="width:6rem" spellcheck="false"><label for="seK">довжина ≤</label><input class="inp n" id="seK" type="number" min="0" max="6" value="3"></div>
+        <div class="out" id="seOut"></div>
+        <p class="note">Ланцюжків довжини k рівно <span class="m">|Σ|ᵏ</span>. Σ* нескінченна, але зліченна: її можна перелічити за довжиною.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. ГРАМАТИКИ -->
+<section class="slide" id="gram" data-sec="§ 4.4–4.5" data-title="Породжуючі граматики" hidden>
+    <div class="grid2">
+    <div class="card">
+      <div class="tag">Визначення 4.14</div>
+      <ul class="clean">
+        <li><span class="m">N</span> — нетермінальний (допоміжний) алфавіт: <span class="nt">S, A, B</span>…</li>
+        <li><span class="m">T</span> — термінальний (основний) алфавіт, <span class="m">N ∩ T = ∅</span>: <span class="tm">a, b, c</span>…</li>
+        <li><span class="m">P</span> — скінченна множина продукцій <span class="m">α → β</span>; в <span class="m">α</span> обов'язково є нетермінал</li>
+        <li><span class="m">S ∈ N</span> — аксіома (початковий символ)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="tag">Визначення 4.15–4.19</div>
+      <p><b>Безпосередній вивід:</b> <span class="m">δ₁αδ₂ ⇒ δ₁βδ₂</span>, якщо <span class="m">α → β ∈ P</span> — заміна входження лівої частини правою.</p>
+      <p><b>Вивід</b> <span class="m">⇒*</span> — рефлексивне транзитивне замикання <span class="m">⇒</span>. Ланцюжки, що виводяться з <span class="m">S</span>, — словоформи.</p>
+      <div class="formula">L(G) = { w ∈ T* | S ⇒* w }</div>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-h"><h3>Конструктор виводу</h3>
+      <div class="row" id="gPresets"></div></div>
+    <div class="lab-b gws">
+      <div class="gleft">
+        <div class="out">
+          <label class="tag" for="gIn">Граматика</label>
+          <textarea class="inp" id="gIn" spellcheck="false"></textarea>
+          <div class="note" id="gInfo"></div>
+          <p class="note">Великі літери — нетермінали, решта — термінали; ε — порожній ланцюжок.</p>
+        </div>
+        <div class="out">
+          <div class="tag">Поточна словоформа</div>
+          <div class="form" id="gForm" aria-live="polite"></div>
+          <div id="gStatus"></div>
+          <div class="row">
+            <button class="btn primary" id="gPlay">▶ Крок 1</button>
+            <button class="btn" id="gRand">Випадковий крок</button>
+            <button class="btn" id="gUndo">↶ Назад</button>
+            <button class="btn" id="gReset">Спочатку</button>
+          </div>
+          <div id="gNext" aria-live="polite"></div>
+        </div>
+        <div class="out">
+          <div class="tag">Застосовні правила — натисніть позицію входження</div>
+          <div class="rules" id="gRules"></div>
+        </div>
+        <div class="out">
+          <div class="tag">Розмічений вивід</div>
+          <div class="hist" id="gHist"></div>
+        </div>
+      </div>
+      <div class="gtree">
+        <div class="row" style="justify-content:space-between"><h3>Дерево виводу від аксіоми</h3>
+          <div class="row"><button class="btn small" data-gview="var" aria-pressed="true">Усі варіанти виводу</button><button class="btn small" data-gview="str" aria-pressed="false">Структура (дерево розбору)</button></div></div>
+        <div id="gVarBox" class="out">
+          <p class="note">Кожен вузол — словоформа, кожна гілка — застосування правила. <b>Підсвічено обраний вивід</b>, інші гілки — варіанти на тому самому кроці. Клацніть на варіант, щоб піти цим шляхом.</p>
+          <div class="row"><span class="note">Розгортати варіанти вглиб:</span><button class="btn small" data-gdepth="0" aria-pressed="true">1 крок</button><button class="btn small" data-gdepth="1" aria-pressed="false">2 кроки</button><button class="btn small" data-gdepth="2" aria-pressed="false">3 кроки</button></div>
+          <span class="vleg"><i class="lp"></i>обраний вивід <i class="la"></i>варіант <i class="ln"></i>можливий наступний крок <i class="lo"></i>термінальний ланцюжок <i class="ld"></i>глухий кут</span>
+          <div class="tree gcanvas" id="gVar"></div>
+          <div class="out" id="gVarNote"></div>
+        </div>
+        <div id="gStrBox" class="out" hidden>
+          <div class="row" style="justify-content:space-between"><p class="note" style="flex:1">Кожен крок розгортає вузол у праву частину правила (мітка — під вузлом). Листки зліва направо утворюють поточну словоформу.</p><span id="gTreeBadge"></span></div>
+          <div class="tree gcanvas" id="gTree"></div>
+          <div class="out" id="gTreeNote"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="theorem">
+    <div class="tag">Теорема 4.1 · граматика G₃</div>
+    <p style="font-family:var(--font-display);font-size:1.15rem">L(G₃) = { aⁿbⁿcⁿ | n ≥ 0 }</p>
+    <p class="note"><b>⊆:</b> лема 4.1 (індукція за довжиною виводу) — кожна словоформа має вигляд <span class="m">βγcⁿ</span>, де <span class="m">β ∈ {a,B}*</span>, <span class="m">γ = S</span> або <span class="m">γ ∈ {b,B}*</span>, і <span class="m">|α|<sub>a</sub> = |α|<sub>c</sub> = |α|<sub>{b,B}</sub> = n</span>. Для термінального ланцюжка звідси <span class="m">t = aⁿbⁿcⁿ</span>. <b>⊇:</b> індукцією за n будуємо вивід: P1, потім вивід <span class="m">aⁿbⁿcⁿ</span>, n разів P3, n разів P4 і P5.</p>
+  </div>
+</section>
+
+<!-- 6. ІЄРАРХІЯ ХОМСЬКОГО -->
+<section class="slide" id="chomsky" data-sec="§ 4.6" data-title="Ієрархія Хомського" hidden>
+  <div class="head">
+    <p class="lede">Чотири типи граматик отримуємо поступовими обмеженнями на ліві та праві частини продукцій. Кожному типу відповідає свій тип автомата.</p>
+  </div>
+  <div class="grid2">
+    <div class="card hier">
+      <svg viewBox="0 0 640 400" role="group" aria-label="Вкладені класи мов">
+        <g class="lvl" data-t="0" tabindex="0"><rect x="6" y="6" width="628" height="388" rx="18" fill="var(--surface)"/><text class="t" x="26" y="36">Тип 0 · загального вигляду</text><text class="s" x="26" y="56">рекурсивно-зліченні мови · машина Тьюрінга</text></g>
+        <g class="lvl" data-t="1" tabindex="0"><rect x="40" y="74" width="560" height="304" rx="16" fill="var(--accent-soft)" fill-opacity=".45"/><text class="t" x="60" y="104">Тип 1 · нескорочуючі (контекстно-залежні)</text><text class="s" x="60" y="124">лінійно-обмежений автомат</text></g>
+        <g class="lvl" data-t="2" tabindex="0"><rect x="74" y="142" width="492" height="220" rx="14" fill="var(--accent-soft)" fill-opacity=".8"/><text class="t" x="94" y="172">Тип 2 · контекстно-вільні</text><text class="s" x="94" y="192">магазинний автомат · БНФ</text></g>
+        <g class="lvl" data-t="3" tabindex="0"><rect x="108" y="210" width="424" height="136" rx="12" fill="var(--mark)"/><text class="t" x="128" y="240">Тип 3 · праволінійні / ліволінійні</text><text class="s" x="128" y="260">скінченний автомат · регулярні вирази</text><text class="s" x="128" y="300">a<tspan dy="-5" font-size="10">*</tspan><tspan dy="5">b</tspan><tspan dy="-5" font-size="10">*</tspan><tspan dy="5">, ідентифікатори, числа</tspan></text></g>
+      </svg>
+      <p class="note">Вкладеність — для класів <b>мов</b> (якщо не зважати на ε). Класи граматик типів 2 і 3 формально не входять у тип 1: їм дозволено скорочуючі правила A → ε.</p>
+    </div>
+    <div class="card" id="hierInfo" aria-live="polite"></div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-h"><h3>Класифікатор граматик</h3><div class="row" id="cPresets"></div></div>
+    <div class="lab-b">
+      <div class="grid2">
+        <textarea class="inp" id="cIn" spellcheck="false" aria-label="Правила граматики"></textarea>
+        <div class="out"><div id="cVerdict"></div><div class="scroll"><table id="cTab"></table></div></div>
+      </div>
+      <p class="note">Тип 1: |α| ≤ |β|, β ≠ ε. Тип 2: ліва частина — один нетермінал. Тип 3: A → aB, A → a, A → ε (праволінійні) або A → Ba, A → a (ліволінійні); змішувати обидва види не можна.</p>
+    </div>
+  </div>
+  <div class="card plain">
+    <div class="tag">Теорема 4.2 · загально-контекстна форма</div>
+    <p>Для довільної граматики типу 0 існує еквівалентна граматика з правилами вигляду <span class="m">κ₁Aκ₂ → κ₁βκ₂</span> (заміна одного нетермінала в контексті). Тому ієрархія стабільна щодо варіантів визначення граматик. Граматики еквівалентні, якщо <span class="m">L(G₁) = L(G₂)</span> (визначення 4.22).</p>
+  </div>
+</section>
+
+<!-- 7. ОПЕРАЦІЇ -->
+<section class="slide" id="ops" data-sec="§ 4.3, 4.11" data-title="Операції над мовами" hidden>
+    <div class="grid2">
+    <div class="card">
+      <h3>Теоретико-множинні</h3>
+      <p class="note">Мова — це множина, тож діють усі операції над множинами (мови беремо над спільним алфавітом).</p>
+      <dl class="fdefs">
+        <dt>об'єднання</dt><dd>L₁ ∪ L₂ = {w | w ∈ L₁ або w ∈ L₂}</dd>
+        <dt>перетин</dt><dd>L₁ ∩ L₂ = {w | w ∈ L₁ і w ∈ L₂}</dd>
+        <dt>різниця</dt><dd>L₁ \ L₂ = {w | w ∈ L₁ і w ∉ L₂}</dd>
+        <dt>доповнення</dt><dd>L̄ = Σ* \ L</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>Над послідовностями</h3>
+      <p class="note">Ланцюжки — послідовності символів, тому є операції, похідні від конкатенації.</p>
+      <dl class="fdefs">
+        <dt>конкатенація</dt><dd>L₁·L₂ = {xy | x ∈ L₁, y ∈ L₂}</dd>
+        <dt>степінь</dt><dd>L⁰ = {ε},&nbsp; Lⁿ = L·L·…·L <span class="fnote">(n разів)</span></dd>
+        <dt>ітерація <span class="fnote">(зірочка Кліні)</span></dt><dd>L* = ⋃<sub>n ≥ 0</sub> Lⁿ = L⁰ ∪ L¹ ∪ L² ∪ …</dd>
+        <dt>обернення</dt><dd>Lᴿ = {wᴿ | w ∈ L}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-h"><h3>Калькулятор мов</h3><div class="row"><button class="btn small" id="opEx1">Приклад 4.8</button><button class="btn small" id="opEx2">{ab}*</button></div></div>
+    <div class="lab-b">
+      <div class="row"><label for="L1">L₁ =</label><input class="inp w" id="L1" value="a, abac" spellcheck="false"></div>
+      <div class="row"><label for="L2">L₂ =</label><input class="inp w" id="L2" value="bcc, c" spellcheck="false"></div>
+      <div class="row" id="opBtns">
+        <button class="btn" data-op="cup">L₁ ∪ L₂</button><button class="btn" data-op="cap">L₁ ∩ L₂</button><button class="btn" data-op="diff">L₁ \ L₂</button>
+        <button class="btn" data-op="cat" aria-pressed="true">L₁ · L₂</button><button class="btn" data-op="pow">L₁ⁿ</button><button class="btn" data-op="star">L₁*</button><button class="btn" data-op="rev">L₁ᴿ</button>
+        <label for="opN">n / макс. довжина</label><input class="inp n" id="opN" type="number" min="0" max="10" value="2">
+      </div>
+      <div class="out" id="opOut"></div>
+      <p class="note">Слова через кому, ε — порожній ланцюжок. Одиниця конкатенації — мова {ε}; конкатенація асоціативна, але не комутативна.</p>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Замкненість класів мов</h3>
+      <table class="ctab">
+        <tr><th>Операція</th><th>Регулярні (тип 3)</th><th>КВ-мови (тип 2)</th></tr>
+        <tr><td>об'єднання ∪</td><td class="y">так</td><td class="y">так · лема 4.13</td></tr>
+        <tr><td>перетин ∩</td><td class="y">так</td><td class="n">ні · лема 4.14</td></tr>
+        <tr><td>доповнення</td><td class="y">так</td><td class="n">ні · лема 4.15</td></tr>
+        <tr><td>конкатенація ·</td><td class="y">так</td><td class="y">так · лема 4.16</td></tr>
+        <tr><td>ітерація *</td><td class="y">так</td><td class="y">так · лема 4.17</td></tr>
+        <tr><td>обернення ᴿ</td><td class="y">так</td><td class="y">так · лема 4.18</td></tr>
+      </table>
+      <p class="note">Побудова для КВ: ∪ — нова аксіома S → S₁ | S₂; · — S → S₁S₂; * — S′ → S′S | ε.</p>
+    </div>
+    <div class="lab">
+      <div class="lab-h"><h3>Контрприклад: перетин КВ-мов</h3></div>
+      <div class="lab-b">
+        <p>L₁ = {aⁿbᵐcᵐ} і L₂ = {aⁿbⁿcᵐ} — КВ-мови. Їх перетин {aⁿbⁿcⁿ} не є КВ-мовою (лема про розростання).</p>
+        <div class="row"><label for="cxK">довжина ≤</label><input class="inp n" id="cxK" type="number" min="3" max="9" value="6"></div>
+        <div class="out" id="cxOut"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. АВТОМАТИ -->
+<section class="slide" id="auto" data-sec="§ 4.7" data-title="Автомати" hidden>
+  <div class="head">
+    <p class="lede">Автомат розділяє інформацію на ту, що зберігається в пам'яті, і ту, що керує роботою (скінченна множина станів). Тому керування виводом в автоматі сильніше, ніж у граматиці.</p>
+  </div>
+  <div class="card scroll">
+    <table>
+      <tr><th>Граматика</th><th>Автомат</th><th>Пам'ять</th><th>Теорема</th></tr>
+      <tr data-row="tm"><td>тип 0</td><td>машина Тьюрінга</td><td>необмежена стрічка, читання й запис, рух в обидва боки</td><td>4.3, 4.4</td></tr>
+      <tr data-row="lba"><td>тип 1</td><td>лінійно-обмежений автомат</td><td>стрічка завдовжки не більше k·|w|</td><td>4.5</td></tr>
+      <tr data-row="pda"><td>тип 2</td><td>магазинний автомат</td><td>вхідна стрічка (лише читання) + магазин (стек)</td><td>4.6</td></tr>
+      <tr data-row="fa"><td>тип 3</td><td>скінченний автомат</td><td>лише стани; вхід читається в один бік</td><td>4.7</td></tr>
+    </table>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="fa">Скінченний автомат</button>
+    <button role="tab" aria-selected="false" data-tab="pda">Магазинний автомат</button>
+    <button role="tab" aria-selected="false" data-tab="tm">Машина Тьюрінга</button>
+    <button role="tab" aria-selected="false" data-tab="lba">Лінійно-обмежений</button>
+  </div>
+
+  <!-- FA -->
+  <div class="lab" data-panel="fa">
+    <div class="lab-h"><h3>Скінченний автомат M = (Q, A, δ, q₀, F)</h3><div class="row" id="faPresets"></div></div>
+    <div class="lab-b">
+      <p class="note" id="faDesc"></p>
+      <svg class="fasvg" id="faSvg" viewBox="0 0 680 240"></svg>
+      <div class="row"><label for="faIn">Вхід</label><input class="inp" id="faIn" spellcheck="false" style="width:10rem"><span class="row" id="faSamples"></span></div>
+      <div class="tape" id="faTape"></div>
+      <div class="row"><button class="btn primary" id="faRun">▶ Запустити</button><button class="btn" id="faStep">Крок</button><button class="btn" id="faReset">Спочатку</button><span id="faStatus"></span></div>
+      <div class="proto" id="faProto"></div>
+    </div>
+  </div>
+
+  <!-- PDA -->
+  <div class="lab" data-panel="pda" hidden>
+    <div class="lab-h"><h3>Магазинний автомат M = (Q, A, Γ, δ, q₀, F) · дужкові вирази</h3></div>
+    <div class="lab-b">
+      <p class="note">Мова правильно вкладених дужок — модель вкладеності <span class="tm">begin … end</span>. Скінченний автомат її не сприймає: потрібна необмежена пам'ять для лічби відкритих дужок. Команда <span class="m">(q, a, Z) → (p, γ)</span>: у стані q, читаючи a, з Z на вершині магазину — перейти в p і замінити Z на γ.</p>
+      <div class="row"><label for="pdaIn">Вхід</label><input class="inp" id="pdaIn" value="(()())" spellcheck="false" style="width:10rem"><span class="row" id="pdaSamples"></span></div>
+      <div class="pda-wrap">
+        <div class="out" style="flex:1 1 300px"><div class="tag">Вхідна стрічка</div><div class="tape" id="pdaTape"></div>
+          <table class="cmdtab" id="pdaCmds"></table></div>
+        <div class="out"><div class="tag">Магазин</div><div class="stack" id="pdaStack"></div></div>
+      </div>
+      <div class="row"><button class="btn primary" id="pdaRun">▶ Запустити</button><button class="btn" id="pdaStep">Крок</button><button class="btn" id="pdaReset">Спочатку</button><span id="pdaStatus"></span></div>
+      <div class="proto" id="pdaProto"></div>
+      <p class="note">Допускаємо, якщо вхід прочитано і в магазині лишився тільки Z₀ (один з еквівалентних варіантів визначення).</p>
+    </div>
+  </div>
+
+  <!-- TM -->
+  <div class="lab" data-panel="tm" hidden>
+    <div class="lab-h"><h3>Машина Тьюрінга · приклад 4.14 · мова { r r̃ | r ∈ {a,b}* }</h3></div>
+    <div class="lab-b">
+      <p class="note">Ідея: стерти перший символ і «запам'ятати» його станом q<sub>a</sub> або q<sub>b</sub>; дійти до кінця; стерти останній символ, якщо він збігається (q<sub>−a</sub>, q<sub>−b</sub>); повернутися вліво (q<sub>L</sub>) і повторити. Якщо команди немає — машина блокується, слово не належить мові.</p>
+      <div class="row"><label for="tmIn">Вхід</label><input class="inp" id="tmIn" value="abba" spellcheck="false" style="width:10rem"><span class="row" id="tmSamples"></span></div>
+      <div class="tape" id="tmTape"></div>
+      <div class="row"><button class="btn primary" id="tmRun">▶ Запустити</button><button class="btn" id="tmStep">Крок</button><button class="btn" id="tmReset">Спочатку</button><span id="tmStatus"></span></div>
+      <div class="grid2">
+        <div class="scroll"><table class="cmdtab" id="tmCmds"></table></div>
+        <div class="out"><div class="tag">Протокол (конфігурації #w q v#)</div><div class="proto" id="tmProto" style="max-height:22rem"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LBA -->
+  <div class="card" data-panel="lba" hidden>
+    <h3>Лінійно-обмежений автомат</h3>
+    <p>Це машина Тьюрінга, якій заборонено використовувати більше стрічки, ніж лінійна функція від довжини входу (визначення 4.28): для деякого k з <span class="m">#q₀v# ⊢* #w₁qw₂#</span> випливає <span class="m">|w₁w₂| ≤ k·|v|</span>. Часто беруть k = 1: показчик не виходить за межі вхідного ланцюжка.</p>
+    <p><b>Теорема 4.5.</b> Клас лінійно-обмежених автоматів еквівалентний класу граматик типу 1.</p>
+    <p class="note">Приклад: мова {aⁿbⁿcⁿ | n ≥ 1} — контекстно-залежна. Лінійно-обмежений автомат розпізнає її, по черзі закреслюючи по одній a, b і c на самій вхідній стрічці, без додаткової пам'яті. Машина Тьюрінга з вкладки поруч теж не виходить за межі входу, тож фактично є ЛОА.</p>
+  </div>
+</section>
+
+<!-- 9. РЕГУЛЯРНІ ВИРАЗИ -->
+<section class="slide" id="regex" data-sec="§ 4.7.5" data-title="Регулярні вирази" hidden>
+  <div class="head">
+    <p class="lede">Мови скінченних автоматів (регулярні мови) задаються термами алгебри з операціями об'єднання, конкатенації та ітерації.</p>
+  </div>
+  <div class="grid3">
+    <div class="card"><div class="tag">Базис</div><p><span class="m">ε</span> і <span class="m">∅</span>; символ <span class="m">a</span>; змінна <span class="m">X</span> — регулярні вирази.</p></div>
+    <div class="card"><div class="tag">Індуктивний крок</div><p>Якщо E, F — регулярні вирази, то <span class="m">E+F</span>, <span class="m">EF</span>, <span class="m">E*</span>, <span class="m">(E)</span> — теж.</p></div>
+    <div class="card"><div class="tag">Інтерпретація</div><p><span class="m">L(E+F) = L(E) ∪ L(F)</span>, <span class="m">L(EF) = L(E)L(F)</span>, <span class="m">L(E*) = L(E)*</span>.</p></div>
+  </div>
+  <div class="lab">
+    <div class="lab-h"><h3>Обчислювач мови L(E)</h3><div class="row" id="reEx"></div></div>
+    <div class="lab-b">
+      <div class="row"><label for="reIn">E =</label><input class="inp w" id="reIn" value="(a+b)*abb" spellcheck="false"><label for="reK">довжина ≤</label><input class="inp n" id="reK" type="number" min="0" max="9" value="5"></div>
+      <div class="out" id="reOut"></div>
+      <div class="row"><label for="reW">Чи належить w ∈ L(E)?</label><input class="inp" id="reW" value="babb" spellcheck="false" style="width:9rem"><span id="reWOut"></span></div>
+      <p class="note">Пріоритет: * найвищий, потім конкатенація, потім +. Обидві бінарні операції групуємо зліва. Розставлені дужки показують, як вираз розбирається.</p>
+    </div>
+  </div>
+  <div class="theorem">
+    <div class="tag">Теорема 4.8</div>
+    <p style="font-family:var(--font-display);font-size:1.15rem">Для кожного скінченного автомата існує еквівалентний регулярний вираз, і навпаки.</p>
+    <p class="note">Отже, граматики типу 3, скінченні автомати й регулярні вирази описують один клас — регулярні мови. Для них розв'язна еквівалентність автоматів, тому автомати можна мінімізувати.</p>
+  </div>
+</section>
+
+<!-- 10. ПІДСУМОК -->
+<section class="slide" id="sum" data-sec="Підсумки" data-title="Підсумки і перевірка розуміння" hidden>
+    <div class="card scroll">
+    <table>
+      <tr><th>Тип</th><th>Правила</th><th>Мови</th><th>Сприймач</th><th>Інші формалізми</th></tr>
+      <tr><td>0</td><td class="mono">α → β</td><td>рекурсивно-зліченні</td><td>машина Тьюрінга</td><td>загально-контекстні граматики</td></tr>
+      <tr><td>1</td><td class="mono">α → β, |α| ≤ |β|</td><td>контекстно-залежні</td><td>лінійно-обмежений автомат</td><td>κ₁Aκ₂ → κ₁βκ₂</td></tr>
+      <tr><td>2</td><td class="mono">A → β</td><td>контекстно-вільні</td><td>магазинний автомат</td><td>БНФ, МБНФ, синтаксичні діаграми</td></tr>
+      <tr><td>3</td><td class="mono">A → aB | a | ε</td><td>регулярні</td><td>скінченний автомат</td><td>регулярні вирази</td></tr>
+    </table>
+  </div>
+  <div class="lab">
+    <div class="lab-h"><h3>Перевірка розуміння</h3><span class="pill wait" id="qScore">0 / 0</span></div>
+    <div class="lab-b" id="quiz"></div>
+  </div>
+  <p>Наступна тема: <a href="https://claude.ai/artifact/7AwrG4yzRm3XSKHDe6v3wt" target="_blank" rel="noopener">тема 9, КВ-граматики, нормальні форми, рівняння в алгебрах мов</a>. <a href="https://claude.ai/artifact/EqFuboQ6ScGHsjJb7WLbdj" target="_blank" rel="noopener">← Зміст курсу</a></p>
+</section>
+  </main>
+  <nav class="pager-bar" aria-label="Сусідні розділи">
+    <button class="tp-btn" id="prev">← Назад</button>
+    <span class="tp-count" id="pos"></span>
+    <button class="tp-btn primary" id="next">Далі →</button>
+  </nav>
+</div>
+</div>
+</div>
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const E=w=>w===''?'ε':w;
+const shortlex=(a,b)=>a.length-b.length||(a<b?-1:a>b?1:0);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const chips=(arr,cls)=>`<div class="chips">${arr.map(w=>`<span class="chip ${cls?cls(w):''}">${esc(E(w))}</span>`).join('')}</div>`;
+const timers=new Set();
+function stopAll(){timers.forEach(t=>clearInterval(t));timers.clear();$$('[data-running]').forEach(b=>{b.removeAttribute('data-running');b.textContent='▶ Запустити'});}
+
+/* ============ navigation ============ */
+const slides=$$('.slide'); let curS=0;
+function go(i,push=true){
+  stopAll(); curS=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,j)=>s.hidden=j!==curS);
+  $$('#toc a').forEach((a,j)=>a.setAttribute('aria-current',j===curS?'true':'false'));
+  const s=slides[curS]; $('#where').textContent=`${s.dataset.sec} · ${s.dataset.title}`;
+  const pv=$('#prev'), nx=$('#next'), last=slides.length-1;
+  pv.classList.toggle('ghost',curS===0); nx.classList.toggle('ghost',curS===last);
+  pv.textContent=curS>0?`← ${slides[curS-1].dataset.title}`:'← Назад';
+  nx.textContent=curS<last?`${slides[curS+1].dataset.title} →`:'Далі →';
+  pv.title=pv.textContent; nx.title=nx.textContent;
+  $('#pos').textContent=`${curS+1} / ${slides.length}`;
+  if(push){ try{ history.replaceState(null,'','#s'+curS); }catch(e){} }
+  window.scrollTo({top:0}); $('#side').classList.remove('open');
+}
+function buildNav(){
+  slides.forEach((s,i)=>{
+    $('#toc').insertAdjacentHTML('beforeend',`<li><a href="#s${i}" data-i="${i}"><span class="sec">${s.dataset.sec}</span><span>${s.dataset.title}</span></a></li>`);
+    if(i>0){ $('#plan').insertAdjacentHTML('beforeend',`<a href="#s${i}" data-i="${i}"><b>${s.dataset.sec}</b>${s.dataset.title}</a>`);
+      const h=document.createElement('div'); h.className='slide-head'; h.innerHTML=`<span class="tp-label">${s.dataset.sec}</span><h2>${s.dataset.title}</h2>`; s.prepend(h); }
+  });
+  document.addEventListener('click',e=>{ const a=e.target.closest('a[data-i]'); if(a){ e.preventDefault(); go(+a.dataset.i); } });
+  $('#prev').onclick=()=>go(curS-1); $('#next').onclick=()=>go(curS+1);
+  const narrow=matchMedia('(max-width:820px)');
+  const syncMenu=()=>{ const shown=narrow.matches?$('#side').classList.contains('open'):!$('.app').classList.contains('collapsed');
+    $('#menuLbl').textContent=shown?'Сховати план':'План'; $('#menuBtn').setAttribute('aria-expanded',String(shown)); };
+  if(store.get('sipl-plan')==='hidden') $('.app').classList.add('collapsed');
+  $('#menuBtn').onclick=()=>{ if(narrow.matches) $('#side').classList.toggle('open');
+    else { const c=$('.app').classList.toggle('collapsed'); store.set('sipl-plan',c?'hidden':'shown'); } syncMenu(); };
+  try{ narrow.addEventListener('change',syncMenu); }catch(e){}
+  document.addEventListener('click',()=>setTimeout(syncMenu)); syncMenu();
+  document.addEventListener('keydown',e=>{ if(e.target.closest('input,textarea,select')) return; if(e.altKey||e.ctrlKey||e.metaKey) return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'){ e.preventDefault(); go(curS+1); }
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); go(curS-1); } });
+  let z=parseFloat(store.get('tp-zoom'))||1; const setZ=v=>{ z=Math.round(Math.max(.8,Math.min(1.6,v))*10)/10; document.documentElement.style.setProperty('--zoom',z); store.set('tp-zoom',z); }; setZ(z);
+  $('#zoomIn').onclick=()=>setZ(z+.1); $('#zoomOut').onclick=()=>setZ(z-.1);
+  const root=document.documentElement;
+  const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  const saved=store.get('tp-theme'); if(saved==='dark'||saved==='light') root.dataset.theme=saved;
+  $('#themeBtn').onclick=()=>{ const t=isDark()?'light':'dark'; root.dataset.theme=t; store.set('tp-theme',t); };
+  $('#fsBtn').onclick=()=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else { const p=root.requestFullscreen&&root.requestFullscreen(); p&&p.catch(()=>{}); } }catch(e){} };
+  const m=/^#s(\d+)$/.exec(location.hash), byId=slides.findIndex(s=>'#'+s.id===location.hash); go(m?+m[1]:byId>=0?byId:0,false);
+}
+
+
+/* ---------- BNF highlighting ---------- */
+function hlBNF(src){
+  return src.split('\n').map(line=>line.replace(/(<[^<>]+>)|(::=)|(\|)|(\}\*|\{|\[|\])|([^<|:\[\]{}]+|:)/g,(m,nt,def,bar,meta)=>
+    nt?`<span class="nt">${esc(nt)}</span>`:def?`<span class="meta">::=</span>`:bar?`<span class="meta">|</span>`:meta?`<span class="meta">${esc(meta)}</span>`:`<span class="tm">${esc(m)}</span>`)).join('\n');
+}
+$$('pre[data-bnf]').forEach(p=>{if(p.textContent.trim())p.innerHTML=hlBNF(p.textContent)});
+
+/* ---------- BNF -> CFG ---------- */
+const BNFP={
+ sipl:`<оператор> ::= <змінна> := <вираз>
+  | <оператор> ; <оператор>
+  | if <умова> then <оператор> else <оператор>
+  | while <умова> do <оператор>
+  | begin <оператор> end
+  | skip`,
+ num:`<дійсне число> ::= <знак> <ціле без знака> . <ціле без знака>
+<знак> ::= + | − | ε
+<ціле без знака> ::= <цифра> | <ціле без знака> <цифра>
+<цифра> ::= 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9`,
+ expr:`<вираз> ::= <терм> | <вираз> + <терм> | <вираз> − <терм>
+<терм> ::= <множник> | <терм> * <множник> | <терм> / <множник>
+<множник> ::= <змінна> | <число> | ( <вираз> )`};
+function bnfConvert(){
+  const lines=$('#bnfIn').value.split('\n');const rules=[];let buf=null;
+  lines.forEach(l=>{if(!l.trim())return;if(l.includes('::=')){if(buf)rules.push(buf);buf=l}else if(buf)buf+=' '+l;else buf=l});
+  if(buf)rules.push(buf);
+  const out=[],N=new Set(),T=new Set(),L=new Set(),errs=[];
+  rules.forEach(r=>{
+    const k=r.indexOf('::=');if(k<0){errs.push(`Немає «::=» у рядку: ${r.trim()}`);return}
+    const lhs=r.slice(0,k).trim();if(!/^<[^<>]+>$/.test(lhs)){errs.push(`Ліва частина має бути метазмінною: ${lhs||'(порожньо)'}`);return}
+    N.add(lhs);L.add(lhs);
+    r.slice(k+3).split('|').forEach(alt=>{
+      let toks=(alt.match(/<[^<>]+>|[^\s<]+/g)||[]).filter(t=>t!=='ε');
+      toks.forEach(t=>/^<.*>$/.test(t)?N.add(t):T.add(t));
+      out.push(`<span class="nt">${esc(lhs)}</span> <span class="meta">→</span> ${toks.length?toks.map(t=>/^<.*>$/.test(t)?`<span class="nt">${esc(t)}</span>`:`<span class="tm">${esc(t)}</span>`).join(' '):'<span class="tm">ε</span>'}`);
+    });
+  });
+  const undef=[...N].filter(n=>!L.has(n));
+  $('#bnfOut').innerHTML=(errs.length?`<div class="err">${errs.map(esc).join('<br>')}</div>`:'')+
+   `<div class="tag">${out.length} продукцій</div><pre class="code">${out.join('\n')}</pre>`+
+   `<dl class="kv"><dt>N</dt><dd>{ ${[...N].map(n=>`<span class="nt">${esc(n)}</span>`).join(', ')} }</dd><dt>T</dt><dd>{ ${[...T].map(t=>`<span class="tm">${esc(t)}</span>`).join(', ')} }</dd><dt>S</dt><dd>${L.size?`<span class="nt">${esc([...L][0])}</span>`:'—'}</dd></dl>`+
+   (undef.length?`<p class="note">Не визначені в цьому фрагменті: ${undef.map(esc).join(', ')}.</p>`:'');
+}
+$('#bnfIn').value=BNFP.sipl;$('#bnfIn').addEventListener('input',bnfConvert);
+$$('[data-bnfp]').forEach(b=>b.onclick=()=>{$('#bnfIn').value=BNFP[b.dataset.bnfp];bnfConvert()});
+bnfConvert();
+
+/* ---------- expression parse tree ---------- */
+function tokExpr(s){
+  const out=[];let i=0;
+  while(i<s.length){const c=s[i];
+    if(/\s/.test(c)){i++;continue}
+    if(/[A-Za-zА-Яа-яІіЇїЄєҐґ_]/.test(c)){let j=i;while(j<s.length&&/[\wА-Яа-яІіЇїЄєҐґ]/.test(s[j]))j++;out.push({k:'id',v:s.slice(i,j)});i=j;continue}
+    if(/\d/.test(c)){let j=i;while(j<s.length&&/\d/.test(s[j]))j++;out.push({k:'num',v:s.slice(i,j)});i=j;continue}
+    if('+-*/()−×'.includes(c)){out.push({k:'op',v:c==='−'?'-':c==='×'?'*':c});i++;continue}
+    throw `Невідомий символ «${c}»`;
+  }
+  return out;
+}
+function parseExpr(tokens){
+  let i=0;const peek=()=>tokens[i];
+  function expr(){let n={n:'вираз',c:[term()]};while(peek()&&(peek().v==='+'||peek().v==='-')){const op=tokens[i++].v;n={n:'вираз',c:[n,{t:op==='-'?'−':'+'},term()]}}return n}
+  function term(){let n={n:'терм',c:[factor()]};while(peek()&&(peek().v==='*'||peek().v==='/')){const op=tokens[i++].v;n={n:'терм',c:[n,{t:op},factor()]}}return n}
+  function factor(){const t=peek();if(!t)throw 'Вираз обірвався: очікувався <множник>';
+    if(t.k==='id'){i++;return{n:'множник',c:[{n:'змінна',c:[{t:t.v}]}]}}
+    if(t.k==='num'){i++;return{n:'множник',c:[{n:'число',c:[{t:t.v}]}]}}
+    if(t.v==='('){i++;const e=expr();if(!peek()||peek().v!==')')throw 'Не вистачає «)»';i++;return{n:'множник',c:[{t:'('},e,{t:')'}]}}
+    throw `Неочікуваний символ «${t.v}»: тут має починатися <множник>`;}
+  if(!tokens.length)throw 'Порожній вхід';
+  const r=expr();if(i<tokens.length)throw `Зайвий символ «${tokens[i].v}»`;return r;
+}
+function drawTree(root){
+  const st={x:0,maxD:0};
+  (function lay(n,d){n.d=d;st.maxD=Math.max(st.maxD,d);if(n.c){n.c.forEach(c=>lay(c,d+1));n.x=(n.c[0].x+n.c[n.c.length-1].x)/2}else{n.x=st.x++}})(root,0);
+  const dx=96,dy=58,px=60,py=26,W=(st.x-1)*dx+px*2,H=st.maxD*dy+py*2;
+  const X=n=>px+n.x*dx,Y=n=>py+(n.c?n.d:st.maxD)*dy;
+  let lines='',nodes='';
+  (function rec(n){
+    if(n.c)n.c.forEach(c=>{lines+=`<line x1="${X(n)}" y1="${Y(n)+11}" x2="${X(c)}" y2="${Y(c)-14}"/>`;rec(c)});
+    if(n.c){const lab=`<${n.n}>`;const w=lab.length*8.6+10;nodes+=`<rect class="nb" x="${X(n)-w/2}" y="${Y(n)-12}" width="${w}" height="24" rx="4"/><text class="tn" x="${X(n)}" y="${Y(n)}">${esc(lab)}</text>`}
+    else{const w=Math.max(26,n.t.length*11+12);nodes+=`<rect class="lf" x="${X(n)-w/2}" y="${Y(n)-14}" width="${w}" height="28" rx="6"/><text class="tt" x="${X(n)}" y="${Y(n)}">${esc(n.t)}</text>`}
+  })(root);
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Дерево виводу">${lines}${nodes}</svg>`;
+}
+function exprUpdate(){
+  const s=$('#exIn').value;
+  try{const tree=parseExpr(tokExpr(s));$('#exTree').innerHTML=drawTree(tree);
+    let leaves=0;(function c(n){if(n.c)n.c.forEach(c);else leaves++})(tree);
+    $('#exMsg').innerHTML=`<span class="pill ok">✓ належить мові</span> <span class="note">крона дерева (${leaves} листків) читається зліва направо як вхідний вираз</span>`}
+  catch(e){$('#exTree').innerHTML='';$('#exMsg').innerHTML=`<span class="pill bad">✗ синтаксична помилка</span> <span class="err">${esc(e)}</span>`}
+}
+$('#exIn').addEventListener('input',exprUpdate);
+$$('[data-ex]').forEach(b=>b.onclick=()=>{$('#exIn').value=b.dataset.ex;exprUpdate()});
+exprUpdate();
+
+/* ---------- EBNF toggle ---------- */
+const EB={bnf:`<список> ::= <елемент> <список> | ε
+
+<оператор> ::= if <умова> then <оператор> else <оператор>
+           | if <умова> then <оператор>`,
+ ebnf:`<список> ::= { <елемент> }*
+
+<оператор> ::= if <умова> then <оператор> [ else <оператор> ]`};
+function ebnfShow(m){$('#ebnfCode').innerHTML=hlBNF(m?EB.ebnf:EB.bnf);$('#ebnfToggle').setAttribute('aria-pressed',m);$('#ebnfToggle').textContent=m?'Показати БНФ':'Показати МБНФ';
+  $('#ebnfNote').textContent=m?'Рекурсію замінила ітерація { }*, дві альтернативи об\'єднали квадратні дужки. Мова та сама, запис коротший.':'Звичайна БНФ: список задано рекурсією, а необов\'язкову гілку else — двома окремими альтернативами.';}
+let ebm=false;$('#ebnfToggle').onclick=()=>ebnfShow(ebm=!ebm);ebnfShow(false);
+
+/* ---------- syntax diagrams ---------- */
+const mk=id=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="sdarr" d="M0,0L10,5L0,10z"/></marker></defs>`;
+const pill=(x,y,t,w=40)=>`<g class="pt"><rect x="${x}" y="${y-14}" width="${w}" height="28" rx="14"/><text x="${x+w/2}" y="${y}">${t}</text></g>`;
+const box=(x,y,t,w)=>`<g class="pn"><rect x="${x}" y="${y-16}" width="${w}" height="32" rx="3"/><text x="${x+w/2}" y="${y}">${esc(t)}</text></g>`;
+$('#sd1').innerHTML=`<svg viewBox="0 0 300 170" role="img" aria-label="Діаграма цифри">${mk('sa1')}
+ <path class="rr" d="M8 85H50M50 25V145M180 25V145"/>${[25,65,105,145].map(y=>`<path class="rr" d="M50 ${y}H95M135 ${y}H180"/>`).join('')}
+ ${pill(95,25,'0')}${pill(95,65,'1')}${pill(95,105,'…')}${pill(95,145,'9')}
+ <path class="rr" d="M180 85H285" marker-end="url(#sa1)"/></svg>`;
+$('#sd2').innerHTML=`<svg viewBox="0 0 300 110" role="img" aria-label="Діаграма цілого без знака">${mk('sa2')}
+ <path class="rr" d="M8 35H90"/>${box(90,35,'<цифра>',110)}<path class="rr" d="M200 35H285" marker-end="url(#sa2)"/>
+ <path class="rr" d="M235 35V85H58V35"/><path class="sdarr" d="M140 80L130 85L140 90z"/><path class="sdarr" d="M53 48L58 38L63 48z"/></svg>`;
+$('#sd3').innerHTML=`<svg viewBox="0 0 700 130" role="img" aria-label="Діаграма дійсного числа">${mk('sa3')}
+ <path class="rr" d="M8 65H40H200M40 65Q40 25 70 25H95M135 25H175Q200 25 200 65M40 65Q40 105 70 105H95M135 105H175Q200 105 200 65M200 65H225M375 65H400M440 65H465"/>
+ ${pill(95,25,'+')}${pill(95,105,'−')}${box(225,65,'<ціле без знака>',150)}${pill(400,65,'.')}${box(465,65,'<ціле без знака>',150)}
+ <path class="rr" d="M615 65H690" marker-end="url(#sa3)"/></svg>`;
+function sdCheck(){const v=$('#sdIn').value.trim();const ok=/^[+\-−]?\d+\.\d+$/.test(v);
+  $('#sdOut').innerHTML=ok?'<span class="pill ok">✓ є шлях від входу до виходу</span>':'<span class="pill bad">✗ шляху немає</span>'}
+$('#sdIn').addEventListener('input',sdCheck);sdCheck();
+
+/* ---------- strings lab ---------- */
+function strLab(){
+  const w=[...$('#slW').value.replace(/\s/g,'')];const sub=new Set([...$('#slSub').value.replace(/[\s,{}]/g,'')]);
+  const n=Math.max(0,Math.min(5,parseInt($('#slN').value)||0));
+  const cnt={};w.forEach(c=>cnt[c]=(cnt[c]||0)+1);const s=w.join('');
+  const sigma=Object.keys(cnt).sort();
+  const pw=s.repeat(n);
+  $('#slOut').innerHTML=`<dt>|w|</dt><dd>${w.length}</dd>
+   <dt>|w|<sub>{${[...sub].join(', ')}}</sub></dt><dd>${w.filter(c=>sub.has(c)).length}</dd>
+   ${sigma.map(c=>`<dt>|w|<sub>${esc(c)}</sub></dt><dd>${cnt[c]}</dd>`).join('')}
+   <dt>wᴿ</dt><dd>${esc(E([...w].reverse().join('')))}</dd>
+   <dt>w<sup>${n}</sup></dt><dd>${esc(E(pw))}</dd>
+   <dt>w·ε</dt><dd>${esc(E(s))}</dd>
+   <dt>підланцюжків</dt><dd>${(()=>{const S=new Set();for(let i=0;i<=w.length;i++)for(let j=i;j<=w.length;j++)S.add(w.slice(i,j).join(''));return S.size})()} різних (разом з ε)</dd>`;
+}
+['slW','slSub','slN'].forEach(id=>$('#'+id).addEventListener('input',strLab));strLab();
+function sigmaEnum(){
+  const A=[...new Set([...$('#seA').value.replace(/[\s,{}]/g,'')])];const k=Math.max(0,Math.min(6,parseInt($('#seK').value)||0));
+  if(!A.length){$('#seOut').innerHTML='<p class="err">Алфавіт не може бути порожнім (визначення 4.1).</p>';return}
+  let layer=[''],html='',total=0;
+  for(let L=0;L<=k;L++){
+    total+=layer.length;
+    const shown=layer.slice(0,64);
+    html+=`<div class="row"><span class="tag" style="min-width:5.5rem">|w| = ${L} · ${layer.length}</span>${chips(shown)}${layer.length>64?'<span class="note">…</span>':''}</div>`;
+    if(L<k){const nx=[];layer.forEach(w=>A.forEach(a=>nx.push(w+a)));layer=nx}
+  }
+  $('#seOut').innerHTML=html+`<p class="note">Разом ${total} ланцюжків довжини ≤ ${k}.</p>`;
+}
+['seA','seK'].forEach(id=>$('#'+id).addEventListener('input',sigmaEnum));sigmaEnum();
+
+/* ---------- grammar engine ---------- */
+const isN=c=>/[A-ZА-ЯІЇЄҐ]/.test(c);
+function parseGrammar(text){
+  const rules=[],errors=[];let idx=0;
+  text.split('\n').forEach((line,li)=>{
+    line=line.trim();if(!line||line.startsWith('//'))return;
+    let label=null;const lm=line.match(/^(P\d+)\s*:\s*/);if(lm){label=lm[1];line=line.slice(lm[0].length)}
+    const parts=line.split(/→|->/);
+    if(parts.length!==2){errors.push(`Рядок ${li+1}: потрібна одна стрілка → (або ->)`);return}
+    const lhs=[...parts[0].replace(/\s/g,'')].join('');
+    if(!lhs){errors.push(`Рядок ${li+1}: порожня ліва частина`);return}
+    parts[1].split('|').forEach((alt,ai)=>{
+      let r=alt.replace(/\s/g,'');if(r==='ε'||r==='eps')r='';r=r.replace(/ε/g,'');
+      idx++;rules.push({lhs,rhs:r,label:(label&&ai===0)?label:(label?label+'.'+(ai+1):'P'+idx)});
+    });
+  });
+  const N=new Set(),T=new Set();
+  rules.forEach(r=>[...(r.lhs+r.rhs)].forEach(c=>isN(c)?N.add(c):T.add(c)));
+  const S=rules.length?([...rules[0].lhs].find(isN)||'S'):'S';
+  return{rules,errors,N,T,S};
+}
+const symHTML=s=>s===''?'<span class="tm">ε</span>':[...s].map(c=>isN(c)?`<span class="nt">${esc(c)}</span>`:`<span class="tm">${esc(c)}</span>`).join('');
+
+/* derivation workbench */
+const GP=[
+ {name:'G₃: aⁿbⁿcⁿ',text:'P1: S → aBSc\nP2: S → ε\nP3: Ba → aB\nP4: Bb → bB\nP5: Bc → bc',play:['P1','P1','P2','P3','P5','P4','P5']},
+ {name:'КВ: aᵐbⁿcⁿ',text:'S → AR\nR → bRc | ε\nA → aA | ε',play:['P1','P4','P5','P2','P2','P3']},
+ {name:'Праволінійна: a*b⁺',text:'S → aS | bA\nA → bA | ε',play:['P1','P1','P2','P3','P4']},
+ {name:'Дужки',text:'S → (S)S | ε',play:['P1','P1','P2','P2','P1','P2','P2']}
+];
+let G=null,gForm='S',gHist=[];
+GP.forEach((p,i)=>{const b=document.createElement('button');b.className='btn small';b.textContent=p.name;b.onclick=()=>{$('#gIn').value=p.text;gPreset=i;gLoad()};$('#gPresets').appendChild(b)});
+let gPreset=0;$('#gIn').value=GP[0].text;
+function gLoad(){stopAll();G=parseGrammar($('#gIn').value);gForm=G.S;gHist=[];
+  $('#gInfo').innerHTML=G.errors.length?`<span class="err">${G.errors.map(esc).join('<br>')}</span>`:
+   `N = { ${[...G.N].map(c=>`<span class="nt">${esc(c)}</span>`).join(', ')} }, T = { ${[...G.T].map(c=>`<span class="tm">${esc(c)}</span>`).join(', ')} }, аксіома <span class="nt">${esc(G.S)}</span>, правил: ${G.rules.length}`;
+  gRender();}
+$('#gIn').addEventListener('input',()=>{gPreset=-1;gLoad()});
+function occ(form,lhs){const r=[];let i=form.indexOf(lhs);while(i>=0){r.push(i);i=form.indexOf(lhs,i+1)}return r}
+function gOptions(){const o=[];G.rules.forEach((r,ri)=>occ(gForm,r.lhs).forEach(p=>o.push({ri,p})));return o}
+function gBuildTree(){
+  let id=0;const mk=(sym,kind)=>({id:id++,sym,kind,ch:[],par:[]});
+  const root=mk(G.S,'N'),all=[root];let seq=[root],lastStep=[];
+  gHist.forEach((h,si)=>{
+    const r=G.rules[h.ri];const idx=[];seq.forEach((n,i)=>{if(n.kind!=='E')idx.push(i)});
+    const a=idx[h.p],b=idx[h.p+r.lhs.length-1];if(a==null||b==null)return;
+    const parents=seq.slice(a,b+1).filter(n=>n.kind!=='E');
+    let up;
+    if(parents.length===1){up=parents[0];up.rule=r.label}
+    else{up=mk(r.label,'J');all.push(up);parents.forEach(p=>{p.ch.push(up);up.par.push(p)})}
+    const kids=r.rhs===''?[mk('ε','E')]:[...r.rhs].map(c=>mk(c,isN(c)?'N':'T'));
+    kids.forEach(k=>{up.ch.push(k);k.par.push(up);all.push(k)});
+    if(si===gHist.length-1)lastStep=[up,...kids];
+    seq=[...seq.slice(0,a),...kids,...seq.slice(a,b+1).filter(n=>n.kind==='E'),...seq.slice(b+1)];
+  });
+  return{root,all,seq,lastStep:new Set(lastStep)};
+}
+function gTreeRender(){
+  const{all,seq,lastStep}=gBuildTree();
+  all.sort((x,y)=>x.id-y.id);
+  all.forEach(n=>{n.d=n.par.length?Math.max(...n.par.map(p=>p.d))+1:0});
+  const maxD=Math.max(...all.map(n=>n.d));
+  const bottom=n=>!n.ch.length&&(n.kind==='T'||n.kind==='E');
+  const rowOf=n=>bottom(n)&&gHist.length?maxD:n.d;
+  seq.forEach((n,i)=>n.x=i);
+  [...all].reverse().forEach(n=>{
+    if(!n.ch.length)return;
+    if(n.ch.length===1&&n.ch[0].kind==='J'){const J=n.ch[0],i=J.par.indexOf(n);n.x=J.x+(i-(J.par.length-1)/2)*0.95}
+    else n.x=n.ch.reduce((s,c)=>s+c.x,0)/n.ch.length;
+  });
+  const minX=Math.min(...all.map(n=>n.x)),maxX=Math.max(...all.map(n=>n.x));
+  const dx=50,dy=60,px=34,py=24,W=(maxX-minX)*dx+px*2+20,H=maxD*dy+py*2+8;
+  const X=n=>px+(n.x-minX)*dx,Y=n=>py+rowOf(n)*dy;
+  let lines='',nodes='';const hasJ=all.some(n=>n.kind==='J');
+  all.forEach(n=>n.ch.forEach(c=>{
+    const fresh=lastStep.has(c);
+    lines+=`<line class="${n.kind==='J'||c.kind==='J'?'jl':''}${fresh?' new':''}" x1="${X(n)}" y1="${Y(n)+12}" x2="${X(c)}" y2="${Y(c)-13}"/>`}));
+  all.forEach(n=>{
+    const x=X(n),y=Y(n),fresh=lastStep.has(n)?' newn':'';
+    if(n.kind==='J'){const w=n.sym.length*8+14;nodes+=`<rect class="tj${fresh}" x="${x-w/2}" y="${y-11}" width="${w}" height="22" rx="11"/><text class="tjt" x="${x}" y="${y}">${esc(n.sym)}</text>`}
+    else if(n.kind==='E')nodes+=`<text class="te" x="${x}" y="${y}">ε</text>`;
+    else if(n.kind==='T')nodes+=`<rect class="lf${fresh}" x="${x-14}" y="${y-14}" width="28" height="28" rx="6"/><text class="tt" x="${x}" y="${y}">${esc(n.sym)}</text>`;
+    else nodes+=`<rect class="${n.ch.length?'nb':'nn'}${fresh}" x="${x-14}" y="${y-14}" width="28" height="28" rx="14"/><text class="tn" x="${x}" y="${y}">${esc(n.sym)}</text>`;
+    if(n.rule)nodes+=`<text class="tr" x="${x+15}" y="${y+19}">${esc(n.rule)}</text>`;
+  });
+  $('#gTree').innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Дерево виводу">${lines}${nodes}</svg>`;
+  const crown=seq.map(n=>n.sym==='ε'?'':n.sym).join('');
+  $('#gTreeBadge').innerHTML=!gHist.length?'<span class="pill wait">лише корінь: аксіома</span>':hasJ?'<span class="pill bad">граф виводу (не дерево)</span>':`<span class="pill ok">дерево виводу · висота ${maxD}</span>`;
+  $('#gTreeNote').innerHTML=`<div class="row"><span class="tag">крона</span><span class="mono">${symHTML(crown)}</span><span class="note">${crown===gForm?'= поточна словоформа':''}</span></div>`+
+   (hasJ?'<p class="note">Тут застосовано неконтекстні правила (|α| &gt; 1, наприклад Ba → aB). Такий крок замінює одразу кілька символів, тому їхні вузли зливаються у спільний вузол правила (пунктир). Структура перестає бути деревом і стає графом виводу. Справжнє дерево виводу існує лише для КВ-граматик (тип 2 і 3).</p>':
+    gHist.length?'<p class="note">Усі застосовані правила мають вигляд A → β, тож кожен вузол має одного батька. Це дерево виводу: різні порядки застосування тих самих правил дають те саме дерево.</p>':'');
+}
+function gApply(ri,p){const r=G.rules[ri];gHist.push({form:gForm,label:r.label,ri,p});gForm=gForm.slice(0,p)+r.rhs+gForm.slice(p+r.lhs.length);gRender()}
+function gMark(p,len){$$('#gForm span[data-i]').forEach(s=>{const i=+s.dataset.i;s.classList.toggle('mark',p>=0&&i>=p&&i<p+len)})}
+function gRender(){
+  $('#gForm').innerHTML=gForm===''?'<span class="epsilon">ε</span>':[...gForm].map((c,i)=>`<span data-i="${i}" class="${isN(c)?'N':'T'}">${esc(c)}</span>`).join('');
+  const opts=gOptions();const hasN=[...gForm].some(isN);
+  $('#gStatus').innerHTML=!hasN?`<span class="pill ok">✓ термінальний ланцюжок: «${esc(E(gForm))}» ∈ L(G)</span>`:
+    opts.length?`<span class="pill wait">словоформа · крок ${gHist.length}</span>`:`<span class="pill bad">глухий кут: жодне правило не застосовне, а нетермінали лишились</span>`;
+  $('#gRules').innerHTML=G.rules.map((r,ri)=>{const ps=occ(gForm,r.lhs);
+    return `<div class="rule ${ps.length?'':'off'}"><span class="lb">${esc(r.label)}</span><span class="rt">${symHTML(r.lhs)} → ${symHTML(r.rhs)}</span>${ps.map(p=>`<button class="btn small" data-ri="${ri}" data-p="${p}" data-len="${r.lhs.length}">позиція ${p+1}</button>`).join('')}</div>`}).join('');
+  $$('#gRules button').forEach(b=>{b.onclick=()=>gApply(+b.dataset.ri,+b.dataset.p);b.onmouseenter=b.onfocus=()=>gMark(+b.dataset.p,+b.dataset.len);b.onmouseleave=b.onblur=()=>gMark(-1,0)});
+  const seq=gHist.map(h=>h.form).concat([gForm]);
+  $('#gHist').innerHTML=seq.map((f,i)=>(i?` ⇒<sup>${esc(gHist[i-1].label)}</sup> `:'')+symHTML(f)).join('');
+  $('#gUndo').disabled=!gHist.length;
+  gTreeRender();
+  gVarRender();
+  gPlayUI();
+}
+
+/* all derivation variants: tree of sentential forms, chosen derivation highlighted */
+let gDepth=0,gVarNodes=[];
+function gOpts(form){const o=[];G.rules.forEach((r,ri)=>{const ps=occ(form,r.lhs);ps.forEach(p=>o.push({ri,p,multi:ps.length>1,res:form.slice(0,p)+r.rhs+form.slice(p+r.lhs.length)}))});return o}
+function gVarRender(){
+  const CAP=240;let count=0;
+  const forms=gHist.map(h=>h.form).concat([gForm]);
+  const mkN=(form,kind)=>({form,kind,ch:[]});
+  const expand=(n,d)=>{if(d<=0)return;for(const o of gOpts(n.form)){if(count>=CAP){n.trunc=true;break}count++;const c=mkN(o.res,'alt');c.via=o;c.fromStep=n.fromStep;c.chain=n.chain.concat([o]);n.ch.push(c);expand(c,d-1)}};
+  const path=forms.map(f=>mkN(f,'path'));
+  const branching=[];
+  path.forEach((n,k)=>{
+    const opts=gOpts(n.form);branching.push(opts.length);
+    opts.forEach(o=>{
+      if(k<gHist.length&&o.ri===gHist[k].ri&&o.p===gHist[k].p){path[k+1].via=o;n.ch.push(path[k+1]);return}
+      if(count>=CAP){n.trunc=true;return}count++;
+      const c=mkN(o.res,k<gHist.length?'alt':'next');c.via=o;c.fromStep=k;c.chain=[o];n.ch.push(c);
+      if(k<gHist.length)expand(c,gDepth);
+    });
+  });
+  const root=path[0];
+  const lw=n=>Math.max(36,[...E(n.form)].length*10.5+20);
+  const gap=14,dy=76,px=16,py=22;
+  const sw=n=>{const ct=n.ch.reduce((s,c)=>s+sw(c),0)+gap*Math.max(0,n.ch.length-1);n.ct=ct;n.sw=Math.max(lw(n),ct);return n.sw};
+  sw(root);let maxD=0;
+  const place=(n,x0,d)=>{n.x=x0+n.sw/2;n.d=d;maxD=Math.max(maxD,d);let cx=x0+(n.sw-n.ct)/2;n.ch.forEach(c=>{place(c,cx,d+1);cx+=c.sw+gap})};
+  place(root,px,0);
+  const W=root.sw+px*2,H=maxD*dy+py*2+16,Y=n=>py+14+n.d*dy;
+  let lines='',labels='',nodes='';gVarNodes=[];
+  const visit=n=>{
+    n.ch.forEach(c=>{
+      const pe=n.kind==='path'&&c.kind==='path',ne=c.kind==='next';
+      const r=G.rules[c.via.ri],lab=r.label+(c.via.multi?'@'+(c.via.p+1):'');
+      lines+=`<line class="${pe?'pe':ne?'ne':''}" x1="${n.x}" y1="${Y(n)+14}" x2="${c.x}" y2="${Y(c)-14}"/>`;
+      labels+=`<text class="el${pe?' pe':''}" x="${(n.x+c.x)/2}" y="${(Y(n)+Y(c))/2}">${esc(lab)}</text>`;
+      visit(c);
+    });
+    const w=lw(n),hasN=[...n.form].some(isN),dead=hasN&&!gOpts(n.form).length,term=!hasN;
+    const cls=(n.kind==='path'?'vpath':n.kind==='next'?'vnext':'valt')+(term?' vok':dead?' vdead':'');
+    const idx=n.kind==='path'?-1:gVarNodes.push(n)-1;
+    const txt=n.form===''?'<tspan class="tn">ε</tspan>':[...n.form].map(c=>`<tspan class="${isN(c)?'tn':'tt'}">${esc(c)}</tspan>`).join('');
+    nodes+=`<g class="${cls}"${idx>=0?` data-v="${idx}" tabindex="0" role="button" aria-label="Перейти до ${esc(E(n.form))}"`:''}><rect x="${n.x-w/2}" y="${Y(n)-14}" width="${w}" height="28" rx="7"/><text class="vt" x="${n.x}" y="${Y(n)}">${txt}</text>${term?`<text class="mk ok" x="${n.x+w/2+4}" y="${Y(n)}">✓</text>`:dead?`<text class="mk bad" x="${n.x+w/2+4}" y="${Y(n)}">✗</text>`:''}${n.trunc?`<text class="mk bad" x="${n.x+w/2+4}" y="${Y(n)+14}">…</text>`:''}</g>`;
+  };
+  visit(root);
+  $('#gVar').innerHTML=`<svg width="${W+20}" height="${H}" viewBox="0 0 ${W+20} ${H}" role="group" aria-label="Дерево варіантів виводу">${lines}${labels}${nodes}</svg>`;
+  const k=gHist.length,last=branching[k];
+  $('#gVarNote').innerHTML=`<div class="row"><span class="tag">варіантів на кожному кроці</span><span class="mono">${branching.map((b,i)=>i<k?`<b>${b}</b>`:`<span style="color:var(--accent)">${b}</span>`).join(' · ')}</span></div>`+
+    `<p class="note">${k?`Обраний вивід має ${k} крок(ів); на кожному кроці він обирає 1 гілку з наведеної кількості. `:''}${last?`З поточної словоформи можливі ще ${last} крок(и) — пунктирні вузли внизу.`:[...gForm].some(isN)?'Поточна словоформа — глухий кут.':'Поточна словоформа термінальна: вивід завершено.'}${count>=CAP?' Показано не всі варіанти (обмеження на кількість вузлів).':''}</p>`;
+}
+$('#gVar').addEventListener('click',e=>{const g=e.target.closest('[data-v]');if(g)gVarGo(+g.dataset.v)});
+$('#gVar').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const g=e.target.closest('[data-v]');if(g){e.preventDefault();gVarGo(+g.dataset.v)}});
+function gVarGo(i){
+  const n=gVarNodes[i];if(!n)return;stopAll();
+  const forms=gHist.map(h=>h.form).concat([gForm]);
+  gForm=forms[n.fromStep];gHist=gHist.slice(0,n.fromStep);
+  n.chain.forEach((o,j)=>{const r=G.rules[o.ri];gHist.push({form:gForm,label:r.label,ri:o.ri,p:o.p});gForm=gForm.slice(0,o.p)+r.rhs+gForm.slice(o.p+r.lhs.length)});
+  gRender();
+}
+$$('[data-gview]').forEach(b=>b.onclick=()=>{$$('[data-gview]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#gVarBox').hidden=b.dataset.gview!=='var';$('#gStrBox').hidden=b.dataset.gview!=='str'});
+$$('[data-gdepth]').forEach(b=>b.onclick=()=>{gDepth=+b.dataset.gdepth;$$('[data-gdepth]').forEach(x=>x.setAttribute('aria-pressed',x===b));gVarRender()});
+$('#gUndo').onclick=()=>{if(gHist.length){gForm=gHist.pop().form;gRender()}};
+$('#gReset').onclick=()=>{stopAll();gForm=G.S;gHist=[];gRender()};
+$('#gRand').onclick=()=>{const o=gOptions();if(o.length){const x=o[Math.floor(Math.random()*o.length)];gApply(x.ri,x.p)}};
+/* example derivation: one step per click */
+function gPlayInfo(){
+  if(gPreset<0)return null;
+  const seq=GP[gPreset].play;
+  const onTrack=gHist.length<=seq.length&&gHist.every((h,i)=>h.label===seq[i]);
+  const k=onTrack?gHist.length:0;
+  let next=null;
+  if(k<seq.length){const st=onTrack?gForm:G.S;const ri=G.rules.findIndex(r=>r.label===seq[k]);const p=ri>=0?st.indexOf(G.rules[ri].lhs):-1;if(p>=0)next={ri,p,label:seq[k]}}
+  return{seq,k,onTrack,next,done:onTrack&&k===seq.length};
+}
+function gPlayUI(){
+  const b=$('#gPlay'),hint=$('#gNext');const I=gPlayInfo();
+  if(!I){b.textContent='Приклад: оберіть граматику зверху';b.disabled=true;hint.innerHTML='';return}
+  b.disabled=false;
+  if(I.done){b.textContent='↺ Приклад ще раз';hint.innerHTML=`<span class="note">Приклад завершено: ${I.seq.length} кроків.</span>`;return}
+  if(!I.onTrack){b.textContent='▶ Почати приклад';hint.innerHTML='<span class="note">Поточний вивід відрізняється від прикладу. Кнопка почне приклад з аксіоми.</span>';return}
+  b.textContent=`▶ Крок ${I.k+1} з ${I.seq.length}`;
+  if(I.next){const r=G.rules[I.next.ri];hint.innerHTML=`<span class="note">Наступний крок: <b class="mono">${esc(r.label)}</b> ${symHTML(r.lhs)} → ${symHTML(r.rhs)}, позиція ${I.next.p+1} (підсвічено)</span>`;gMark(I.next.p,r.lhs.length)}
+}
+$('#gPlay').onclick=()=>{
+  stopAll();const I=gPlayInfo();if(!I)return;
+  if(I.done||!I.onTrack){gForm=G.S;gHist=[];if(I.done){gRender();return}}
+  const J=gPlayInfo();if(J&&J.next)gApply(J.next.ri,J.next.p);
+};
+gLoad();
+
+/* ---------- Chomsky hierarchy ---------- */
+const HI=[
+ {t:'Тип 0',n:'граматики загального вигляду',r:'α → β, де α ∈ (N∪T)*N(N∪T)*',l:'рекурсивно-зліченні мови',a:'машина Тьюрінга',m:'необмежена стрічка',e:'G₃ з правилом S → ε (воно скорочуюче, тому G₃ не тип 1)',th:'Теореми 4.3–4.4'},
+ {t:'Тип 1',n:'нескорочуючі = контекстно-залежні (БС-граматики)',r:'α → β, |α| ≤ |β|; або κ₁Aκ₂ → κ₁βκ₂, β ≠ ε',l:'контекстно-залежні мови',a:'лінійно-обмежений автомат',m:'стрічка завдовжки ≤ k·|w|',e:'G₃ без правила P2: {aⁿbⁿcⁿ | n ≥ 1}',th:'Теорема 4.5'},
+ {t:'Тип 2',n:'контекстно-вільні (КВ) граматики',r:'A → β, A ∈ N, β ∈ (N∪T)*',l:'КВ-мови',a:'магазинний автомат',m:'стек (магазин)',e:'S → AR, R → bRc | ε, A → aA | ε; синтаксис мов програмування в БНФ',th:'Теорема 4.6'},
+ {t:'Тип 3',n:'праволінійні (або ліволінійні) граматики',r:'A → aB | a | ε (або A → Ba | a)',l:'регулярні мови',a:'скінченний автомат',m:'тільки стани',e:'A → aA | ε породжує a*; ідентифікатори, числа',th:'Теореми 4.7–4.8'}];
+function hiShow(i){$$('.lvl').forEach(g=>g.classList.toggle('on',+g.dataset.t===i));const h=HI[i];
+  $('#hierInfo').innerHTML=`<div class="tag">${h.th}</div><h2>${h.t}: ${h.n}</h2><dl class="kv"><dt>правила</dt><dd>${esc(h.r)}</dd><dt>мови</dt><dd>${esc(h.l)}</dd><dt>автомат</dt><dd>${esc(h.a)}</dd><dt>пам'ять</dt><dd>${esc(h.m)}</dd><dt>приклад</dt><dd>${esc(h.e)}</dd></dl><p class="note">Натискайте на області діаграми, щоб порівняти типи.</p>`}
+$$('.lvl').forEach(g=>{g.addEventListener('click',e=>{e.stopPropagation();hiShow(+g.dataset.t)});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hiShow(+g.dataset.t)}})});
+hiShow(2);
+
+/* classifier */
+const CP=[
+ {name:'G₃',text:'S → aBSc | ε\nBa → aB\nBb → bB\nBc → bc'},
+ {name:'G₃ без S → ε',text:'S → aBSc | aBc\nBa → aB\nBb → bB\nBc → bc'},
+ {name:'Приклад 4.12',text:'S → AR\nR → bRc | ε\nA → aA | ε'},
+ {name:'A → aA | ε',text:'A → aA | ε'},
+ {name:'Змішана лінійна',text:'S → aS | Sb | c'},
+ {name:'Ліволінійна',text:'S → Sa | Ab\nA → b'}];
+CP.forEach(p=>{const b=document.createElement('button');b.className='btn small';b.textContent=p.name;b.onclick=()=>{$('#cIn').value=p.text;classify()};$('#cPresets').appendChild(b)});
+function classify(){
+  const g=parseGrammar($('#cIn').value);
+  if(g.errors.length||!g.rules.length){$('#cVerdict').innerHTML=`<p class="err">${g.errors.length?g.errors.map(esc).join('<br>'):'Введіть правила.'}</p>`;$('#cTab').innerHTML='';return}
+  const isT=c=>!isN(c);
+  const rows=g.rules.map(r=>{
+    const valid=[...r.lhs].some(isN);
+    const t1=valid&&r.rhs.length>=1&&r.lhs.length<=r.rhs.length;
+    const t2=valid&&r.lhs.length===1&&isN(r.lhs);
+    const rr=[...r.rhs];
+    const t3r=t2&&(rr.length===0||(rr.length===1)||(rr.length===2&&isT(rr[0])&&isN(rr[1])));
+    const t3l=t2&&(rr.length===0||(rr.length===1)||(rr.length===2&&isN(rr[0])&&isT(rr[1])));
+    return{r,valid,t1,t2,t3r,t3l};});
+  const all=k=>rows.every(x=>x[k]);
+  const valid=all('valid'),T1=all('t1'),T2=all('t2'),T3R=all('t3r'),T3L=all('t3l');
+  let v,cls='ok';
+  if(!valid){v='Це не породжуюча граматика: у лівій частині кожного правила має бути нетермінал.';cls='bad'}
+  else if(T3R||T3L)v=`Тип 3 — ${T3R&&T3L?'праволінійна і ліволінійна водночас':T3R?'праволінійна':'ліволінійна'} (регулярна)`;
+  else if(T2)v='Тип 2 — контекстно-вільна';
+  else if(T1)v='Тип 1 — нескорочуюча (контекстно-залежна)';
+  else v='Тип 0 — граматика загального вигляду';
+  const extra=valid&&T2&&!T1?'<p class="note">Є скорочуючі правила (A → ε), тому за визначенням 4.20 граматика не належить до типу 1, хоча її мова без ε — контекстно-залежна.</p>':'';
+  const mixed=valid&&T2&&!T3R&&!T3L&&rows.every(x=>x.t3r||x.t3l)?'<p class="note">Кожне правило окремо лінійне, але праволінійні й ліволінійні змішано — такі граматики можуть породжувати нерегулярні мови.</p>':'';
+  $('#cVerdict').innerHTML=`<span class="pill ${cls}">${esc(v)}</span>${extra}${mixed}`;
+  const ck=b=>b?'<td class="y">✓</td>':'<td class="n">✗</td>';
+  $('#cTab').innerHTML=`<tr><th>Правило</th><th>тип 1</th><th>тип 2</th><th>тип 3 прав.</th><th>тип 3 лів.</th></tr>`+rows.map(x=>`<tr><td class="mono">${symHTML(x.r.lhs)} → ${symHTML(x.r.rhs)}</td>${ck(x.t1)}${ck(x.t2)}${ck(x.t3r)}${ck(x.t3l)}</tr>`).join('');
+}
+$('#cIn').value=CP[0].text;$('#cIn').addEventListener('input',classify);classify();
+
+/* ---------- language operations ---------- */
+function parseLang(s){s=s.replace(/[{}]/g,'').trim();if(!s||s==='∅'||s==='Ø')return[];
+  return[...new Set(s.split(/[,;]/).map(x=>x.trim()).filter(x=>x!=='').map(x=>x==='ε'||x==='eps'?'':x.replace(/\s|ε/g,'')))].sort(shortlex)}
+let curOp='cat';
+const setFmt=a=>`{ ${a.map(w=>esc(E(w))).join(', ')} }`;
+function opRun(){
+  const A=parseLang($('#L1').value),B=parseLang($('#L2').value),n=Math.max(0,Math.min(10,parseInt($('#opN').value)||0));
+  $$('#opBtns [data-op]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.op===curOp));
+  const SB=new Set(B);let R=[],title='',extra='',note='';
+  const cat=(X,Y,lim)=>{const S=new Set();X.forEach(x=>Y.forEach(y=>{const z=x+y;if(lim==null||z.length<=lim)S.add(z)}));return[...S]};
+  switch(curOp){
+    case'cup':title='L₁ ∪ L₂';R=[...new Set([...A,...B])];break;
+    case'cap':title='L₁ ∩ L₂';R=A.filter(w=>SB.has(w));break;
+    case'diff':title='L₁ \\ L₂';R=A.filter(w=>!SB.has(w));break;
+    case'cat':title='L₁ · L₂';R=cat(A,B);
+      if(A.length&&B.length&&A.length*B.length<=64)extra=`<div class="scroll"><table class="cmdtab"><tr><th>x \\ y</th>${B.map(y=>`<th class="mono">${esc(E(y))}</th>`).join('')}</tr>${A.map(x=>`<tr><th class="mono">${esc(E(x))}</th>${B.map(y=>`<td>${esc(E(x+y))}</td>`).join('')}</tr>`).join('')}</table></div>`;
+      break;
+    case'pow':{title=`L₁<sup>${n}</sup>`;let P=[''];for(let i=0;i<n;i++){P=cat(P,A,40);if(P.length>400){note='Показано частину: результат завеликий.';break}}R=P;break}
+    case'star':{title=`L₁* (слова довжини ≤ ${n})`;const S=new Set(['']);let fr=[''];const AA=A.filter(x=>x);
+      while(fr.length&&S.size<400){const nf=[];fr.forEach(x=>AA.forEach(y=>{const z=x+y;if(z.length<=n&&!S.has(z)){S.add(z);nf.push(z)}}));fr=nf}
+      R=[...S];note='L* нескінченна, якщо L містить непорожнє слово. Тут — лише слова обмеженої довжини; поле «n» задає межу.';break}
+    case'rev':title='L₁ᴿ';R=A.map(w=>[...w].reverse().join(''));break;
+  }
+  R=[...new Set(R)].sort(shortlex);
+  $('#opOut').innerHTML=`<div class="formula">L₁ = ${setFmt(A)} &nbsp; L₂ = ${setFmt(B)}</div><div class="row"><b>${title} =</b> ${R.length?chips(R.slice(0,200)):'<span class="mono">∅</span>'}</div><span class="note">${R.length} слів. ${note}</span>${extra}`;
+}
+$$('#opBtns [data-op]').forEach(b=>b.onclick=()=>{curOp=b.dataset.op;if(curOp==='star'&&(+$('#opN').value)<4)$('#opN').value=6;opRun()});
+['L1','L2','opN'].forEach(id=>$('#'+id).addEventListener('input',opRun));
+$('#opEx1').onclick=()=>{$('#L1').value='a, abac';$('#L2').value='bcc, c';curOp='cat';opRun()};
+$('#opEx2').onclick=()=>{$('#L1').value='ab';$('#L2').value='ε';curOp='star';$('#opN').value=8;opRun()};
+opRun();
+
+function cxRun(){
+  const k=Math.max(3,Math.min(9,parseInt($('#cxK').value)||6));const L1=[],L2=[];
+  for(let a=0;a<=k;a++)for(let b=0;a+b<=k;b++)for(let c=0;a+b+c<=k;c++){const w='a'.repeat(a)+'b'.repeat(b)+'c'.repeat(c);if(b===c)L1.push(w);if(a===b)L2.push(w)}
+  L1.sort(shortlex);L2.sort(shortlex);const S2=new Set(L2);const I=L1.filter(w=>S2.has(w));const SI=new Set(I);
+  const h=w=>SI.has(w)?'hit':'';
+  $('#cxOut').innerHTML=`<div><span class="tag">L₁ = {aⁿbᵐcᵐ}</span>${chips(L1,h)}</div><div><span class="tag">L₂ = {aⁿbⁿcᵐ}</span>${chips(L2,h)}</div><div><span class="tag">L₁ ∩ L₂</span>${chips(I,()=> 'hit')}</div>`;
+}
+$('#cxK').addEventListener('input',cxRun);cxRun();
+
+/* ---------- automata tabs ---------- */
+$$('[role=tab]').forEach(t=>t.onclick=()=>{stopAll();$$('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===t));$$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==t.dataset.tab);
+  $$('tr[data-row]').forEach(r=>r.classList.toggle('act',r.dataset.row===t.dataset.tab))});
+$('tr[data-row="fa"]').classList.add('act');
+
+function runner(btn,step,done){
+  if(btn.hasAttribute('data-running')){stopAll();return}
+  stopAll();btn.setAttribute('data-running','');btn.textContent='⏸ Пауза';
+  const t=setInterval(()=>{step();if(done()){clearInterval(t);timers.delete(t);btn.removeAttribute('data-running');btn.textContent='▶ Запустити'}},650);timers.add(t);
+}
+
+/* FA */
+const LET=/[A-Za-zА-Яа-яІіЇїЄєҐґ_]/;
+const FAS={
+ real:{name:'Дійсне число',desc:'Розпізнає мову діаграми «дійсне число» (приклад 4.17): необов\'язковий знак, ціле без знака, крапка, ціле без знака. Заключний стан — q₄.',
+  start:'q0',finals:['q4'],P:{q0:[70,140],q1:[195,60],q2:[320,140],q3:[465,140],q4:[610,140]},
+  cls:c=>/\d/.test(c)?'d':'+-−'.includes(c)?'s':c==='.'?'.':null,
+  delta:{q0:{s:'q1',d:'q2'},q1:{d:'q2'},q2:{d:'q2','.':'q3'},q3:{d:'q4'},q4:{d:'q4'}},
+  edges:[['q0','q1','+, −'],['q0','q2','цифра'],['q1','q2','цифра'],['q2','q2','цифра','down'],['q2','q3','.'],['q3','q4','цифра'],['q4','q4','цифра','up']],
+  samples:['-12.75','3.14','+.5','12.','42']},
+ ident:{name:'Ідентифікатор',desc:'Ідентифікатор: літера, за якою йдуть літери або цифри. Праволінійна граматика: I → лR, R → лR | цR | ε.',
+  start:'q0',finals:['q1'],P:{q0:[170,150],q1:[470,150]},
+  cls:c=>LET.test(c)?'l':/\d/.test(c)?'d':null,
+  delta:{q0:{l:'q1'},q1:{l:'q1',d:'q1'}},
+  edges:[['q0','q1','літера'],['q1','q1','літера, цифра','up']],
+  samples:['x1','sum2b','9lives','a-b']},
+ mod3:{name:'Двійкове, кратне 3',desc:'Стан rₖ означає «прочитане двійкове число дає остачу k при діленні на 3». Читання біта: нова остача = (2k + біт) mod 3.',
+  start:'r0',finals:['r0'],P:{r0:[130,150],r1:[340,150],r2:[550,150]},
+  cls:c=>c==='0'||c==='1'?c:null,
+  delta:{r0:{'0':'r0','1':'r1'},r1:{'0':'r2','1':'r0'},r2:{'0':'r1','1':'r2'}},
+  edges:[['r0','r0','0','up'],['r0','r1','1',36],['r1','r0','1',36],['r1','r2','0',36],['r2','r1','0',36],['r2','r2','1','up']],
+  samples:['110','111','1001','10101']}};
+let fa=FAS.real,faS={};
+Object.entries(FAS).forEach(([k,v])=>{const b=document.createElement('button');b.className='btn small';b.textContent=v.name;b.dataset.fa=k;b.onclick=()=>{fa=v;faInit(v.samples[0])};$('#faPresets').appendChild(b)});
+function qlab(q){return q.replace(/^([qr])(\d)$/,'$1<tspan dy="4" font-size="11">$2</tspan>')}
+function faSvg(){
+  const P=fa.P,r=24;let defs=`<defs><marker id="faA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="ah" d="M0,0L10,5L0,10z"/></marker><marker id="faH" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ahA" d="M0,0L10,5L0,10z"/></marker></defs>`;
+  let es='';
+  fa.edges.forEach(([f,t,lab,opt])=>{
+    const act=faS.last&&faS.last[0]===f&&faS.last[1]===t;const a=P[f],b=P[t];let d,lx,ly;
+    if(f===t){const s=opt==='down'?1:-1,x=a[0],y=a[1];d=`M${x-11},${y+s*(r-3)} C${x-40},${y+s*82} ${x+40},${y+s*82} ${x+11},${y+s*(r-2)}`;lx=x;ly=y+s*72+(s<0?-4:12)}
+    else{const cv=typeof opt==='number'?opt:0;const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L;
+      const c=[(a[0]+b[0])/2+nx*cv*2,(a[1]+b[1])/2+ny*cv*2];
+      const dir=(p,q)=>{const vx=q[0]-p[0],vy=q[1]-p[1],l=Math.hypot(vx,vy);return[vx/l,vy/l]};
+      const u1=dir(a,cv?c:b),u2=dir(b,cv?c:a);const s=[a[0]+u1[0]*r,a[1]+u1[1]*r],e=[b[0]+u2[0]*(r+2),b[1]+u2[1]*(r+2)];
+      if(cv){d=`M${s} Q${c} ${e}`;lx=.25*s[0]+.5*c[0]+.25*e[0]+nx*12;ly=.25*s[1]+.5*c[1]+.25*e[1]+ny*12+4}
+      else{d=`M${s} L${e}`;lx=(s[0]+e[0])/2+(Math.abs(dy)>5?nx*-14:0);ly=(s[1]+e[1])/2-(Math.abs(dy)>5?ny*14:8)}}
+    es+=`<path class="edge${act?' act':''}" d="${d}" marker-end="url(#${act?'faH':'faA'})"/><text class="elabel" x="${lx}" y="${ly}">${esc(lab)}</text>`;
+  });
+  const sp=P[fa.start];es+=`<path class="edge" d="M${sp[0]-62},${sp[1]} L${sp[0]-r-2},${sp[1]}" marker-end="url(#faA)"/><text class="elabel" x="${sp[0]-50}" y="${sp[1]-10}">старт</text>`;
+  let ns='';Object.entries(P).forEach(([q,[x,y]])=>{ns+=`<g class="st${faS.q===q?' cur':''}"><circle cx="${x}" cy="${y}" r="${r}"/>${fa.finals.includes(q)?`<circle cx="${x}" cy="${y}" r="${r-5}" style="fill:none"/>`:''}<text x="${x}" y="${y}">${qlab(q)}</text></g>`});
+  $('#faSvg').innerHTML=defs+es+ns;
+}
+function faInit(w){stopAll();if(w!=null)$('#faIn').value=w;$('#faDesc').textContent=fa.desc;
+  $$('#faPresets button').forEach(b=>b.setAttribute('aria-pressed',FAS[b.dataset.fa]===fa));
+  $('#faSamples').innerHTML=fa.samples.map(s=>`<button class="btn small" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+  $$('#faSamples button').forEach(b=>b.onclick=()=>faInit(b.dataset.s));
+  faS={w:[...$('#faIn').value],pos:0,q:fa.start,last:null,status:'run',proto:[]};faS.proto.push(faCfg());faDraw()}
+function faCfg(){return`(<span class="qs">${faS.q}</span>, ${esc(E(faS.w.slice(faS.pos).join('')))})`}
+function faStep(){
+  if(faS.status!=='run')return;
+  if(faS.pos>=faS.w.length){faS.status=fa.finals.includes(faS.q)?'acc':'rej';faDraw();return}
+  const c=faS.w[faS.pos],k=fa.cls(c),nx=k!=null&&fa.delta[faS.q]?fa.delta[faS.q][k]:undefined;
+  if(!nx){faS.status='stuck';faS.last=null;faDraw();return}
+  faS.last=[faS.q,nx];faS.q=nx;faS.pos++;faS.proto.push(faCfg());
+  if(faS.pos>=faS.w.length)faS.status=fa.finals.includes(faS.q)?'acc':'rej';
+  faDraw();
+}
+function faDraw(){
+  faSvg();
+  $('#faTape').innerHTML=faS.w.length?faS.w.map((c,i)=>`<div class="cell${i<faS.pos?' done':''}${i===faS.pos&&faS.status==='run'?' head':''}" data-q="${faS.q}">${esc(c)}</div>`).join(''):'<span class="note">порожній вхід ε</span>';
+  const st={run:`<span class="pill wait">стан ${faS.q} · прочитано ${faS.pos} з ${faS.w.length}</span>`,acc:`<span class="pill ok">✓ допущено: ${faS.q} ∈ F</span>`,rej:`<span class="pill bad">✗ вхід прочитано, але ${faS.q} ∉ F</span>`,stuck:`<span class="pill bad">✗ немає переходу з ${faS.q} за символом «${esc(faS.w[faS.pos])}»</span>`};
+  $('#faStatus').innerHTML=st[faS.status];
+  $('#faProto').innerHTML=faS.proto.join(' ⊢ ');
+}
+$('#faIn').addEventListener('input',()=>faInit());
+$('#faStep').onclick=()=>{stopAll();faStep()};
+$('#faReset').onclick=()=>faInit();
+$('#faRun').onclick=e=>{if(faS.status!=='run')faInit();runner($('#faRun'),faStep,()=>faS.status!=='run')};
+faInit('-12.75');
+
+/* PDA */
+const PDC=[['q0','(','Z₀','q0','(Z₀'],['q0','(','(','q0','(('],['q0',')','(','q0','ε']];
+let pd={};
+$('#pdaSamples').innerHTML=['(()())','(())','())(','((()'].map(s=>`<button class="btn small" data-s="${s}">${s}</button>`).join('');
+$$('#pdaSamples button').forEach(b=>b.onclick=()=>{$('#pdaIn').value=b.dataset.s;pdInit()});
+function pdInit(){stopAll();pd={w:[...$('#pdaIn').value.replace(/\s/g,'')],pos:0,stack:['Z₀'],status:'run',cmd:-1,proto:[]};pd.proto.push(pdCfg());pdDraw()}
+function pdCfg(){return`(<span class="qs">q₀</span>, ${esc(E(pd.w.slice(pd.pos).join('')))}, ${esc([...pd.stack].reverse().join(''))})`}
+function pdStep(){
+  if(pd.status!=='run')return;
+  if(pd.pos>=pd.w.length){pd.status=pd.stack.length===1?'acc':'rej';pdDraw();return}
+  const c=pd.w[pd.pos],top=pd.stack[pd.stack.length-1];const ci=PDC.findIndex(x=>x[1]===c&&x[2]===top);
+  if(ci<0){pd.status='stuck';pd.cmd=-1;pdDraw();return}
+  pd.cmd=ci;if(ci<2)pd.stack.push('(');else pd.stack.pop();pd.pos++;pd.proto.push(pdCfg());
+  if(pd.pos>=pd.w.length)pd.status=pd.stack.length===1?'acc':'rej';
+  pdDraw();
+}
+function pdDraw(){
+  $('#pdaTape').innerHTML=pd.w.map((c,i)=>`<div class="cell${i<pd.pos?' done':''}${i===pd.pos&&pd.status==='run'?' head':''}" data-q="q₀">${esc(c)}</div>`).join('')||'<span class="note">ε</span>';
+  $('#pdaStack').innerHTML=[...pd.stack].reverse().map(s=>`<div class="cell">${s}</div>`).join('');
+  $('#pdaCmds').innerHTML='<tr><th>№</th><th>команда δ</th><th>дія з магазином</th></tr>'+PDC.map((x,i)=>`<tr class="${i===pd.cmd?'act':''}"><td>${i+1}</td><td>(${x[0].replace('0','₀')}, ${x[1]}, ${x[2]}) → (${x[3].replace('0','₀')}, ${x[4]})</td><td>${i<2?'покласти «(»':'зняти «(»'}</td></tr>`).join('');
+  const st={run:`<span class="pill wait">прочитано ${pd.pos} з ${pd.w.length} · глибина ${pd.stack.length-1}</span>`,acc:'<span class="pill ok">✓ допущено: вхід прочитано, магазин = Z₀</span>',rej:`<span class="pill bad">✗ вхід прочитано, але в магазині ${pd.stack.length-1} незакритих «(»</span>`,stuck:`<span class="pill bad">✗ немає команди для «${esc(pd.w[pd.pos])}» з вершиною ${esc(pd.stack[pd.stack.length-1])}</span>`};
+  $('#pdaStatus').innerHTML=st[pd.status];$('#pdaProto').innerHTML=pd.proto.join(' ⊢ ');
+}
+$('#pdaIn').addEventListener('input',pdInit);$('#pdaStep').onclick=()=>{stopAll();pdStep()};$('#pdaReset').onclick=pdInit;
+$('#pdaRun').onclick=()=>{if(pd.status!=='run')pdInit();runner($('#pdaRun'),pdStep,()=>pd.status!=='run')};
+pdInit();
+
+/* TM */
+const TMC=[['q0','a','qa','#','R'],['q0','b','qb','#','R'],['qa','a','qa','a','R'],['qa','b','qa','b','R'],['qa','#','q-a','#','L'],['q-a','a','qL','#','L'],
+ ['qb','a','qb','a','R'],['qb','b','qb','b','R'],['qb','#','q-b','#','L'],['q-b','b','qL','#','L'],['qL','a','qL','a','L'],['qL','b','qL','b','L'],['qL','#','q0','#','R'],['q0','#','qF','#','']];
+const qh=q=>'q<sub>'+({'q0':'0','qa':'a','qb':'b','q-a':'−a','q-b':'−b','qL':'L','qF':'F'}[q])+'</sub>';
+const qt=q=>'q'+({'q0':'₀','qa':'ₐ','qb':'b','q-a':'−a','q-b':'−b','qL':'L','qF':'F'}[q]);
+let tm={};
+$('#tmSamples').innerHTML=['abba','abab','aabbaa','aba','ε'].map(s=>`<button class="btn small" data-s="${s}">${s}</button>`).join('');
+$$('#tmSamples button').forEach(b=>b.onclick=()=>{$('#tmIn').value=b.dataset.s==='ε'?'':b.dataset.s;tmInit()});
+function tmInit(){stopAll();const w=[...$('#tmIn').value.replace(/[^ab]/g,'')];tm={tape:['#',...w,'#'],h:1,q:'q0',status:'run',cmd:-1,steps:0,proto:[]};tm.proto.push(tmCfg());tmDraw()}
+function tmCfg(){
+  const t=tm.tape;let lo=t.findIndex(c=>c!=='#'),hi=t.length-1-[...t].reverse().findIndex(c=>c!=='#');
+  if(lo<0){lo=tm.h;hi=tm.h}lo=Math.min(lo,tm.h);hi=Math.max(hi,tm.h);
+  const left=t.slice(lo,tm.h).join(''),right=t.slice(tm.h,hi+1).join('');
+  return(left.startsWith('#')?'':'#')+esc(left)+`<span class="qs">${qh(tm.q)}</span>`+esc(right)+(right.endsWith('#')?'':'#');
+}
+function tmStep(){
+  if(tm.status!=='run')return;
+  const sym=tm.tape[tm.h];const ci=TMC.findIndex(c=>c[0]===tm.q&&c[1]===sym);
+  if(ci<0){tm.status='stuck';tm.cmd=-1;tmDraw();return}
+  const c=TMC[ci];tm.cmd=ci;tm.tape[tm.h]=c[3];tm.q=c[2];
+  if(c[4]==='R'){tm.h++;if(tm.h>=tm.tape.length)tm.tape.push('#')}
+  else if(c[4]==='L'){tm.h--;if(tm.h<0){tm.tape.unshift('#');tm.h=0}}
+  tm.steps++;tm.proto.push(tmCfg());
+  if(tm.q==='qF')tm.status='acc';
+  tmDraw();
+}
+function tmDraw(){
+  $('#tmTape').innerHTML=tm.tape.map((c,i)=>`<div class="cell${c==='#'?' blank':''}${i===tm.h?' head':''}" data-q="${qt(tm.q)}">${c}</div>`).join('');
+  $('#tmCmds').innerHTML='<tr><th>№</th><th>команда</th><th>№</th><th>команда</th></tr>'+Array.from({length:7},(_,r)=>[r,r+7].map(i=>{const c=TMC[i];return`<td class="${i===tm.cmd?'mono act':''}" style="${i===tm.cmd?'background:var(--mark)':''}">${i+1}</td><td style="${i===tm.cmd?'background:var(--mark);font-weight:600':''}">${qh(c[0])}${c[1]} → ${qh(c[2])}${c[3]}${c[4]}</td>`}).join('')).map(r=>`<tr>${r}</tr>`).join('');
+  const st={run:`<span class="pill wait">стан ${qh(tm.q)} · крок ${tm.steps}</span>`,acc:`<span class="pill ok">✓ допущено за ${tm.steps} кроків: досягнуто q<sub>F</sub></span>`,stuck:`<span class="pill bad">✗ блокування: немає команди ${qh(tm.q)}${tm.tape[tm.h]} → …</span>`};
+  $('#tmStatus').innerHTML=st[tm.status];$('#tmProto').innerHTML=tm.proto.join(' ⇒ ');
+  $('#tmProto').scrollTop=1e6;
+}
+$('#tmIn').addEventListener('input',tmInit);$('#tmStep').onclick=()=>{stopAll();tmStep()};$('#tmReset').onclick=tmInit;
+$('#tmRun').onclick=()=>{if(tm.status!=='run')tmInit();runner($('#tmRun'),tmStep,()=>tm.status!=='run')};
+tmInit();
+
+/* ---------- regular expressions ---------- */
+function reParse(src){
+  const toks=[];for(const ch of src.replace(/\s/g,'')){if('+*()'.includes(ch))toks.push(ch);else if(ch==='·'||ch==='.')continue;else if(ch==='ε')toks.push({eps:1});else if(ch==='∅'||ch==='Ø')toks.push({emp:1});else toks.push({sym:ch})}
+  let i=0;const pk=()=>toks[i];
+  const E1=()=>{let n=T1();while(pk()==='+'){i++;n={op:'+',a:n,b:T1()}}return n};
+  const T1=()=>{let n=F1();while(pk()!==undefined&&(typeof pk()==='object'||pk()==='(')){n={op:'.',a:n,b:F1()}}return n};
+  const F1=()=>{let n=P1();while(pk()==='*'){i++;n={op:'*',a:n}}return n};
+  const P1=()=>{const t=pk();if(t==='('){i++;const n=E1();if(pk()!==')')throw 'Не закрито дужку «(»';i++;return n}
+    if(t&&typeof t==='object'){i++;return t}throw t===undefined?'Вираз обірвався':`Неочікуваний символ «${t}»`};
+  if(!toks.length)throw 'Порожній вираз';const n=E1();if(i<toks.length)throw `Зайвий символ «${typeof toks[i]==='object'?(toks[i].sym||''):toks[i]}»`;return n;
+}
+function reStr(n,top){if(n.sym!==undefined)return n.sym;if(n.eps)return'ε';if(n.emp)return'∅';
+  if(n.op==='*'){const s=reStr(n.a);return(n.a.op?`(${s})`:s)+'*'}
+  const s=`${reStr(n.a)}${n.op==='+'?' + ':'·'}${reStr(n.b)}`;return top?s:`(${s})`}
+function reLang(n,k){
+  if(n.sym!==undefined)return new Set(k>=1?[n.sym]:[]);if(n.eps)return new Set(['']);if(n.emp)return new Set();
+  if(n.op==='+')return new Set([...reLang(n.a,k),...reLang(n.b,k)]);
+  if(n.op==='.'){const A=reLang(n.a,k),B=reLang(n.b,k),R=new Set();A.forEach(x=>B.forEach(y=>{if(x.length+y.length<=k)R.add(x+y)}));return R}
+  const A=[...reLang(n.a,k)].filter(x=>x),R=new Set(['']);let fr=[''];
+  while(fr.length){const nf=[];fr.forEach(x=>A.forEach(y=>{const z=x+y;if(z.length<=k&&!R.has(z)){R.add(z);nf.push(z)}}));fr=nf}return R;
+}
+['(a+b)*abb','a*b*','(ab)*','a+b*','(0+1)*1(0+1)','ε+a(a+b)*'].forEach(x=>{const b=document.createElement('button');b.className='btn small mono';b.textContent=x;b.onclick=()=>{$('#reIn').value=x;reRun()};$('#reEx').appendChild(b)});
+function reRun(){
+  const k=Math.max(0,Math.min(9,parseInt($('#reK').value)||0));let n;
+  try{n=reParse($('#reIn').value)}catch(e){$('#reOut').innerHTML=`<p class="err">${esc(e)}</p>`;$('#reWOut').innerHTML='';return}
+  const L=[...reLang(n,k)].sort(shortlex);
+  $('#reOut').innerHTML=`<div class="row"><span class="tag">розбір</span><span class="formula" style="font-size:1rem">${esc(reStr(n,true))}</span></div><div class="row"><b>L(E), |w| ≤ ${k}:</b> ${L.length?chips(L.slice(0,160)):'<span class="mono">∅</span>'}</div><span class="note">${L.length} слів${L.length>160?', показано перші 160':''}.</span>`;
+  const w=$('#reW').value.replace(/\s/g,'');const inL=reLang(n,w.length).has(w);
+  $('#reWOut').innerHTML=inL?`<span class="pill ok">✓ «${esc(E(w))}» ∈ L(E)</span>`:`<span class="pill bad">✗ «${esc(E(w))}» ∉ L(E)</span>`;
+}
+['reIn','reK','reW'].forEach(id=>$('#'+id).addEventListener('input',reRun));reRun();
+
+/* ---------- quiz ---------- */
+const QZ=[
+ {q:'Граматика S → aS | b. Найвищий (найобмеженіший) тип за Хомським?',o:['тип 0','тип 1','тип 2','тип 3'],a:3,w:'Усі правила вигляду A → aB або A → a: праволінійна граматика, тип 3.'},
+ {q:'Який автомат сприймає саме клас КВ-мов?',o:['скінченний','магазинний','лінійно-обмежений','машина Тьюрінга'],a:1,w:'Теорема 4.6: магазинні автомати еквівалентні граматикам типу 2.'},
+ {q:'L₁ = {a, ab}, L₂ = {b, ε}. Чому дорівнює L₁·L₂?',o:['{ab, abb}','{a, ab, abb}','{ab, a, b}','{a, ab, b, ε}'],a:1,w:'a·b = ab, a·ε = a, ab·b = abb, ab·ε = ab. Разом {a, ab, abb}.'},
+ {q:'Чи замкнений клас КВ-мов відносно перетину?',o:['так','ні'],a:1,w:'Лема 4.14: {aⁿbᵐcᵐ} ∩ {aⁿbⁿcᵐ} = {aⁿbⁿcⁿ}, а це не КВ-мова.'},
+ {q:'Що означає { X }* у модифікованій БНФ?',o:['необов\'язкову частину','ітерацію: 0 і більше повторень','альтернативу','термінал «{»'],a:1,w:'{ }* — ітерація; квадратні дужки [ ] позначають необов\'язкову частину.'},
+ {q:'Чому дорівнює |abcbacaacccb|_c?',o:['3','4','5','12'],a:2,w:'Приклад 4.3: символ c входить 5 разів.'},
+ {q:'Мова {aⁿbⁿcⁿ | n ≥ 1}. До якого найвужчого класу вона належить?',o:['регулярні','КВ-мови','контекстно-залежні','лише рекурсивно-зліченні'],a:2,w:'За лемою про розростання вона не КВ, але породжується нескорочуючою граматикою (G₃ без S → ε).'},
+ {q:'Що з переліченого НЕ еквівалентне за виразною силою КВ-граматикам?',o:['БНФ','синтаксичні діаграми','регулярні вирази','модифіковані БНФ'],a:2,w:'Регулярні вирази описують лише регулярні мови (тип 3). Решта — Твердження 4.1.'}];
+let qa=0,qr=0;
+$('#quiz').innerHTML=QZ.map((x,i)=>`<div class="q" data-q="${i}"><b>${i+1}. ${esc(x.q)}</b><div class="opts">${x.o.map((o,j)=>`<button data-j="${j}">${esc(o)}</button>`).join('')}</div><div class="why" hidden></div></div>`).join('');
+$$('#quiz .q').forEach(el=>{const x=QZ[+el.dataset.q];$$('button',el).forEach(b=>b.onclick=()=>{
+  if(el.dataset.done)return;el.dataset.done=1;const j=+b.dataset.j;qa++;if(j===x.a)qr++;
+  b.classList.add(j===x.a?'right':'wrong');$$('button',el)[x.a].classList.add('right');
+  const w=$('.why',el);w.hidden=false;w.textContent=x.w;$('#qScore').textContent=`${qr} / ${qa}`;$('#qScore').className='pill '+(qr===qa?'ok':'wait')})});
+
+/* ---------- start ---------- */
+buildNav();
+
+/* ---------- Kleene star (and ⇒*) as superscript ---------- */
+/* A '*' right after a symbol is the star operation. Multiplication in arithmetic expressions
+   (spaced '*' in the grammar, terminal spans, example buttons, inputs, SVG trees) is left as is. */
+const KS_SKIP='textarea,input,select,option,script,style,svg,sup,sub,.tm,.chip,[data-ex],.tt';
+const KS_RE=/(?<=\S)\*/;
+function starify(root){
+  if(root.nodeType===3){root=root.parentNode;if(!root)return}
+  if(root.nodeType!==1||root.closest(KS_SKIP))return;
+  const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const hits=[];
+  while(tw.nextNode()){const n=tw.currentNode;if(KS_RE.test(n.nodeValue)&&!n.parentNode.closest(KS_SKIP))hits.push(n)}
+  hits.forEach(n=>{const frag=document.createDocumentFragment();
+    n.nodeValue.split(/((?<=\S)\*)/).forEach(part=>{if(part==='*'){const s=document.createElement('sup');s.className='ks';s.textContent='*';frag.appendChild(s)}else if(part)frag.appendChild(document.createTextNode(part))});
+    n.parentNode.replaceChild(frag,n)});
+}
+starify(document.querySelector('main'));
+new MutationObserver(ms=>ms.forEach(m=>{m.addedNodes.forEach(starify);if(m.type==='characterData')starify(m.target)}))
+  .observe(document.querySelector('main'),{childList:true,subtree:true,characterData:true});
+})();
+</script>

@@ -1,0 +1,1002 @@
+<title>Уточнення основних понять програмування</title>
+<script>
+/* tp-theme-sync: each course page lives on its own origin, so the chosen theme
+   travels in the link (#…&tp-dark / #tp-light) and is saved on arrival. */
+(() => {
+  const root = document.documentElement, RX = /(^#|&)tp-(dark|light)(?=&|$)/;
+  const save = t => { try { localStorage.setItem('tp-theme', t); } catch (_) {} };
+  const m = RX.exec(location.hash);
+  if (m) {
+    root.dataset.theme = m[2]; save(m[2]);
+    let h = location.hash.replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    if (h === '#') h = '';
+    try { history.replaceState(history.state, '', location.pathname + location.search + h); } catch (_) {}
+  } else {
+    try { const t = localStorage.getItem('tp-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch (_) {}
+  }
+  const tag = a => {
+    const t = root.dataset.theme;
+    if (t !== 'dark' && t !== 'light') return;
+    const href = a.getAttribute('href') || '';
+    if (!/^https:\/\/claude\.ai\/artifact\//.test(href)) return;
+    const [base, hash = ''] = href.split('#');
+    let h = ('#' + hash).replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    h = h === '#' ? '#tp-' + t : h + '&tp-' + t;
+    a.setAttribute('href', base + h);
+  };
+  const onLink = e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) tag(a); };
+  ['pointerdown', 'click', 'auxclick', 'contextmenu', 'keydown'].forEach(ev => addEventListener(ev, onLink, true));
+  // a plain click on a course page opens it in this same tab (Ctrl/middle click still opens a new one)
+  addEventListener('click', e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href^="https://claude.ai/artifact/"]');
+    if (a) a.setAttribute('target', '_top');
+  }, true);
+})();
+</script>
+<style>/* formulas typeset with MathJax (SVG, no external fonts) */
+.tp-m.tx{font-family:inherit;white-space:normal}
+.tp-m.tx mjx-container{font-size:104%;white-space:nowrap}
+</style>
+<script>
+/* Each .tp-m[data-tex] keeps a Unicode fallback. When MathJax starts, its text becomes \( … \) pieces
+   (cut after top-level "=" so long formulas can wrap) and MathJax typesets the page, as in lecture 12. */
+function tpTexParts(t){ const out=[]; let d=0, last=0;
+  for(let i=0;i<t.length;i++){ const c=t[i], p=t[i-1];
+    if(p==='\\') continue;
+    if(c==='('||c==='['||c==='{') d++; else if(c===')'||c===']'||c==='}') d--;
+    else if(d===0 && c==='='){ out.push(t.slice(last,i+1)); last=i+1; } }
+  out.push(t.slice(last)); return out.map(x=>x.trim()).filter(Boolean); }
+function tpTexPrep(){ document.querySelectorAll('.tp-m[data-tex]').forEach(e=>{
+  e.textContent=tpTexParts(e.dataset.tex).map(p=>'\\('+(p.endsWith('=')?p+'{}':p)+'\\)').join(' '); e.classList.add('tx'); }); }
+window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'},
+  options:{skipHtmlTags:['script','style','pre','code','svg','textarea']},
+  startup:{ready(){ tpTexPrep(); MathJax.startup.defaultReady(); }}};
+</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
+<style>/* primary buttons (pager «далі», trainer actions): soft accent, like the current plan item */
+.tp-btn.primary,.btn.primary{background:var(--accent-soft)!important;border-color:var(--accent-soft)!important;color:var(--ink)!important;font-weight:500!important}
+.tp-btn.primary:not(:disabled):hover,.btn.primary:not(:disabled):hover{background:var(--accent-soft)!important;border-color:var(--accent)!important;color:var(--ink)!important}
+</style>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Literata:opsz,wght@7..72,600;7..72,700&display=swap">
+<style>
+/* Стиль: дизайн-система «Теорія програмування · стиль» (kit/tp.css), далі — правила цієї лекції на тих самих токенах. */
+/* Теорія програмування · стиль: tp.css — tokens.json + components/bundle.css in one file for lecture and practical pages.
+   Regenerate when either changes; do not edit by hand. */
+:root {
+  --bg: #f8f7f4;
+  --surface: #ffffff;
+  --surface-sunk: #f0efeb;
+  --line: #e2e0da;
+  --line-strong: #8f8c83;
+  --scroll: #c4c1b9;
+  --ink: #1d1e25;
+  --ink-muted: #4b4c56;
+  --accent: #4b58a6;
+  --accent-soft: #eceefa;
+  --on-accent: #ffffff;
+  --nt: #4b58a6;
+  --term: #0f766e;
+  --eps: #585962;
+  --mark: #fbe7b5;
+  --mark-ink: #3e3000;
+  --ok: #17663f;
+  --ok-soft: #ddf1e5;
+  --wip: #7a4d00;
+  --wip-soft: #f8ecd2;
+  --bad: #b42318;
+  --bad-soft: #fbe3df;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --measure: 44rem;
+  --page-max: 76rem;
+  --touch: 40px;
+  --bp-narrow: 720px;
+  --font-display: "Literata", Georgia, "Times New Roman", serif;
+  --font-body: "Golos Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+}
+/* Теорія програмування — component styles. Every value comes from tokens.css; prefix tp-. */
+
+/* ---------- base ---------- */
+html{font-size:18px;-webkit-text-size-adjust:100%}
+@media (max-width:720px){html{font-size:17px}}
+.tp-page{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6}
+.tp-page *{box-sizing:border-box}
+.tp-page a{color:var(--accent);text-underline-offset:3px}
+.tp-page :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tp-page h1,.tp-page h2,.tp-page h3{font-family:var(--font-display);line-height:1.25;text-wrap:balance;margin:0}
+.tp-page h1{font-size:2rem;font-weight:700}
+.tp-page h2{font-size:1.5rem;font-weight:700}
+.tp-page h3{font-size:1.08rem;font-weight:600}
+.tp-page p{margin:0}
+.tp-muted{color:var(--ink-muted)}
+.tp-small{font-size:.94rem;line-height:1.5}
+.tp-label{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+
+/* scrollbars: thin and quiet, both themes */
+*{scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--line-strong);background-clip:padding-box}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+*::-webkit-scrollbar-corner{background:transparent}
+
+/* ---------- layout ---------- */
+.tp-wrap{max-width:var(--page-max);margin:0 auto;padding-left:max(var(--space-4),env(safe-area-inset-left,0px));padding-right:max(var(--space-4),env(safe-area-inset-right,0px))}
+.tp-prose{max-width:var(--measure);display:flex;flex-direction:column;gap:var(--space-3)}
+.tp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--space-5);align-items:start}
+.tp-cols > *{min-width:0}
+.tp-stack{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.tp-scroll{overflow-x:auto;max-width:100%}
+@media (max-width:720px){
+  .tp-cols{grid-template-columns:minmax(0,1fr)}
+  .tp-page h1{font-size:1.6rem}
+  .tp-page h2{font-size:1.3rem}
+}
+
+/* ---------- notation ---------- */
+.tp-nt{color:var(--nt);font-family:var(--font-mono);font-weight:600}
+.tp-nt sub,.tp-t sub{font-size:.7em;font-weight:500}
+.tp-t{color:var(--term);font-family:var(--font-mono)}
+.tp-eps{color:var(--eps);font-family:var(--font-mono);font-style:italic}
+.tp-var{font-family:var(--font-mono)}
+.tp-mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 .15em}
+.tp-mark .tp-nt,.tp-mark .tp-t{color:inherit}
+.tp-del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through 1.5px;border-radius:3px;padding:0 .15em}
+.tp-del .tp-nt,.tp-del .tp-t{color:inherit}
+.tp-m{font-family:var(--font-mono);font-size:.94em;white-space:nowrap}
+.tp-state{font-family:var(--font-mono);font-size:.92rem;background:var(--surface-sunk);border-radius:var(--radius-sm);padding:.05em .4em;white-space:nowrap}
+
+/* grammar */
+.tp-gram{font-family:var(--font-mono);font-size:.98rem;display:flex;flex-direction:column;gap:var(--space-1);overflow-x:auto}
+.tp-rule{display:grid;grid-template-columns:minmax(2.4em,auto) auto minmax(0,1fr);gap:0 .5em;align-items:baseline;white-space:nowrap}
+.tp-rule > :first-child{text-align:right}
+.tp-arrow,.tp-bar{color:var(--ink-muted)}
+.tp-bar{padding:0 .3em}
+
+/* code */
+.tp-code{margin:0;font-family:var(--font-mono);font-size:.95rem;line-height:1.6;background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto;white-space:pre;color:var(--ink)}
+.tp-code .kw{color:var(--term);font-weight:500}
+.tp-code .cm{color:var(--ink-muted);font-style:italic}
+
+/* ---------- theory blocks ---------- */
+.tp-def,.tp-thm,.tp-ex{border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-def{background:var(--surface);border:1px solid var(--line)}
+.tp-thm{background:var(--accent-soft)}
+.tp-ex{border:1px dashed var(--line-strong)}
+.tp-def > .tp-label:first-child,.tp-thm > .tp-label:first-child,.tp-ex > .tp-label:first-child{margin-bottom:-2px}
+.tp-thm > .tp-label:first-child{color:var(--accent)}
+.tp-def b,.tp-thm b{font-weight:600}
+.tp-formula{font-family:var(--font-mono);background:var(--surface-sunk);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);overflow-x:auto;line-height:1.8}
+
+/* proof by steps */
+.tp-proof{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-proof .tp-step{padding-top:var(--space-2);border-top:1px solid var(--line)}
+.tp-proof .tp-step:first-of-type{border-top:0;padding-top:0}
+.tp-proof .tp-step[hidden]{display:none}
+.tp-proof .tp-step b{font-weight:600}
+
+/* ---------- interactive ---------- */
+.tp-btn{font:500 .95rem/1.2 var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm);min-height:var(--touch);padding:0 var(--space-4);cursor:pointer;display:inline-flex;align-items:center;gap:var(--space-2)}
+.tp-btn:hover{border-color:var(--accent)}
+.tp-btn:disabled{opacity:.45;cursor:default}
+.tp-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.tp-btn.small{min-height:32px;padding:0 var(--space-3);font-size:.85rem}
+.tp-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.tp-input{font:400 .95rem/1.4 var(--font-mono);color:var(--ink);background:var(--surface-sunk);border:1px solid var(--line-strong);border-radius:var(--radius-md);min-height:var(--touch);padding:var(--space-2) var(--space-3);min-width:0;width:100%}
+textarea.tp-input{min-height:7rem;resize:vertical;line-height:1.6}
+
+.tp-status{display:inline-flex;align-items:center;gap:var(--space-1);font-size:.84rem;font-weight:600;line-height:1.5;padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.tp-status.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-status.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-status.bad{background:var(--bad-soft);color:var(--bad)}
+.tp-status.neutral{background:var(--surface-sunk);color:var(--ink-muted)}
+.tp-verdict{border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);font-weight:500}
+.tp-verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-verdict.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-verdict.bad{background:var(--bad-soft);color:var(--bad)}
+
+.tp-trainer{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.tp-trainer-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line)}
+.tp-trainer-body{padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-trainer-foot{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line);background:var(--surface-sunk)}
+.tp-count{font-family:var(--font-mono);font-size:.86rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+
+.tp-tape{display:flex;gap:3px;overflow-x:auto;padding-block:var(--space-1)}
+.tp-cell{flex:none;min-width:2.2rem;height:2.4rem;display:grid;place-items:center;font-family:var(--font-mono);font-size:1.1rem;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-sm)}
+.tp-cell.cur{background:var(--mark);color:var(--mark-ink);border-color:var(--mark-ink)}
+.tp-cell.done{color:var(--ink-muted)}
+
+/* ---------- stepper: progress line for step-by-step algorithms ---------- */
+.tp-steps{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-phases{display:flex;gap:var(--space-5);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tp-phases::-webkit-scrollbar{display:none}
+.tp-ph{flex:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;padding:0 0 var(--space-2);color:var(--ink-muted);font:500 .95rem/1.3 var(--font-body);cursor:pointer;white-space:nowrap}
+.tp-ph:hover{color:var(--ink)}
+.tp-ph.on{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-phn{color:var(--ink-muted);font-weight:400;font-variant-numeric:tabular-nums;margin-left:6px}
+.tp-track{display:flex;align-items:center;padding:10px 4px}
+.tp-track i{flex:1;min-width:6px;height:2px;background:var(--line)}
+.tp-track i.done{background:var(--accent)}
+.tp-dot{flex:none;position:relative;width:12px;height:12px;border-radius:50%;border:0;padding:0;background:var(--line-strong);cursor:pointer}
+.tp-dot::after{content:"";position:absolute;inset:-10px}
+.tp-dot.done{background:var(--accent)}
+.tp-dot.noop{background:var(--surface);box-shadow:inset 0 0 0 2px var(--line-strong)}
+.tp-dot.noop.done{box-shadow:inset 0 0 0 2px var(--accent)}
+.tp-dot.cur{width:18px;height:18px;background:var(--surface);box-shadow:inset 0 0 0 4px var(--accent)}
+.tp-dot:hover:not(.cur){box-shadow:0 0 0 3px var(--accent-soft)}
+.tp-steps-bar{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:center;justify-content:space-between}
+.tp-steps-pos{font-size:.95rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.tp-steps-pos b{color:var(--ink);font-weight:500}
+.tp-seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--radius-sm);overflow:hidden}
+.tp-seg button{border:0;background:var(--surface);color:var(--ink-muted);min-height:36px;padding:0 var(--space-3);font:400 .92rem var(--font-body);cursor:pointer}
+.tp-seg button+button{border-left:1px solid var(--line-strong)}
+.tp-seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);font-weight:500}
+.tp-pager{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.tp-pager .next{margin-left:auto}
+.tp-pager [hidden],.tp-pager[hidden]{display:none}
+
+/* self-check */
+.tp-check{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-check details{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3)}
+.tp-check summary{cursor:pointer;font-weight:500;min-height:28px}
+.tp-check details p{margin-top:var(--space-2);color:var(--ink-muted)}
+
+/* tables */
+.tp-table{border-collapse:collapse;width:100%;font-size:.97rem}
+.tp-table th,.tp-table td{text-align:left;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line);vertical-align:top}
+.tp-table th{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+.tp-table td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+
+/* ---------- chrome: navigation ---------- */
+.tp-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+.tp-top-in{display:flex;align-items:center;gap:var(--space-3);min-height:52px}
+.tp-home{font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;white-space:nowrap}
+.tp-home:hover{color:var(--accent)}
+.tp-sections{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tp-sections::-webkit-scrollbar{display:none}
+.tp-sections a{flex:none;padding:var(--space-3) var(--space-3) calc(var(--space-3) - 2px);font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.tp-sections a:hover{color:var(--ink)}
+.tp-sections a[aria-current="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-tools{display:flex;gap:var(--space-1)}
+.tp-tool{min-width:36px;height:36px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--radius-sm);cursor:pointer;font:600 .82rem var(--font-body)}
+.tp-tool:hover{border-color:var(--accent)}
+.tp-bottom{position:sticky;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tp-bottom-in{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:56px}
+@media (max-width:720px){.tp-home span{display:none}.tp-tools .opt{display:none}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* hover: every enabled control lights up under the cursor (mouse only, not touch) */
+@media (hover:hover){
+  .tp-btn:not(:disabled):hover,.tp-tool:hover,.tp-seg button:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+  .tp-btn.primary:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink));border-color:color-mix(in srgb,var(--accent) 82%,var(--ink));color:var(--on-accent)}
+  .tp-ph:hover{color:var(--accent)}
+}
+
+
+/* ---------- lecture layer: plan sidebar + one section at a time, sticky top bar and bottom pager ---------- */
+html{font-size:calc(18px * var(--zoom,1))}
+@media (max-width:720px){html{font-size:calc(17px * var(--zoom,1))}}
+body{margin:0;background:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+.tp-page input,.tp-page textarea{color:var(--ink)}
+.app{display:grid;grid-template-columns:18rem minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:env(safe-area-inset-top,0px);height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--surface);padding:var(--space-4) var(--space-3) var(--space-6)}
+.side .ttl{font-family:var(--font-display);font-weight:700;font-size:1.05rem;line-height:1.25;margin:var(--space-1) var(--space-2) var(--space-4);text-wrap:balance}
+.side ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.side a{display:grid;grid-template-columns:4.6rem 1fr;gap:var(--space-1);padding:var(--space-2);border-radius:var(--radius-sm);color:var(--ink);text-decoration:none;font-size:.92rem;line-height:1.35}
+.side a .sec{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-muted);padding-top:.12rem}
+.side a:hover{background:var(--surface-sunk)}
+.side a[aria-current="true"]{background:var(--accent-soft);font-weight:500}
+.side a[aria-current="true"] .sec{color:var(--accent)}
+@media (min-width:821px){.app.collapsed{grid-template-columns:minmax(0,1fr)}.app.collapsed .side{display:none}}
+.main{min-width:0;display:flex;flex-direction:column}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-5);background:var(--surface);border-bottom:1px solid var(--line);min-height:52px}
+.bar .where{font-size:.92rem;color:var(--ink-muted);min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{flex:1;padding:var(--space-5) var(--space-6) var(--space-7);max-width:96rem;width:100%}
+.slide-head{margin-bottom:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1)}
+.pager-bar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) var(--space-5) calc(var(--space-2) + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+.pager-bar .tp-btn{display:block;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:38px}
+.pager-bar .tp-btn.ghost{visibility:hidden}
+@media (max-width:1100px){.tp-cols,.title-slide,.two{grid-template-columns:minmax(0,1fr)!important}}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;width:min(19rem,85vw);z-index:20;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.25)}
+  .side.open{transform:none}
+  .stage{padding:var(--space-4) var(--space-4) var(--space-6)}
+  .bar,.pager-bar{padding-left:var(--space-4);padding-right:var(--space-4)}
+  .tp-home span,#fsBtn,#zoomOut,#zoomIn{display:none}
+}
+@media (prefers-reduced-motion:reduce){.side{transition:none}}
+
+.title-slide{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--space-6);align-items:start}
+.plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:var(--space-2)}
+.plan a{display:block;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);text-decoration:none;color:var(--ink);font-size:.92rem;line-height:1.4}
+.plan a:hover{border-color:var(--accent)}
+.plan a b{font-family:var(--font-mono);font-weight:500;font-size:.8rem;color:var(--ink-muted);display:block}
+.tp-page ul.tight,.tp-page ol.tight{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:var(--space-1)}
+.kw{color:var(--term);font-family:var(--font-mono)}
+.tag{font-size:.84rem;background:var(--surface-sunk);color:var(--ink-muted);padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.fld{display:flex;flex-direction:column;gap:var(--space-1);font-size:.88rem;color:var(--ink-muted);min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-3)}
+.err{color:var(--bad);font-size:.92rem}
+
+
+/* ---------- terms ---------- */
+.term{font-family:var(--font-mono);font-size:.95rem;line-height:1.85;overflow-wrap:anywhere}
+.term .cf{font-weight:600}
+.term .bf{color:var(--term)}
+.term .dn{color:var(--nt)}
+.term .cst{text-decoration:overline;text-decoration-thickness:1.5px}
+.term .pend{color:var(--wip)}
+.term .pend code{font-family:inherit;color:var(--ink)}
+.term .next{outline:1.5px dashed var(--accent);outline-offset:1px;border-radius:3px}
+.term .fresh{background:var(--mark);color:var(--mark-ink);border-radius:3px}
+.term .fresh .pend,.term .fresh .bf,.term .fresh .dn,.term .fresh .pend code{color:inherit}
+.box{background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);overflow-x:auto}
+.pre{white-space:pre;overflow-wrap:normal}
+.hist{display:flex;flex-direction:column;gap:0;max-height:24rem;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md)}
+.hist div{padding:var(--space-1) var(--space-3);border-top:1px solid var(--line)}
+.hist div:first-child{border-top:0}
+.hist div.cur{background:var(--accent-soft)}
+.rulebox{font-size:.92rem;display:flex;flex-direction:column;gap:var(--space-1);min-height:1.6em}
+.rulebox .rn{font-family:var(--font-mono);color:var(--accent);font-weight:600}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:30rem;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md)}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2);padding:var(--space-1) var(--space-3);border-top:1px solid var(--line);font-family:var(--font-mono);font-size:.88rem;line-height:1.7}
+.log li:first-child{border-top:0}
+.log li .tx{overflow-wrap:anywhere}
+.log li .ag{font-family:var(--font-body);font-size:.78rem;color:var(--accent);white-space:nowrap;padding-top:.15rem}
+.log li.cur{background:var(--mark);color:var(--mark-ink)}
+.log li.cur .term *{color:inherit}
+.log li.bad{background:var(--bad-soft);color:var(--bad)}
+.choices{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.choices .tp-btn.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.choices .tp-btn.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.choices .tp-btn.missed{border-style:dashed;border-color:var(--ok);color:var(--ok)}
+.rec{font-family:var(--font-mono);font-size:1.15rem;background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto}
+.case{border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2);background:var(--surface)}
+.case details summary{cursor:pointer;font-size:.9rem;color:var(--accent)}
+.res-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-1) var(--space-3);align-items:baseline}
+.res-grid dt{font-size:.88rem;color:var(--ink-muted)}
+.res-grid dd{margin:0;font-family:var(--font-mono);overflow-wrap:anywhere}
+.fig text{font-family:var(--font-body);font-size:13px;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.fig text.m{font-family:var(--font-mono);font-size:12.5px;fill:var(--term)}
+.fig text.big{font-family:var(--font-mono);font-size:15px;font-weight:600;fill:var(--nt)}
+.fig rect{fill:var(--surface);stroke:var(--line-strong)}
+.fig g.on rect{fill:var(--accent-soft);stroke:var(--accent)}
+.fig path,.fig line{fill:none;stroke:var(--line-strong);stroke-width:1.4}
+.fig .acc{stroke:var(--accent);stroke-width:1.8}
+.fig .dash{stroke-dasharray:5 4}
+.fig .ah{fill:var(--line-strong)}
+.fig .ah2{fill:var(--accent)}
+.fig g[data-k]{cursor:pointer}
+</style>
+<style>
+/* ---------- розділи 2–3: схеми понять, вікторини ---------- */
+.cg{width:100%;height:auto;max-height:26rem}
+.cgw{overflow-x:auto}
+@media (max-width:720px){.cg{min-width:440px;max-height:none}}
+.fig g.off{opacity:.13;pointer-events:none}
+.fig g[data-e]{cursor:pointer}
+.fig g[data-e] line{stroke:var(--line-strong);stroke-width:1.5}
+.fig g[data-e].on line{stroke:var(--accent);stroke-width:2.4}
+.fig text.el{font-size:12.5px;fill:var(--accent);paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}
+.fig g[data-e].on text.el{font-weight:600}
+.fig text.s{font-size:11.5px;fill:var(--ink-muted)}
+.fig g.on text.s{fill:var(--ink)}
+.fig g.hl rect{stroke:var(--accent);stroke-width:2.2}
+.info{min-height:5.5rem;display:flex;flex-direction:column;gap:var(--space-2)}
+.info h3{font-size:1.02rem}
+.stepbar{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.stepbar .txt{flex:1 1 14rem;font-size:.94rem;color:var(--ink-muted)}
+.tp-thm.pr > .tp-label:first-child{color:var(--ink-muted)}
+.tp-thm.pr{background:var(--surface-sunk)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.dict{display:flex;flex-direction:column;gap:var(--space-2)}
+.dict .w{font-family:var(--font-display);font-size:1.25rem;font-weight:700}
+.dict ol{margin:0;padding-left:1.3rem;display:flex;flex-direction:column;gap:var(--space-1)}
+.dict button.lnk{font:inherit;color:var(--accent);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.trail{font-family:var(--font-mono);font-size:.9rem;color:var(--ink-muted)}
+.tp-table.cmp td{font-size:.93rem}
+.tp-table.cmp td:first-child{font-weight:500;white-space:nowrap}
+/* long inline formulas wrap on phones instead of widening the page */
+@media (max-width:720px){.tp-prose .tp-m,.tp-check .tp-m,.tp-def .tp-m,.tp-thm .tp-m,.tp-ex .tp-m{white-space:normal;overflow-wrap:anywhere}}
+</style>
+
+<style>
+/* ---------- тема 4: доведення, таблиці станів, графік ---------- */
+.proof-ctl{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding-top:var(--space-2);border-top:1px solid var(--line)}
+.tp-proof .tp-step .k{font-family:var(--font-body);font-size:.84rem;color:var(--accent);font-weight:600;margin-right:.35em}
+.yes{color:var(--ok);font-weight:600}
+.no{color:var(--bad);font-weight:600}
+.tp-table td.m{font-family:var(--font-mono);font-size:.88rem;white-space:nowrap}
+.tp-table td.c{text-align:center}
+.tp-table tr.badrow td{background:var(--bad-soft)}
+.tp-table tr.last td{background:var(--accent-soft)}
+.terms{display:flex;flex-direction:column;gap:var(--space-1)}
+.hyp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-2);align-items:center}
+.hyp label{font-family:var(--font-mono);color:var(--nt);font-weight:600;text-align:right;white-space:nowrap}
+.run{display:flex;flex-direction:column;gap:var(--space-2);border-top:1px solid var(--line);padding-top:var(--space-3)}
+.run:first-child{border-top:0;padding-top:0}
+.run h4{margin:0;font:600 .95rem var(--font-body)}
+.chart text{font-family:var(--font-mono);font-size:12px;fill:var(--ink);text-anchor:middle}
+.chart text.ax{fill:var(--ink-muted);font-family:var(--font-body)}
+.chart rect.bar{fill:var(--accent)}
+.chart rect.bar.stop{fill:var(--ok)}
+.chart rect.bar.up{fill:var(--bad)}
+.chart line{stroke:var(--line-strong);stroke-width:1}
+.chart line.lim{stroke:var(--ok);stroke-dasharray:5 4}
+</style>
+
+
+<div class="tp-page">
+<div class="app">
+<nav class="side" id="side" aria-label="План лекції">
+  <div class="ttl">Уточнення основних понять програмування</div>
+  <ol id="toc"></ol>
+</nav>
+<div class="main">
+  <div class="bar">
+    <button class="tp-btn small" id="menuBtn" aria-controls="side" aria-expanded="true">☰ <span id="menuLbl">Сховати план</span></button>
+    <a class="tp-home" href="https://claude.ai/artifact/EqFuboQ6ScGHsjJb7WLbdj" target="_blank" rel="noopener">← <span>Зміст курсу</span></a>
+    <span class="where" id="where"></span>
+    <div class="tp-tools">
+      <button class="tp-tool" id="zoomOut" aria-label="Зменшити шрифт">A−</button>
+      <button class="tp-tool" id="zoomIn" aria-label="Збільшити шрифт">A+</button>
+      <button class="tp-tool" id="themeBtn" aria-label="Світла або темна тема">◐</button>
+      <button class="tp-tool" id="fsBtn" aria-label="На весь екран">⛶</button>
+    </div>
+  </div>
+  <main class="stage" id="stage">
+
+<!-- 0 -->
+<section class="slide" data-sec="Вступ" data-title="Тема і план">
+  <div class="title-slide">
+    <div class="tp-stack">
+      <span class="tp-label">Теорія програмування · Тема 6 · Розділ 2, § 2.4–2.7 · Посібник: М. С. Нікітченко</span>
+      <h1>Уточнення основних понять програмування</h1>
+      <p class="tp-muted">Пентада основних понять програмування з теми 5 описує програму ззовні: хто нею користується, яку проблему вона розв’язує, як виконується і створюється. Тепер розкриємо програму зсередини — це <b>програмні поняття</b>: дане, функція, ім’я, композиція, дескрипція.</p>
+      <div class="tp-def">
+        <span class="tp-label">Звідки починаємо</span>
+        <p>З поняття програми: воно первісне і для процесу програмування (який «включає» проблему і програму), і для процесу виконання. Поняття користувача і проблеми важливіші, але виводять за межі сфери інформатизації. Відправна точка — тріада «користувач — проблема — програма», де програма є діалектичним запереченням проблеми.</p>
+      </div>
+      <p class="tp-small tp-muted">Попередня лекція: <a href="https://claude.ai/artifact/X2C62ag6vdE1CP14yLTXZ9" target="_blank" rel="noopener">тема 5, розвиток основних понять програмування</a>. Перехід між розділами: кнопки внизу, стрілки ← → або план ліворуч.</p>
+    </div>
+    <div class="tp-stack">
+      <h3>План лекції</h3>
+      <div class="plan" id="plan"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="slide" data-sec="§ 2.4.1" data-title="Інформаційність проблем. Аплікативність програм" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Програми не є проблемами, але зберігають їх у іншій формі (рис. 2.7): проблема належить предметній області, програма — області програм. Яка властивість проблем відображається у програмах? Філософські словники визначають проблему як <b>єдність відомого та невідомого</b>, тобто відомої та невідомої інформації.</p>
+      <div class="tp-def"><span class="tp-label">Низка дані — інформація — знання — мудрість</span>
+        <ul class="tight">
+          <li><b>дані</b> — форма подання інформації;</li>
+          <li><b>інформація</b> — дані, інтерпретовані в предметній області;</li>
+          <li><b>знання</b> — істинна інформація;</li>
+          <li><b>мудрість</b> — уміння використовувати знання для досягнення вибраної мети.</li>
+        </ul>
+        <p class="tp-small tp-muted">Низка вказує й на етапи розвитку інформатики: структури даних і бази даних → інформаційні технології → бази знань → колись «мудре суспільство».</p>
+      </div>
+      <div class="tp-thm pr"><span class="tp-label">Принцип інформаційності проблем</span>
+        <p>Для розв’язання проблеми треба визначити (обчислити) деяку нову інформацію на підставі наявної.</p>
+      </div>
+      <p>У сфері програм ця властивість постає як отримання <b>нових даних на підставі наявних</b>. Об’єкти, що обчислюють нові дані з вхідних, у математиці — <b>функції</b>, а їх застосування до даних — <b>аплікативність</b>.</p>
+      <div class="tp-thm pr"><span class="tp-label">Принцип аплікативності (функціональності)</span>
+        <p>На гранично високому рівні абстракції програми можуть розглядатися як функції, які при застосуванні до вхідних даних можуть виробляти вихідні дані.</p>
+      </div>
+      <p class="tp-small tp-muted">Функції беремо часткові й багатозначні (недетерміновані): результат не обов’язково визначений і не обов’язково єдиний. Такі функції задають зміст програм — їх <b>семантику</b>.</p>
+    </div>
+    <div class="tp-trainer" id="dikw">
+      <div class="tp-trainer-head"><h3>Дані, інформація, знання чи мудрість?</h3><span class="tp-count" data-role="score"></span></div>
+      <div class="tp-trainer-body" data-role="cases"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-sec="§ 2.4.1" data-title="Тріада основних програмних понять" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Уточнення програми почалося з поняття <b>даного</b> і продовжилося його запереченням — <b>функцією</b>; пов’язує їх <b>аплікація</b>. Синтез шукаємо з понятійного рівняння</p>
+      <p class="tp-formula">X = синтез (теза: дане, антитеза: функція)</p>
+      <p>За законом заперечення заперечення X поводиться як дане, але містить, задає функцію. Увімкніть комп’ютер: на робочому столі іконки, ярлики — знаки програм, які можна виконати. Розв’язок рівняння — <b>ім’я функції</b>. Між іменем і його значенням (денотатом) є відношення: «значення → ім’я» — <b>іменування</b>, номінація; «ім’я → значення» — <b>розіменування</b>, денотація.</p>
+      <div class="tp-thm pr"><span class="tp-label">Принцип номінативності програм</span>
+        <p>Програми можна представляти як імена, що позначають функції, які відображають вхідні дані в результати.</p>
+      </div>
+      <div class="tp-def"><span class="tp-label">Відношення тріади</span>
+        <ul class="tight">
+          <li><b>аплікація</b> appl(f, d, d′): функція f на даному d дає d′;</li>
+          <li><b>денотація</b>: ім’я функції ↦ функція;</li>
+          <li><b>інтерпретація</b> int(n, d, d′): за ім’ям n і даним d — результат застосування позначеної функції.</li>
+        </ul>
+        <p>Відношення пов’язані: імені n відповідає така f, що <span class="tp-m" data-tex="\mathit{int}(n, d, d&#x27;) = \mathit{appl}(f, d, d&#x27;)">int(n, d, d′) = appl(f, d, d′)</span> для всіх даних. Так денотацію визначають в операційному підході до семантики. Пара (ім’я, дане) — теж дане, тож інтерпретація сама є функцією: так з’являються «універсальні» інтерпретатори і, зрештою, комп’ютери.</p>
+      </div>
+    </div>
+    <div class="tp-stack">
+      <div class="tp-trainer" id="desk">
+        <div class="tp-trainer-head"><h3>Робочий стіл: ім’я, функція, дане</h3><span class="tag">рис. 2.8</span></div>
+        <div class="tp-trainer-body">
+          <span class="tp-label">Імена (ярлики)</span>
+          <div class="chips" data-role="names"></div>
+          <label class="fld">Дане d (ціле число)<input class="tp-input" data-role="d" value="7" spellcheck="false"></label>
+          <dl class="res-grid" data-role="out"></dl>
+          <details><summary class="tp-small">Відношення денотації: змінити, що позначає кожне ім’я</summary>
+            <div class="hyp" data-role="den" style="margin-top:var(--space-2)"></div>
+          </details>
+          <div data-role="note"></div>
+        </div>
+      </div>
+      <div class="tp-trainer" id="tri2">
+        <div class="tp-trainer-head"><h3>Тріада основних програмних понять</h3><span class="tag">рис. 2.8</span></div>
+        <div class="tp-trainer-body">
+          <div data-role="svg"></div>
+          <div class="stepbar" data-role="steps"></div>
+          <div class="info" data-role="info"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-sec="§ 2.4.2" data-title="Пентада основних програмних понять" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Наступне заперечення повертає до функції на новому рівні:</p>
+      <p class="tp-formula">Y = синтез (теза: функція, антитеза: ім’я функції)</p>
+      <p>Y поводиться як функція, але над іменованими функціями. Це <b>композиції</b> — оператори, операції над функціями. Денотація в них повторюється для кожного аргументу, аплікація — як застосування композиції до іменованих функцій. Композиції розкривають структуру функцій і є засобами їх побудови.</p>
+      <div class="tp-thm pr"><span class="tp-label">Принцип композиційності</span>
+        <p>Програми (функції) будуються з більш простих програм за допомогою композицій. Наслідок: мають існувати базові функції.</p>
+      </div>
+      <p class="tp-formula">Z = синтез (теза: ім’я функції, антитеза: композиція)</p>
+      <p>Z — складні імена, що описують функції, — <b>дескрипції</b>. Фактично це тексти програм. «Дескрипція» (лат.) і «програма» (гр.) етимологічно близькі: обидві від «писати».</p>
+      <div class="tp-thm pr"><span class="tp-label">Принцип дескриптивності</span>
+        <p>Програми можна представляти у вигляді дескрипцій, побудованих з дескрипцій простіших програм і композицій, які описують функції, що відображають вхідні дані в результати.</p>
+      </div>
+      <p>Правила побудови дескрипцій — <b>граматика</b>: вона індуктивно задає правильні дескрипції з імен базових функцій і композицій. Денотація дескрипцій будується індуктивно за їх структурою, а індуктивні визначення дають індуктивні доведення властивостей програм — як sem_P і доведення в темах 3–4.</p>
+      <div class="tp-def"><span class="tp-label">Три програмні аспекти пентади</span>
+        <ul class="tight">
+          <li><b>семантичний</b>: дані, функції, композиції;</li>
+          <li><b>синтаксичний</b>: дані, імена, дескрипції;</li>
+          <li><b>денотаційний</b>: зв’язок імен і дескрипцій із функціями та композиціями.</li>
+        </ul>
+        <p class="tp-small tp-muted">Вузьке тлумачення семантики — область смислів програм; широке — ще й зв’язок синтаксису зі смислами.</p>
+      </div>
+    </div>
+    <div class="tp-stack">
+      <div class="tp-trainer" id="pen2">
+        <div class="tp-trainer-head"><h3>Пентада основних програмних понять</h3><span class="tag">рис. 2.9</span></div>
+        <div class="tp-trainer-body">
+          <div class="tp-row"><span class="tp-label">Аспект:</span><div class="tp-seg" data-role="asp"><button type="button" data-a="0">семантичний</button><button type="button" data-a="1">синтаксичний</button><button type="button" data-a="2">денотаційний</button></div></div>
+          <div data-role="svg"></div>
+          <div class="stepbar" data-role="steps"></div>
+          <div class="info" data-role="info"></div>
+        </div>
+      </div>
+      <div class="tp-trainer" id="eqn">
+        <div class="tp-trainer-head"><h3>Понятійні рівняння</h3><span class="tp-count" data-role="score"></span></div>
+        <div class="tp-trainer-body" data-role="cases"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-sec="§ 2.5" data-title="Сутнісні та семіотичні аспекти програм" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Ім’я — це знак, а знаками займається <b>семіотика</b>. Її аспекти визначили Ч. Пірс, Ч. Морріс, Р. Карнап:</p>
+      <ul class="tight">
+        <li><b>прагматика</b> — відношення між мовою і її користувачем;</li>
+        <li><b>семантика</b> — відношення між виразами мови та їх значеннями (денотатами), абстраговане від користувача;</li>
+        <li><b>синтаксис</b> — відношення між мовними виразами, абстраговане від денотатів.</li>
+      </ul>
+      <p>Дві пентади дають іншу класифікацію — <b>сутнісні аспекти</b>: чотири зовнішні (адекватнісний, прагматичний, обчислювальний, генетичний) розглядають програму як цілісність; три внутрішні (семантичний, синтаксичний, денотаційний) розкривають її структуру. Вони пов’язані: аплікація (внутрішнє) проявляється зовні як обчислюваність; композиція — як експлікативність (декомпозиція програми).</p>
+      <div class="tp-scroll"><table class="tp-table cmp">
+        <thead><tr><th></th><th>Семіотичний підхід</th><th>Сутнісний підхід</th></tr></thead>
+        <tbody>
+          <tr><td>Рівень загальності</td><td>Довільні знакові системи</td><td>Програми на високому рівні абстракції</td></tr>
+          <tr><td>Основні поняття</td><td>Знак; додатково — користувач і значення</td><td>Десять понять двох пентад</td></tr>
+          <tr><td>Класифікація аспектів</td><td>Чіткого поділу на зовнішні й внутрішні немає; прагматика перевантажена</td><td>4 зовнішні та 3 внутрішні з чіткими визначеннями</td></tr>
+          <tr><td>Привілейований аспект</td><td>Синтаксис: семантика — відношення знака до значення</td><td>Семантика; денотаційний аспект пов’язує її з синтаксисом</td></tr>
+        </tbody>
+      </table></div>
+      <div class="tp-thm pr"><span class="tp-label">Принцип підпорядкованості</span>
+        <p>Семантика — провідний внутрішній аспект програм; синтаксичний і денотаційний аспекти підпорядковані семантиці. Аспекти спочатку вивчають незалежно, потім — у єдності.</p>
+      </div>
+      <div class="tp-thm pr"><span class="tp-label">Принцип семантико-синтаксичної орієнтації</span>
+        <p>Основний підхід до дослідження і формалізації програмних понять — семантико-синтаксичний; синтактико-семантичний — допоміжний.</p>
+      </div>
+      <p>Для семантики найважливіші <b>композиції</b> (логічна складова програмування; функції й дані — предметна), а відношення іменування фундаментальні для всіх понять. Звідси назва: <b>композиційно-номінативний підхід</b> — семантико-синтаксичний підхід, орієнтований на систематичне вивчення номінативних відношень у побудові даних, функцій, композицій і дескрипцій.</p>
+    </div>
+    <div class="tp-trainer" id="asp">
+      <div class="tp-trainer-head"><h3>Класифікація аспектів</h3><span class="tp-count" data-role="score"></span></div>
+      <div class="tp-trainer-body" data-role="cases"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-sec="§ 2.6" data-title="Програми і мови" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Дескрипції можна трактувати як речення мови, функції — як значення речень. Тому способи подання програм — це мови, <b>мови програмування</b>, і до них можна застосовувати лінгвістику, розвинену для природних мов. Говорячи «мова програмування», маємо на увазі радше мови програм, ніж процеси програмування.</p>
+      <div class="tp-scroll"><table class="tp-table cmp">
+        <thead><tr><th></th><th>Природні мови</th><th>Мови програмування</th></tr></thead>
+        <tbody>
+          <tr><td>Походження</td><td>Історичний розвиток певної групи людей</td><td>Штучні мови</td></tr>
+          <tr><td>Основні аспекти</td><td>Багато: комунікативний, когнітивний, референціальний, сигніфікативний, експресивний…</td><td>Небагато, але з досить точними визначеннями</td></tr>
+          <tr><td>Точність визначення</td><td>Точних визначень немає, є різні моделі; мови багатозначні</td><td>Як правило, точно визначені; мова однозначна</td></tr>
+          <tr><td>Відкритість</td><td>Мова постійно розширюється</td><td>Мова фіксована</td></tr>
+        </tbody>
+      </table></div>
+      <p>Мови програмування значно простіші й бідніші за природні, зате їх можна описати точно. Однозначність важлива і для систем програмування, і для дослідження програм. Згадайте тему 2: неоднозначність БНФ для SIPL усували пріоритетами операцій.</p>
+    </div>
+    <div class="tp-trainer" id="lang">
+      <div class="tp-trainer-head"><h3>Природна мова чи мова програмування?</h3><span class="tp-count" data-role="score"></span></div>
+      <div class="tp-trainer-body" data-role="cases"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-sec="§ 2.7" data-title="Пентада програмних понять процесного типу" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Досі розглядалися проблеми <b>функціонального типу</b>, суть яких — інформаційність: обчислити нове з наявного. Наступний рівень конкретизації — <b>проблеми процесного типу</b>, суть яких не стільки в інформаційності, скільки в необхідності виконати низку дій.</p>
+      <p>Уточнення програмних понять для таких проблем дає пентаду, аналогічну попередній, де замість функції — <b>процес</b>:</p>
+      <p class="tp-formula">дія — процес — ім’я процесу — композиція процесів — дескрипція процесів</p>
+      <p>Поняття процесу важливе для моделювання багатших програмних систем — розподілених, паралельних, реактивних. У першій частині курсу такі системи не розглядаються.</p>
+      <div class="tp-ex"><span class="tp-label">Підсумок розділу 2</span>
+        <p>Зовнішні сторони понять програми і програмування задає пентада «користувач — проблема — програма — процес виконання — процес програмування». Внутрішні — пентада «дане — функція — ім’я — композиція — дескрипція». Далі (тема 7, розділ 3) — формалізація цих понять.</p>
+      </div>
+    </div>
+    <div class="tp-trainer" id="pen3">
+      <div class="tp-trainer-head"><h3>Дві пентади програмних понять</h3><span class="tag">рис. 2.9, 2.10</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-seg" data-role="seg"></div>
+        <div data-role="svg"></div>
+        <div class="stepbar" data-role="steps"></div>
+        <div class="info" data-role="info"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-sec="Підсумки" data-title="Підсумки і контрольні питання" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <h3>Що ми зробили</h3>
+      <ul class="tight">
+        <li>З інформаційності проблем вивели аплікативність програм: на найвищому рівні абстракції програма — функція.</li>
+        <li>Побудували тріаду «дане — функція — ім’я функції» з відношеннями аплікації, денотації, інтерпретації.</li>
+        <li>Розвинули її до пентади, додавши композиції та дескрипції; виділили семантичний, синтаксичний і денотаційний аспекти.</li>
+        <li>Порівняли семіотичні й сутнісні аспекти, сформулювали принципи підпорядкованості та семантико-синтаксичної орієнтації — основу композиційно-номінативного підходу.</li>
+        <li>Порівняли природні мови й мови програмування і побудували пентаду процесного типу.</li>
+      </ul>
+      <p>Далі (тема 7, розділ 3): формалізація програмних понять — класи функцій, програмні системи, рівні конкретизації.</p>
+    </div>
+    <div class="tp-stack">
+      <h3>Контрольні питання (13–25 до розділу 2)</h3>
+      <div class="tp-check">
+        <details><summary>13. Які поняття та відношення утворюють тріаду основних програмних понять?</summary><p>Дане, функція, ім’я функції; відношення аплікації, денотації, інтерпретації.</p></details>
+        <details><summary>14. Розкрийте зміст принципу інформаційності проблем.</summary><p>Для розв’язання проблеми треба визначити (обчислити) нову інформацію на підставі наявної. У сфері програм — отримати нові дані з наявних.</p></details>
+        <details><summary>15. Як формулюється принцип аплікативності?</summary><p>На гранично високому рівні абстракції програми — функції, що при застосуванні до вхідних даних можуть виробляти вихідні дані.</p></details>
+        <details><summary>16. Як формулюється принцип номінативності?</summary><p>Програми можна представляти як імена, що позначають функції, які відображають вхідні дані в результати.</p></details>
+        <details><summary>17. Як формулюється принцип композиційності?</summary><p>Програми (функції) будуються з простіших програм за допомогою композицій.</p></details>
+        <details><summary>18. Як формулюється принцип дескриптивності?</summary><p>Програми можна представляти у вигляді дескрипцій, побудованих з дескрипцій простіших програм і композицій, що описують функції з вхідних даних у результати.</p></details>
+        <details><summary>19. Які поняття та відношення утворюють пентаду основних програмних понять?</summary><p>Дане, функція, ім’я функції, композиція, дескрипція; аплікація, денотація, інтерпретація та їх повторення на рівні композицій і дескрипцій.</p></details>
+        <details><summary>20. Сформулюйте семіотичні аспекти програм.</summary><p>Прагматика (мова — користувач), семантика (вирази — значення), синтаксис (відношення між виразами).</p></details>
+        <details><summary>21. Сформулюйте сутнісні аспекти програм.</summary><p>Зовнішні: адекватнісний, прагматичний, обчислювальний, генетичний. Внутрішні: семантичний, синтаксичний, денотаційний.</p></details>
+        <details><summary>22. Як формулюється принцип підпорядкованості?</summary><p>Семантика — провідний внутрішній аспект, синтаксичний і денотаційний їй підпорядковані; спочатку вивчають окремо, потім у єдності.</p></details>
+        <details><summary>23. Як формулюється принцип семантико-синтаксичної орієнтації?</summary><p>Основний підхід — семантико-синтаксичний, синтактико-семантичний — допоміжний.</p></details>
+        <details><summary>24. Які властивості формулюються для природних мов та мов програмування?</summary><p>Походження (історичне / штучне), кількість і точність аспектів, точність визначення (багатозначні / однозначні), відкритість (розширюється / фіксована).</p></details>
+        <details><summary>25. Які поняття та відношення утворюють пентаду процесного типу?</summary><p>Дія, процес, ім’я процесу, композиція процесів, дескрипція процесів.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+  </main>
+  <nav class="pager-bar" aria-label="Сусідні розділи">
+    <button class="tp-btn" id="prev">← Назад</button>
+    <span class="tp-count" id="pos"></span>
+    <button class="tp-btn primary" id="next">Далі →</button>
+  </nav>
+</div>
+</div>
+</div>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const role=(root,r)=>root.querySelector(`[data-role="${r}"]`);
+const norm=s=>s.replace(/\s+/g,' ').trim();
+const SUBD='₀₁₂₃₄₅₆₇₈₉', sub=i=>String(i).split('').map(d=>SUBD[+d]).join('');
+
+/* ============ схеми понять (тріади, пентади) ============ */
+// spec: {label, w, h, nw, nh, nodes:[{id,x,y,t,s,info:{h,b}}], edges:[{a,b,t,dx,dy,info:{h,b}}], steps:[{show:[ids], text}], intro}
+function diagram(R,spec){
+  const box=role(R,'svg'), info=role(R,'info'), bar=role(R,'steps');
+  const W=spec.w||460, H=spec.h||300, NW=spec.nw||140, NH=spec.nh||48;
+  const N=Object.fromEntries(spec.nodes.map(n=>[n.id,n]));
+  let shown=new Set(spec.nodes.map(n=>n.id)), hl=new Set(), sel=null, k=0;
+  // "a|b" draws a two-line label centred on the point
+  const lines=(t,x)=>{ const p=t.split('|'); return p.length===1?t:p.map((s,i)=>`<tspan x="${x}" dy="${i?'1.15em':`${-(p.length-1)*0.575}em`}">${s}</tspan>`).join(''); };
+  const clip=(a,b)=>{ const dx=b.x-a.x, dy=b.y-a.y, t=Math.min(dx?(NW/2+3)/Math.abs(dx):1e9, dy?(NH/2+3)/Math.abs(dy):1e9); return [a.x+dx*t,a.y+dy*t]; };
+  function draw(){
+    const ed=spec.edges.map((e,i)=>{ const a=N[e.a], b=N[e.b], vis=shown.has(e.a)&&shown.has(e.b), [x1,y1]=clip(a,b), [x2,y2]=clip(b,a);
+      const mx=(a.x+b.x)/2+(e.dx||0), my=(a.y+b.y)/2+(e.dy||0);
+      return `<g data-e="${i}" class="${vis?'':'off'}${sel==='e'+i?' on':''}"><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:transparent;stroke-width:14"/><text class="el" x="${mx}" y="${my}">${lines(e.t,mx)}</text></g>`; }).join('');
+    const nd=spec.nodes.map(n=>`<g data-k="${n.id}" class="${shown.has(n.id)?'':'off'}${sel===n.id?' on':''}${hl.has(n.id)?' hl':''}"><rect x="${n.x-NW/2}" y="${n.y-NH/2}" width="${NW}" height="${NH}" rx="6"/><text x="${n.x}" y="${n.y-(n.s?8:0)}">${n.t}</text>${n.s?`<text class="s" x="${n.x}" y="${n.y+11}">${n.s}</text>`:''}</g>`).join('');
+    box.innerHTML=`<div class="cgw"><svg class="fig cg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(spec.label)}">${ed}${nd}</svg></div>`;
+  }
+  function show(id){
+    sel=id; const it=id==null?null:id[0]==='e'?spec.edges[+id.slice(1)]:N[id];
+    info.innerHTML=it&&it.info?`<h3>${it.info.h}</h3><p>${it.info.b}</p>`:`<p class="tp-small tp-muted">${spec.intro||'Натисніть на поняття або на підпис відношення.'}</p>`;
+    draw();
+  }
+  box.onclick=(e=>{ const g=e.target.closest('g[data-k],g[data-e]'); if(!g||g.classList.contains('off')) return; show(g.dataset.k||'e'+g.dataset.e); });
+  function step(i){
+    k=Math.max(0,Math.min(spec.steps.length-1,i)); const s=spec.steps[k];
+    shown=new Set(s.show); hl=new Set(s.hl||[]);
+    role(bar,'txt').innerHTML=`<b>${k+1}/${spec.steps.length}.</b> ${s.text}`;
+    role(bar,'prev').disabled=k===0; role(bar,'next').disabled=k===spec.steps.length-1;
+    show(s.sel!==undefined?s.sel:null);
+  }
+  if(spec.steps&&bar){
+    bar.innerHTML='<button class="tp-btn small" type="button" data-role="prev">← Крок</button><button class="tp-btn small primary" type="button" data-role="next">Наступний крок</button><button class="tp-btn small" type="button" data-role="full">Уся схема</button><span class="txt" data-role="txt"></span>';
+    role(bar,'prev').onclick=()=>step(k-1); role(bar,'next').onclick=()=>step(k+1);
+    role(bar,'full').onclick=()=>{ k=spec.steps.length-1; step(k); };
+    step(0);
+  } else { if(bar) bar.innerHTML=''; show(null); }
+  return {
+    set(showIds,hlIds,txt){ shown=new Set(showIds||spec.nodes.map(n=>n.id)); hl=new Set(hlIds||[]); if(txt!==undefined&&bar) bar.innerHTML=`<span class="txt">${txt}</span>`; show(null); },
+    select:id=>show(id)
+  };
+}
+// switch between several schemes inside one trainer
+function schemeSwitch(R,specs,names){
+  const seg=role(R,'seg');
+  seg.innerHTML=names.map((n,i)=>`<button type="button" data-s="${i}" aria-pressed="${i===0}">${n}</button>`).join('');
+  let api=diagram(R,specs[0]);
+  seg.addEventListener('click',e=>{ const b=e.target.closest('[data-s]'); if(!b) return; $$('[data-s]',seg).forEach(x=>x.setAttribute('aria-pressed',String(x===b))); api=diagram(R,specs[+b.dataset.s]); });
+  return ()=>api;
+}
+
+/* ============ вікторина з вибором ============ */
+// items: {q, o:[options] (or opts.o), a: index of right option, w: explanation}
+function mcQuiz(R,items,opts={}){
+  let score=0, seen=0;
+  role(R,'cases').innerHTML=items.map((c,i)=>{ const o=c.o||opts.o;
+    return `<div class="case" data-i="${i}"><div>${c.q}</div><div class="choices">${o.map((x,j)=>`<button class="tp-btn small" type="button" data-a="${j}">${x}</button>`).join('')}</div><div data-role="v"></div></div>`; }).join('');
+  role(R,'cases').addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const box=b.closest('.case'); if(box.dataset.done) return; box.dataset.done=1;
+    const c=items[+box.dataset.i], o=c.o||opts.o, ok=+b.dataset.a===c.a; seen++; if(ok) score++;
+    $$('[data-a]',box).forEach(x=>{ if(+x.dataset.a===c.a) x.classList.add(ok?'right':'missed'); else if(x===b) x.classList.add('wrong'); });
+    role(box,'v').innerHTML=`<div class="tp-verdict ${ok?'ok':'bad'}">${ok?'✓':'✕'} ${o[c.a]}. ${c.w}</div>`;
+    role(R,'score').textContent=`правильно ${score} з ${seen}`; });
+}
+
+
+/* ============ тема 6 ============ */
+function dikwTool(){
+  mcQuiz($('#dikw'),[
+    {q:'Рядок символів «37,8» у файлі без жодних пояснень.',a:0,w:'Лише форма подання: невідомо, що означає це число.'},
+    {q:'«Температура пацієнта о 8:00 — 37,8 °C».',a:1,w:'Ті самі дані, інтерпретовані в предметній області (медицина).'},
+    {q:'«Температура пацієнта о 8:00 — 37,8 °C», і вимірювання перевірене повторно справним термометром.',a:2,w:'Знання — істинна інформація.'},
+    {q:'Лікар, знаючи температуру й історію хвороби, вирішує, яке лікування призначити.',a:3,w:'Мудрість — уміння використовувати знання для досягнення вибраної мети.'},
+    {q:'Таблиця бази даних з номерами рахунків і сумами, яку програма читає, не знаючи, що це гроші.',a:0,w:'Для програми це дані: інтерпретація в предметній області їй не потрібна.'}],{o:['дані','інформація','знання','мудрість']});
+}
+function deskTool(){
+  const R=$('#desk');
+  const F={inc:{t:'inc: d ↦ d + 1',f:d=>d+1},dbl:{t:'dbl: d ↦ 2d',f:d=>2*d},sq:{t:'sq: d ↦ d²',f:d=>d*d},abs:{t:'abs: d ↦ |d|',f:d=>Math.abs(d)},
+    isqrt:{t:'isqrt: d ↦ ⌊√d⌋, визначена при d ≥ 0',f:d=>d<0?undefined:Math.floor(Math.sqrt(d))},
+    div:{t:'div2: d ↦ один із ⌊d/2⌋, ⌈d/2⌉ (багатозначна)',f:d=>[Math.floor(d/2),Math.ceil(d/2)]}};
+  const den={'Наступне':'inc','Подвоєння':'dbl','Квадрат':'sq','Модуль':'abs','Корінь':'isqrt','Половина':'div'};
+  let cur='Квадрат';
+  const names=role(R,'names'), dIn=role(R,'d');
+  function drawNames(){ names.innerHTML=Object.keys(den).map(n=>`<button class="tp-btn small" type="button" data-n="${n}" aria-pressed="${n===cur}">▣ ${n}</button>`).join(''); }
+  function drawDen(){ role(R,'den').innerHTML=Object.keys(den).map(n=>`<label>${n}</label><select class="tp-input" data-n="${n}">${Object.keys(F).map(k=>`<option value="${k}"${den[n]===k?' selected':''}>${F[k].t}</option>`).join('')}</select>`).join(''); }
+  function run(){
+    const out=role(R,'out'), d=+dIn.value.replace(/[–−]/g,'-');
+    if(!/^\s*[-–−]?\d+\s*$/.test(dIn.value)){ out.innerHTML='<dt>✕</dt><dd class="err">Введіть ціле число.</dd>'; return; }
+    const fk=den[cur], r=F[fk].f(d), rs=r===undefined?'↑ (не визначено)':Array.isArray(r)?(r[0]===r[1]?String(r[0]):`${r[0]} або ${r[1]}`):String(r);
+    out.innerHTML=`<dt>ім’я</dt><dd>${esc(cur)}</dd><dt>денотація</dt><dd>den(${esc(cur)}) = ${esc(F[fk].t.split(':')[0])}</dd>
+      <dt>аплікація</dt><dd>appl(${esc(F[fk].t.split(':')[0])}, ${d}) = ${esc(rs)}</dd><dt>інтерпретація</dt><dd>int(${esc(cur)}, ${d}) = ${esc(rs)}</dd>`;
+    role(R,'note').innerHTML=r===undefined?'<div class="tp-verdict wip">Функція часткова: на цьому даному результату немає.</div>'
+      :Array.isArray(r)&&r[0]!==r[1]?'<div class="tp-verdict wip">Функція багатозначна: на одному даному можливі різні результати.</div>'
+      :'<div class="tp-verdict ok">int(n, d) = appl(den(n), d): інтерпретація імені — це аплікація функції, яку ім’я позначає.</div>';
+  }
+  names.addEventListener('click',e=>{ const b=e.target.closest('[data-n]'); if(!b) return; cur=b.dataset.n; drawNames(); run(); });
+  role(R,'den').addEventListener('change',e=>{ const s=e.target.closest('select'); if(!s) return; den[s.dataset.n]=s.value; run(); });
+  dIn.addEventListener('input',run);
+  drawNames(); drawDen(); run();
+}
+const P_D={t:'Дане',info:{h:'Дане',b:'Початок уточнення програми: те, до чого застосовують програми і що вони виробляють.'}};
+const P_F={t:'Функція',info:{h:'Функція',b:'Заперечення даного: об’єкт, що з вхідних даних обчислює нові. Часткова, багатозначна.'}};
+const P_N={t:'Ім’я функції',info:{h:'Ім’я функції',b:'Синтез даного і функції: з ним працюють як з даним, але воно позначає функцію. Ярлик на робочому столі.'}};
+const P_C={t:'Композиція',info:{h:'Композиція',b:'Y = синтез(функція, ім’я функції): функція над іменованими функціями, засіб побудови програм. Приклади з SIPL: Sⁿ, ASˣ, •, IF, WH.'}};
+const P_S={t:'Дескрипція',info:{h:'Дескрипція',b:'Z = синтез(ім’я функції, композиція): складне ім’я, що описує функцію. Фактично текст програми; правила побудови — граматика.'}};
+const PE=[{a:'d',b:'f',t:'аплікація',dy:-9,info:{h:'Аплікація',b:'Застосування функції до даного: appl(f, d, d′).'}},
+  {a:'d',b:'n',t:'інтерпретація',dy:-9,info:{h:'Інтерпретація',b:'За ім’ям і даним — результат: int(n, d, d′) = appl(den(n), d, d′).'}},
+  {a:'n',b:'f',t:'денотація',dy:-8,info:{h:'Денотація',b:'Ім’я ↦ функція, яку воно позначає (розіменування). Обернене — іменування, номінація.'}},
+  {a:'f',b:'c',t:'побудова|функцій',dx:-44,info:{h:'Функції і композиції',b:'Композиції застосовують до іменованих функцій і отримують нові функції: аплікація повторюється на новому рівні.'}},
+  {a:'n',b:'s',t:'складні|імена',dx:40,info:{h:'Імена і дескрипції',b:'Дескрипції будуються з імен базових функцій та імен композицій, тобто є складними іменами.'}},
+  {a:'s',b:'c',t:'денотація',dy:-8,info:{h:'Денотація дескрипцій',b:'Значення дескрипції визначається індуктивно: через денотати імен базових функцій і композицій.'}}];
+const PPOS={d:[230,42],n:[80,152],f:[380,152],s:[80,272],c:[380,272]};
+const pentNodes=(D,F,N,C,S)=>[['d',D],['f',F],['n',N],['c',C],['s',S]].map(([id,o])=>({...o,id,x:PPOS[id][0],y:PPOS[id][1]}));
+function tri2Tool(){
+  diagram($('#tri2'),{label:'Тріада основних програмних понять',h:200,nw:140,
+    nodes:pentNodes(P_D,P_F,P_N,P_C,P_S).slice(0,3),edges:PE.slice(0,3),
+    steps:[{show:['d'],text:'Теза: дане.',sel:'d'},{show:['d','f'],text:'Антитеза: функція. Пов’язує їх аплікація.',sel:'e0'},{show:['d','f','n'],text:'X = синтез(дане, функція) = ім’я функції.',sel:'n'},{show:['d','f','n'],text:'Відношення: аплікація, денотація, інтерпретація.',sel:'e1'}]});
+}
+function pen2Tool(){
+  const R=$('#pen2');
+  const api=diagram(R,{label:'Пентада основних програмних понять',h:310,nw:140,nodes:pentNodes(P_D,P_F,P_N,P_C,P_S),edges:PE,
+    steps:[{show:['d','f','n'],text:'Тріада: дане — функція — ім’я функції.'},{show:['d','f','n','c'],text:'Y = синтез(функція, ім’я) = композиція.',sel:'c'},{show:['d','f','n','c','s'],text:'Z = синтез(ім’я, композиція) = дескрипція.',sel:'s'},{show:['d','f','n','c','s'],text:'Два оберти розвитку дають п’ять програмних понять. Оберіть аспект угорі.'}]});
+  const A=[{ids:['d','f','c'],h:'Семантичний аспект',b:'Пов’язує дані, функції та композиції: область смислів програм.'},{ids:['d','n','s'],h:'Синтаксичний аспект',b:'Пов’язує дані, імена та дескрипції: форма програм.'},{ids:['n','s','f','c'],h:'Денотаційний аспект',b:'Пов’язує імена й дескрипції з функціями та композиціями.'}];
+  const seg=role(R,'asp');
+  seg.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b) return; $$('button',seg).forEach(x=>x.setAttribute('aria-pressed',String(x===b))); const a=A[+b.dataset.a];
+    api.set(null,a.ids,`<b>${a.h}.</b> ${a.b}`); role(R,'info').innerHTML=`<h3>${a.h}</h3><p>${a.b}</p>`; });
+}
+function eqnTool(){
+  mcQuiz($('#eqn'),[
+    {q:'X = синтез (теза: дане, антитеза: функція)',a:0,w:'X поводиться як дане, але задає функцію.'},
+    {q:'Y = синтез (теза: функція, антитеза: ім’я функції)',a:1,w:'Y поводиться як функція, але над іменованими функціями.'},
+    {q:'Z = синтез (теза: ім’я функції, антитеза: композиція)',a:2,w:'Z — складні імена, що описують функції: тексти програм.'}],{o:['ім’я функції','композиція','дескрипція','інтерпретація']});
+}
+function aspTool(){
+  const I=['зовнішній','внутрішній'], S=['прагматика','семантика','синтаксис'];
+  mcQuiz($('#asp'),[
+    {q:'Адекватнісний аспект',o:I,a:0,w:'Розглядає програму як цілісність щодо проблеми.'},
+    {q:'Денотаційний аспект',o:I,a:1,w:'Пов’язує імена й дескрипції з функціями та композиціями.'},
+    {q:'Обчислювальний аспект',o:I,a:0,w:'Зовнішній прояв аплікації: застосування програм до даних.'},
+    {q:'Синтаксичний аспект',o:I,a:1,w:'Пов’язує дані, імена та дескрипції.'},
+    {q:'Генетичний аспект',o:I,a:0,w:'Як програму створено — відношення до процесу програмування.'},
+    {q:'Семіотика: відношення між виразами мови, абстраговане від їх денотатів',o:S,a:2,w:'Синтаксис.'},
+    {q:'Семіотика: відношення між мовою і користувачем мови',o:S,a:0,w:'Прагматика.'},
+    {q:'Семіотика: відношення між виразами мови та їх значеннями, абстраговане від користувача',o:S,a:1,w:'Семантика.'}]);
+}
+function langTool(){
+  mcQuiz($('#lang'),[
+    {q:'Мова виникла в результаті історичного розвитку певної групи людей.',a:0,w:'Природні мови мають історичне походження, мови програмування штучні.'},
+    {q:'Мову визначено точно, кожне речення має одне значення.',a:1,w:'Однозначність — вимога до мов програмування (згадайте пріоритети операцій SIPL).'},
+    {q:'У мові постійно з’являються нові слова і звороти.',a:0,w:'Природні мови відкриті, мова програмування фіксована.'},
+    {q:'Аспектів небагато, але вони мають досить точні визначення.',a:1,w:'Мови програмування простіші й бідніші, зате описуються точно.'},
+    {q:'Є багато аспектів: комунікативний, когнітивний, експресивний…',a:0,w:'Природні мови багатоаспектні.'},
+    {q:'Синтаксис задано БНФ, семантику — відображенням у програмну алгебру.',a:1,w:'Так визначено SIPL у темах 2–3.'}],{o:['природна мова','мова програмування']});
+}
+function pen3Tool(){
+  const proc=pentNodes({t:'Дія',info:{h:'Дія',b:'Аналог даного: проблеми процесного типу полягають у виконанні низки дій.'}},
+    {t:'Процес',info:{h:'Процес',b:'Замість функції. Важливий для розподілених, паралельних, реактивних систем.'}},
+    {t:'Ім’я процесу',info:{h:'Ім’я процесу',b:'Позначає процес, як ім’я функції позначає функцію.'}},
+    {t:'Композиція|процесів',info:{h:'Композиція процесів',b:'Будує складні процеси з простіших.'}},
+    {t:'Дескрипція|процесів',info:{h:'Дескрипція процесів',b:'Складне ім’я, що описує процес.'}});
+  proc.forEach(n=>{ if(n.t.includes('|')){ const [a,b]=n.t.split('|'); n.t=a; n.s=b; } });
+  schemeSwitch($('#pen3'),[{label:'Пентада основних програмних понять',h:310,nw:150,nodes:pentNodes(P_D,P_F,P_N,P_C,P_S),edges:PE},
+    {label:'Пентада програмних понять процесного типу',h:310,nw:150,nodes:proc,edges:PE.map(e=>({...e,t:'',info:null})),intro:'Пентада процесного типу будується так само, як функціональна: замість функції — процес. Відношення між поняттями в посібнику тут не деталізуються.'}],['Функціональний тип','Процесний тип']);
+}
+function t6init(){ dikwTool(); deskTool(); tri2Tool(); pen2Tool(); eqnTool(); aspTool(); langTool(); pen3Tool(); }
+
+/* ============ navigation ============ */
+const slides=$$('.slide'); let curS=0;
+function go(i,push=true){
+  curS=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,j)=>s.hidden=j!==curS);
+  $$('#toc a').forEach((a,j)=>a.setAttribute('aria-current',j===curS?'true':'false'));
+  const s=slides[curS]; $('#where').textContent=`${s.dataset.sec} · ${s.dataset.title}`;
+  const pv=$('#prev'), nx=$('#next'), last=slides.length-1;
+  pv.classList.toggle('ghost',curS===0); nx.classList.toggle('ghost',curS===last);
+  pv.textContent=curS>0?`← ${slides[curS-1].dataset.title}`:'← Назад';
+  nx.textContent=curS<last?`${slides[curS+1].dataset.title} →`:'Далі →';
+  pv.title=pv.textContent; nx.title=nx.textContent;
+  $('#pos').textContent=`${curS+1} / ${slides.length}`;
+  if(push){ try{ history.replaceState(null,'','#s'+curS); }catch(e){} }
+  window.scrollTo({top:0}); $('#side').classList.remove('open');
+}
+function buildNav(){
+  slides.forEach((s,i)=>{
+    $('#toc').insertAdjacentHTML('beforeend',`<li><a href="#s${i}" data-i="${i}"><span class="sec">${s.dataset.sec}</span><span>${s.dataset.title}</span></a></li>`);
+    if(i>0){ $('#plan').insertAdjacentHTML('beforeend',`<a href="#s${i}" data-i="${i}"><b>${s.dataset.sec}</b>${s.dataset.title}</a>`);
+      const h=document.createElement('div'); h.className='slide-head'; h.innerHTML=`<span class="tp-label">${s.dataset.sec}</span><h2>${s.dataset.title}</h2>`; s.prepend(h); }
+  });
+  document.addEventListener('click',e=>{ const a=e.target.closest('a[data-i]'); if(a){ e.preventDefault(); go(+a.dataset.i); } });
+  $('#prev').onclick=()=>go(curS-1); $('#next').onclick=()=>go(curS+1);
+  const narrow=matchMedia('(max-width:820px)');
+  const syncMenu=()=>{ const shown=narrow.matches?$('#side').classList.contains('open'):!$('.app').classList.contains('collapsed');
+    $('#menuLbl').textContent=shown?'Сховати план':'План'; $('#menuBtn').setAttribute('aria-expanded',String(shown)); };
+  if(store.get('sipl-plan')==='hidden') $('.app').classList.add('collapsed');
+  $('#menuBtn').onclick=()=>{ if(narrow.matches) $('#side').classList.toggle('open');
+    else { const c=$('.app').classList.toggle('collapsed'); store.set('sipl-plan',c?'hidden':'shown'); } syncMenu(); };
+  try{ narrow.addEventListener('change',syncMenu); }catch(e){}
+  document.addEventListener('click',()=>setTimeout(syncMenu)); syncMenu();
+  document.addEventListener('keydown',e=>{ if(e.target.closest('input,textarea,select')) return; if(e.altKey||e.ctrlKey||e.metaKey) return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'){ e.preventDefault(); go(curS+1); }
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); go(curS-1); } });
+  let z=parseFloat(store.get('tp-zoom'))||1; const setZ=v=>{ z=Math.round(Math.max(.8,Math.min(1.6,v))*10)/10; document.documentElement.style.setProperty('--zoom',z); store.set('tp-zoom',z); }; setZ(z);
+  $('#zoomIn').onclick=()=>setZ(z+.1); $('#zoomOut').onclick=()=>setZ(z-.1);
+  const root=document.documentElement;
+  const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  const saved=store.get('tp-theme'); if(saved==='dark'||saved==='light') root.dataset.theme=saved;
+  $('#themeBtn').onclick=()=>{ const t=isDark()?'light':'dark'; root.dataset.theme=t; store.set('tp-theme',t); };
+  $('#fsBtn').onclick=()=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else { const p=root.requestFullscreen&&root.requestFullscreen(); p&&p.catch(()=>{}); } }catch(e){} };
+  const m=/^#s(\d+)$/.exec(location.hash); go(m?+m[1]:0,false);
+}
+
+
+
+/* ============ init ============ */
+buildNav(); t6init();
+</script>

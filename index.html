@@ -1,0 +1,534 @@
+<title>Теорія програмування</title>
+<script>
+/* tp-theme-sync: each course page lives on its own origin, so the chosen theme
+   travels in the link (#…&tp-dark / #tp-light) and is saved on arrival. */
+(() => {
+  const root = document.documentElement, RX = /(^#|&)tp-(dark|light)(?=&|$)/;
+  const save = t => { try { localStorage.setItem('tp-theme', t); } catch (_) {} };
+  const m = RX.exec(location.hash);
+  if (m) {
+    root.dataset.theme = m[2]; save(m[2]);
+    let h = location.hash.replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    if (h === '#') h = '';
+    try { history.replaceState(history.state, '', location.pathname + location.search + h); } catch (_) {}
+  } else {
+    try { const t = localStorage.getItem('tp-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch (_) {}
+  }
+  const tag = a => {
+    const t = root.dataset.theme;
+    if (t !== 'dark' && t !== 'light') return;
+    const href = a.getAttribute('href') || '';
+    if (!/^https:\/\/claude\.ai\/artifact\//.test(href)) return;
+    const [base, hash = ''] = href.split('#');
+    let h = ('#' + hash).replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    h = h === '#' ? '#tp-' + t : h + '&tp-' + t;
+    a.setAttribute('href', base + h);
+  };
+  const onLink = e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) tag(a); };
+  ['pointerdown', 'click', 'auxclick', 'contextmenu', 'keydown'].forEach(ev => addEventListener(ev, onLink, true));
+  // a plain click on a course page opens it in this same tab (Ctrl/middle click still opens a new one)
+  addEventListener('click', e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href^="https://claude.ai/artifact/"]');
+    if (a) a.setAttribute('target', '_top');
+  }, true);
+})();
+</script>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Literata:opsz,wght@7..72,600;7..72,700&display=swap">
+<style>
+/* Теорія програмування · стиль: tp.css — tokens.json + components/bundle.css in one file for lecture and practical pages.
+   Regenerate when either changes; do not edit by hand. */
+:root {
+  --bg: #f8f7f4;
+  --surface: #ffffff;
+  --surface-sunk: #f0efeb;
+  --line: #e2e0da;
+  --line-strong: #8f8c83;
+  --scroll: #c4c1b9;
+  --ink: #1d1e25;
+  --ink-muted: #4b4c56;
+  --accent: #4b58a6;
+  --accent-soft: #eceefa;
+  --on-accent: #ffffff;
+  --nt: #4b58a6;
+  --term: #0f766e;
+  --eps: #585962;
+  --mark: #fbe7b5;
+  --mark-ink: #3e3000;
+  --ok: #17663f;
+  --ok-soft: #ddf1e5;
+  --wip: #7a4d00;
+  --wip-soft: #f8ecd2;
+  --bad: #b42318;
+  --bad-soft: #fbe3df;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --measure: 44rem;
+  --page-max: 76rem;
+  --touch: 40px;
+  --bp-narrow: 720px;
+  --font-display: "Literata", Georgia, "Times New Roman", serif;
+  --font-body: "Golos Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+}
+/* Теорія програмування — component styles. Every value comes from tokens.css; prefix tp-. */
+
+/* ---------- base ---------- */
+html{font-size:18px;-webkit-text-size-adjust:100%}
+@media (max-width:720px){html{font-size:17px}}
+.tp-page{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6}
+.tp-page *{box-sizing:border-box}
+.tp-page a{color:var(--accent);text-underline-offset:3px}
+.tp-page :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tp-page h1,.tp-page h2,.tp-page h3{font-family:var(--font-display);line-height:1.25;text-wrap:balance;margin:0}
+.tp-page h1{font-size:2rem;font-weight:700}
+.tp-page h2{font-size:1.5rem;font-weight:700}
+.tp-page h3{font-size:1.08rem;font-weight:600}
+.tp-page p{margin:0}
+.tp-muted{color:var(--ink-muted)}
+.tp-small{font-size:.94rem;line-height:1.5}
+.tp-label{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+
+/* scrollbars: thin and quiet, both themes */
+*{scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--line-strong);background-clip:padding-box}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+*::-webkit-scrollbar-corner{background:transparent}
+
+/* ---------- layout ---------- */
+.tp-wrap{max-width:var(--page-max);margin:0 auto;padding-left:max(var(--space-4),env(safe-area-inset-left,0px));padding-right:max(var(--space-4),env(safe-area-inset-right,0px))}
+.tp-prose{max-width:var(--measure);display:flex;flex-direction:column;gap:var(--space-3)}
+.tp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--space-5);align-items:start}
+.tp-cols > *{min-width:0}
+.tp-stack{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.tp-scroll{overflow-x:auto;max-width:100%}
+@media (max-width:720px){
+  .tp-cols{grid-template-columns:minmax(0,1fr)}
+  .tp-page h1{font-size:1.6rem}
+  .tp-page h2{font-size:1.3rem}
+}
+
+/* ---------- notation ---------- */
+.tp-nt{color:var(--nt);font-family:var(--font-mono);font-weight:600}
+.tp-nt sub,.tp-t sub{font-size:.7em;font-weight:500}
+.tp-t{color:var(--term);font-family:var(--font-mono)}
+.tp-eps{color:var(--eps);font-family:var(--font-mono);font-style:italic}
+.tp-var{font-family:var(--font-mono)}
+.tp-mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 .15em}
+.tp-mark .tp-nt,.tp-mark .tp-t{color:inherit}
+.tp-del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through 1.5px;border-radius:3px;padding:0 .15em}
+.tp-del .tp-nt,.tp-del .tp-t{color:inherit}
+.tp-m{font-family:var(--font-mono);font-size:.94em;white-space:nowrap}
+.tp-state{font-family:var(--font-mono);font-size:.92rem;background:var(--surface-sunk);border-radius:var(--radius-sm);padding:.05em .4em;white-space:nowrap}
+
+/* grammar */
+.tp-gram{font-family:var(--font-mono);font-size:.98rem;display:flex;flex-direction:column;gap:var(--space-1);overflow-x:auto}
+.tp-rule{display:grid;grid-template-columns:minmax(2.4em,auto) auto minmax(0,1fr);gap:0 .5em;align-items:baseline;white-space:nowrap}
+.tp-rule > :first-child{text-align:right}
+.tp-arrow,.tp-bar{color:var(--ink-muted)}
+.tp-bar{padding:0 .3em}
+
+/* code */
+.tp-code{margin:0;font-family:var(--font-mono);font-size:.95rem;line-height:1.6;background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto;white-space:pre;color:var(--ink)}
+.tp-code .kw{color:var(--term);font-weight:500}
+.tp-code .cm{color:var(--ink-muted);font-style:italic}
+
+/* ---------- theory blocks ---------- */
+.tp-def,.tp-thm,.tp-ex{border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-def{background:var(--surface);border:1px solid var(--line)}
+.tp-thm{background:var(--accent-soft)}
+.tp-ex{border:1px dashed var(--line-strong)}
+.tp-def > .tp-label:first-child,.tp-thm > .tp-label:first-child,.tp-ex > .tp-label:first-child{margin-bottom:-2px}
+.tp-thm > .tp-label:first-child{color:var(--accent)}
+.tp-def b,.tp-thm b{font-weight:600}
+.tp-formula{font-family:var(--font-mono);background:var(--surface-sunk);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);overflow-x:auto;line-height:1.8}
+
+/* proof by steps */
+.tp-proof{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-proof .tp-step{padding-top:var(--space-2);border-top:1px solid var(--line)}
+.tp-proof .tp-step:first-of-type{border-top:0;padding-top:0}
+.tp-proof .tp-step[hidden]{display:none}
+.tp-proof .tp-step b{font-weight:600}
+
+/* ---------- interactive ---------- */
+.tp-btn{font:500 .95rem/1.2 var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm);min-height:var(--touch);padding:0 var(--space-4);cursor:pointer;display:inline-flex;align-items:center;gap:var(--space-2)}
+.tp-btn:hover{border-color:var(--accent)}
+.tp-btn:disabled{opacity:.45;cursor:default}
+.tp-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.tp-btn.small{min-height:32px;padding:0 var(--space-3);font-size:.85rem}
+.tp-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.tp-input{font:400 .95rem/1.4 var(--font-mono);color:var(--ink);background:var(--surface-sunk);border:1px solid var(--line-strong);border-radius:var(--radius-md);min-height:var(--touch);padding:var(--space-2) var(--space-3);min-width:0;width:100%}
+textarea.tp-input{min-height:7rem;resize:vertical;line-height:1.6}
+
+.tp-status{display:inline-flex;align-items:center;gap:var(--space-1);font-size:.84rem;font-weight:600;line-height:1.5;padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.tp-status.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-status.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-status.bad{background:var(--bad-soft);color:var(--bad)}
+.tp-status.neutral{background:var(--surface-sunk);color:var(--ink-muted)}
+.tp-verdict{border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);font-weight:500}
+.tp-verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-verdict.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-verdict.bad{background:var(--bad-soft);color:var(--bad)}
+
+.tp-trainer{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.tp-trainer-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line)}
+.tp-trainer-body{padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-trainer-foot{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line);background:var(--surface-sunk)}
+.tp-count{font-family:var(--font-mono);font-size:.86rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+
+.tp-tape{display:flex;gap:3px;overflow-x:auto;padding-block:var(--space-1)}
+.tp-cell{flex:none;min-width:2.2rem;height:2.4rem;display:grid;place-items:center;font-family:var(--font-mono);font-size:1.1rem;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-sm)}
+.tp-cell.cur{background:var(--mark);color:var(--mark-ink);border-color:var(--mark-ink)}
+.tp-cell.done{color:var(--ink-muted)}
+
+/* self-check */
+.tp-check{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-check details{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3)}
+.tp-check summary{cursor:pointer;font-weight:500;min-height:28px}
+.tp-check details p{margin-top:var(--space-2);color:var(--ink-muted)}
+
+/* tables */
+.tp-table{border-collapse:collapse;width:100%;font-size:.97rem}
+.tp-table th,.tp-table td{text-align:left;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line);vertical-align:top}
+.tp-table th{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+.tp-table td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+
+/* ---------- chrome: navigation ---------- */
+.tp-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+.tp-top-in{display:flex;align-items:center;gap:var(--space-3);min-height:52px}
+.tp-home{font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;white-space:nowrap}
+.tp-home:hover{color:var(--accent)}
+.tp-sections{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tp-sections::-webkit-scrollbar{display:none}
+.tp-sections a{flex:none;padding:var(--space-3) var(--space-3) calc(var(--space-3) - 2px);font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.tp-sections a:hover{color:var(--ink)}
+.tp-sections a[aria-current="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-tools{display:flex;gap:var(--space-1)}
+.tp-tool{min-width:36px;height:36px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--radius-sm);cursor:pointer;font:600 .82rem var(--font-body)}
+.tp-tool:hover{border-color:var(--accent)}
+.tp-bottom{position:sticky;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tp-bottom-in{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:56px}
+@media (max-width:720px){.tp-home span{display:none}.tp-tools .opt{display:none}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* hover: every enabled control lights up under the cursor (mouse only, not touch) */
+@media (hover:hover){
+  .tp-btn:not(:disabled):hover,.tp-tool:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+  .tp-btn.primary:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink));border-color:color-mix(in srgb,var(--accent) 82%,var(--ink));color:var(--on-accent)}
+}
+
+/* ---------- hub-specific, built only from the tokens above ---------- */
+/* Layout: one reading column (measure ≈ 52rem) under the sticky Navigation bar; lists, not cards */
+body{margin:0;background:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+/* the column and all its text fill the page wrapper (76rem, grows with A+) */
+.hub{max-width:none}
+.hero{background:var(--surface);border-bottom:1px solid var(--line)}
+.hero .tp-wrap{padding-block:var(--space-6) var(--space-5)}
+.hero .hub{display:flex;flex-direction:column;gap:var(--space-3)}
+.tp-top .tp-sections{flex:1}
+main .tp-wrap{padding-block:var(--space-2) var(--space-7)}
+main .hub{display:flex;flex-direction:column;gap:var(--space-7)}
+section{scroll-margin-top:calc(64px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:var(--space-4)}
+.shead{display:flex;flex-direction:column;gap:var(--space-2);padding-top:var(--space-5)}
+.progress{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:center;font-size:.94rem;color:var(--ink-muted)}
+.progress b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* part headings: a real level between h2 and the topic rows */
+.tp-page h3.part{font-size:1.25rem;display:flex;flex-direction:column;gap:2px;margin-top:var(--space-3)}
+.tp-page h3.part .tp-label,.pr-h h3 .tp-label{font-size:.9rem}
+
+ol.topics{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+ol.topics li{position:relative;display:grid;grid-template-columns:2.4rem minmax(0,1fr) auto;gap:var(--space-1) var(--space-3);padding:var(--space-3) 0;border-bottom:1px solid var(--line);align-items:baseline;border-radius:var(--radius-sm)}
+.num{font-family:var(--font-mono);font-size:.9rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.ttl{font-weight:500}
+/* the whole row of a ready topic is the link to its lecture */
+.tp-page a.ttl{color:var(--ink);text-decoration:none}
+.tp-page a.ttl::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.tp-page a.ttl .go{color:var(--accent);font-weight:400;white-space:nowrap}
+/* hover bleeds 8px to each side without shifting the row off the column edge */
+ol.topics li:has(a.ttl):hover{background:var(--surface-sunk);box-shadow:calc(-1 * var(--space-2)) 0 0 var(--surface-sunk),var(--space-2) 0 0 var(--surface-sunk)}
+ol.topics li:has(a.ttl):hover a.ttl{color:var(--accent)}
+.tp-page a.ttl:focus-visible{outline:0}
+.tp-page a.ttl:focus-visible::after{outline:2px solid var(--accent);outline-offset:-2px}
+.links{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4);font-size:.94rem;position:relative;z-index:1}
+
+.pr{border-top:1px solid var(--line);padding-top:var(--space-5);display:flex;flex-direction:column;gap:var(--space-3)}
+.pr-h{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-3);align-items:flex-start;justify-content:space-between}
+.tp-page .pr-h h3{flex:1 1 20rem;display:flex;flex-direction:column;gap:2px;font-size:1.25rem}
+
+/* course rules: set apart from the textbook content */
+#about{border-top:1px solid var(--line-strong);margin-top:var(--space-5)}
+#about .shead{padding-top:var(--space-6)}
+dl.facts{display:grid;grid-template-columns:9.5rem minmax(0,1fr);gap:var(--space-2) var(--space-4);margin:0;font-size:.97rem}
+dl.facts dt{color:var(--ink-muted)}
+dl.facts dd{margin:0;min-width:0}
+dl.facts ol{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:2px}
+
+.block{display:flex;flex-direction:column;gap:var(--space-3)}
+.block ul,.block ol{margin:0;padding-left:1.25rem;display:flex;flex-direction:column;gap:var(--space-2)}
+.note{font-size:.94rem;color:var(--ink-muted);background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4)}
+footer{border-top:1px solid var(--line);background:var(--surface)}
+footer .tp-wrap{padding-block:var(--space-5) var(--space-6);font-size:.9rem;color:var(--ink-muted)}
+
+@media (max-width:720px){
+  ol.topics li{grid-template-columns:2rem minmax(0,1fr)}
+  ol.topics li .tp-status{grid-column:2;justify-self:start}
+  dl.facts{grid-template-columns:minmax(0,1fr);gap:0}
+  dl.facts dd{margin-bottom:var(--space-3)}
+  .hero .tp-wrap{padding-block:var(--space-5) var(--space-4)}
+}
+ol.topics.pr-list li{grid-template-columns:3.2rem minmax(0,1fr) auto}
+@media (max-width:720px){ol.topics.pr-list li{grid-template-columns:2.8rem minmax(0,1fr)}}
+#about .meta{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-5);margin-top:var(--space-2);font-size:.94rem;color:var(--ink-muted)}
+#about .meta b{color:var(--ink);font-weight:600}
+</style>
+
+<div class="tp-page">
+<header class="hero">
+  <div class="tp-wrap"><div class="hub">
+    <span class="tp-label">КНУ імені Тараса Шевченка · ФКНК · Інформатика · 5 семестр</span>
+    <h1>Теорія програмування</h1>
+    <p class="tp-muted">Інтерактивний підручник: теорія та практика</p>
+  </div></div>
+</header>
+
+<div class="tp-top">
+  <div class="tp-wrap tp-top-in">
+    <nav class="tp-sections" aria-label="Розділи підручника">
+      <a href="#lectures">Лекції</a>
+      <a href="#practice">Практичні роботи</a>
+      <a href="#project">Проєктна робота</a>
+      <a href="#sources">Джерела</a>
+      <a href="#about">Про курс</a>
+    </nav>
+    <div class="tp-tools">
+      <button class="tp-tool opt" type="button" id="zoomOut" aria-label="Зменшити шрифт">A−</button>
+      <button class="tp-tool opt" type="button" id="zoomIn" aria-label="Збільшити шрифт">A+</button>
+      <button class="tp-tool" type="button" id="theme" aria-label="Світла або темна тема">◐</button>
+      <button class="tp-tool opt" type="button" id="fsBtn" aria-label="На весь екран">⛶</button>
+    </div>
+  </div>
+</div>
+
+<main>
+<div class="tp-wrap"><div class="hub">
+
+<!-- ЛЕКЦІЇ -->
+<section id="lectures">
+  <div class="shead">
+    <h2>Лекції</h2>
+    <p class="tp-muted">14 тем за робочою програмою.</p>
+    <p class="tp-muted">За підручником: Нікітченко М. С. <a href="https://csc.knu.ua/uk/library/books/nikitchenko-7.pdf" target="_blank" rel="noopener">Теорія програмування</a> (нумерація параграфів, означень, лем, теорем тощо відповідна).</p>
+  </div>
+
+  <h3 class="part"><span class="tp-label">Частина 1</span>Формалізація мови SIPL. Композиційна семантика</h3>
+  <ol class="topics">
+    <li><span class="num">1–2</span><a class="ttl" href="https://claude.ai/artifact/8DALaZEBN72GRHJtiGqnuj" target="_blank" rel="noopener">Вступ. Методологічні принципи побудови формальних моделей програм. Формалізація мови SIPL</a></li>
+    <li><span class="num">3</span><a class="ttl" href="https://claude.ai/artifact/SbQQdKzLX94CrtNuyWUJiH" target="_blank" rel="noopener">Алгебри даних та програм. Семантичні терми</a></li>
+    <li><span class="num">4</span><a class="ttl" href="https://claude.ai/artifact/PJ357jxWbmgsnCPvHyZUAf" target="_blank" rel="noopener">Часткова та повна коректність програм</a></li>
+    <li><span class="num">5</span><a class="ttl" href="https://claude.ai/artifact/X2C62ag6vdE1CP14yLTXZ9" target="_blank" rel="noopener">Предметні області та методи їх опису. Розвиток основних понять програмування</a></li>
+    <li><span class="num">6</span><a class="ttl" href="https://claude.ai/artifact/CUbKCpW7BH2Zft6vkXWFwW" target="_blank" rel="noopener">Уточнення основних понять програмування</a></li>
+    <li><span class="num">7</span><a class="ttl" href="https://claude.ai/artifact/PZQMfz93NGCSq8aC14gSZ1" target="_blank" rel="noopener">Програмні системи різних рівнів абстракції. Мови специфікацій та програмування</a></li>
+  </ol>
+
+  <h3 class="part"><span class="tp-label">Частина 2</span>Синтаксис та семантика програм. Рекурсивні програми</h3>
+  <ol class="topics">
+    <li><span class="num">8</span><a class="ttl" href="https://claude.ai/artifact/CXcSZWAs21FhvYVEaVenGX" target="_blank" rel="noopener">БНФ та їх модифікації. Формальні мови та граматики. Ієрархія Хомського. Операції над мовами. Автомати</a></li>
+    <li><span class="num">9</span><a class="ttl" href="https://claude.ai/artifact/7AwrG4yzRm3XSKHDe6v3wt" target="_blank" rel="noopener">КВ-граматики і мови, їх властивості. Нормальні форми. Рівняння в алгебрах мов</a></li>
+    <li><span class="num">10</span><a class="ttl" href="https://claude.ai/artifact/TQF8UH2XvUSz7Z7HBSp7eK" target="_blank" rel="noopener">Розв’язні та нерозв’язні проблеми теорії формальних мов</a></li>
+    <li><span class="num">11</span><a class="ttl" href="https://claude.ai/artifact/NcC5FAn7keRBhjbRwn53zj" target="_blank" rel="noopener">Функціональна, композиційна, денотаційна, аксіоматична семантика. Абстрактні типи даних</a></li>
+    <li><span class="num">12</span><a class="ttl" href="https://claude.ai/artifact/EmzHKNKKRhcwS6F8MqLP8a" target="_blank" rel="noopener">Рекурсія. Повні впорядковані множини. Теореми про найменшу нерухому точку</a></li>
+    <li><span class="num">13</span><a class="ttl" href="https://claude.ai/artifact/37LrrfnHrGV5ivSeVpMmkJ" target="_blank" rel="noopener">Методи семантичного аналізу програм</a></li>
+    <li><span class="num">14</span><a class="ttl" href="https://claude.ai/artifact/K3h1CZkrnEZrG6WpQz2Y34" target="_blank" rel="noopener">Сучасні методи розробки програм та їх формалізація: RAISE, B, Z</a></li>
+  </ol>
+</section>
+
+<!-- ПРАКТИЧНІ -->
+<section id="practice">
+  <div class="shead">
+    <h2>Практичні роботи</h2>
+    <p class="tp-muted">За посібником Шишацька О. В., Криволап А. В., Шишацький А. В. <a href="https://csc.knu.ua/media/filer_public/6c/0f/6c0fe915-cb8f-431a-a2a8-f5d353467745/teoriia_programuvannia_navchalnii_posibnik.pdf" target="_blank" rel="noopener">Теорія програмування. Практикум</a>.</p>
+  </div>
+
+  <ol class="topics pr-list">
+    <li id="pr1"><span class="num">ПР 1</span><a class="ttl" href="https://claude.ai/artifact/AzMQofNPhYJNTx3LpsxRy7" target="_blank" rel="noopener">Синтаксис програм. Доведення синтаксичної коректності</a></li>
+    <li id="pr2"><span class="num">ПР 2</span><a class="ttl" href="https://claude.ai/artifact/J5CTVsaPCsaVFtmKnk4eLP" target="_blank" rel="noopener">Семантика програм. Побудова та обчислення семантичного терму</a></li>
+    <li id="pr3"><span class="num">ПР 3</span><a class="ttl" href="https://claude.ai/artifact/Cf5jR9WFewcYrgtXozqBsM" target="_blank" rel="noopener">Семантична коректність. Часткова та повна коректність програм</a></li>
+    <li id="pr4"><span class="num">ПР 4</span><a class="ttl" href="https://claude.ai/artifact/FuDEXyUWuFg62EY8L3V8jT" target="_blank" rel="noopener">Класифікація мов та граматик. Нормальні форми</a></li>
+    <li id="pr5"><span class="num">ПР 5</span><a class="ttl" href="https://claude.ai/artifact/N7ykEUw7YXpmVESf7Vvpcv" target="_blank" rel="noopener">Рівняння в алгебрах формальних мов. Системи з регулярними коефіцієнтами</a></li>
+    <li id="pr6"><span class="num">ПР 6</span><a class="ttl" href="https://claude.ai/artifact/CdYDuFDkDDkSfLvLHJWFXK" target="_blank" rel="noopener">Побудова граматик за мовою. Лема про накачку</a></li>
+    <li id="pr7"><span class="num">ПР 7</span><a class="ttl" href="https://claude.ai/artifact/RpiRuS6XVSYajQX4DPSLua" target="_blank" rel="noopener">Рекурсія в мовах програмування. Рекурсивні функції</a></li>
+  </ol>
+</section>
+
+<!-- ПРОЄКТ -->
+<section id="project">
+  <div class="shead">
+    <h2>Проєктна робота</h2>
+    <p class="tp-muted">Індивідуальне завдання: синтаксис, семантика й доведення коректності програми для обраного алгоритму. 10 балів, поріг 6, термін — до 12 тижня семестру.</p>
+  </div>
+  <ol class="topics">
+    <li><span class="num">→</span><a class="ttl" href="https://claude.ai/artifact/4gMgCMWypBcABpLHv7AxgL" target="_blank" rel="noopener">Етапи, звітність і захист, критерії оцінювання, орієнтовні теми</a></li>
+  </ol>
+</section>
+
+<!-- ДЖЕРЕЛА -->
+<section id="sources">
+  <div class="shead"><h2>Джерела</h2></div>
+  <div class="block">
+    <ul>
+      <li>Нікітченко М. С. <a href="https://csc.knu.ua/uk/library/books/nikitchenko-7.pdf" target="_blank" rel="noopener">Теорія програмування. Частина 1</a>: навчальний посібник. Ніжин: Видавництво НДУ ім. Миколи Гоголя, 2010.</li>
+      <li>Шишацька О. В., Криволап А. В., Шишацький А. В. <a href="https://csc.knu.ua/media/filer_public/6c/0f/6c0fe915-cb8f-431a-a2a8-f5d353467745/teoriia_programuvannia_navchalnii_posibnik.pdf" target="_blank" rel="noopener">Теорія програмування. Практикум</a>: навчальний посібник. Електронне видання, 2024. 52 с.</li>
+      <li>Hehner E. C. R. <a href="https://www.cs.utoronto.ca/~hehner/aPToP/" target="_blank" rel="noopener">A Practical Theory of Programming</a>. Springer, 1993; оновлене електронне видання — на сайті автора.</li>
+      <li>Hopcroft J. E., Motwani R., Ullman J. D. Introduction to Automata Theory, Languages, and Computation. 3rd ed. Addison-Wesley, 2007.</li>
+      <li>Dijkstra E. W. A Discipline of Programming. Prentice-Hall, 1976.</li>
+      <li>Gries D. The Science of Programming. Springer, 1981.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ПРО КУРС: правила, окремо від навчального змісту -->
+<section id="about">
+  <div class="shead">
+    <h2>Про курс</h2>
+    <p class="tp-muted">Організаційна частина: семестр 60 балів, іспит 40.</p>
+    <div class="meta"><span>Лекції <b>28 год</b></span><span>Практичні <b>14 год</b></span><span>Самостійна <b>46 год</b></span><span>Підсумок <b>іспит</b></span></div>
+  </div>
+  <ol class="topics">
+    <li><span class="num">→</span><a class="ttl" href="https://claude.ai/artifact/8uXDoRxoqdhLzShrGKLEon" target="_blank" rel="noopener">Оцінювання і правила використання ШІ</a></li>
+  </ol>
+</section>
+
+</div></div>
+</main>
+
+<footer><div class="tp-wrap"><div class="hub">Кафедра теорії та технології програмування. Викладач: доц. О. В. Шишацька, 2026.</div></div></footer>
+</div>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  // active section in the bar
+  const links = [...document.querySelectorAll('.tp-sections a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  const mark = () => {
+    const y = innerHeight * 0.3; let cur = -1;
+    secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top < y) cur = i; });
+    links.forEach((a, i) => a.setAttribute('aria-current', String(i === cur)));
+  };
+  addEventListener('scroll', mark, { passive: true }); mark();
+  // text scale: touchpad pinch (and Ctrl + wheel) changes the root font size, 14–26px
+  const KEY = 'tp-font', MIN = 14, MAX = 26, base = () => matchMedia('(max-width:720px)').matches ? 17 : 18;
+  let px = null, saveT = 0;
+  try { const v = +localStorage.getItem(KEY); if (v >= MIN && v <= MAX) px = v; } catch (_) {}
+  const apply = () => { root.style.fontSize = px ? px.toFixed(2) + 'px' : ''; };
+  const setPx = v => {
+    const next = Math.max(MIN, Math.min(MAX, v));
+    if (Math.abs(next - (px || base())) < 0.01) return;
+    // keep the reading position: same share of the page stays at the top
+    const ratio = scrollY / Math.max(1, root.scrollHeight);
+    px = next; apply();
+    scrollTo(0, ratio * root.scrollHeight);
+    clearTimeout(saveT);
+    saveT = setTimeout(() => { try { localStorage.setItem(KEY, String(Math.round(px * 100) / 100)); } catch (_) {} }, 300);
+  };
+  // Chrome, Edge, Firefox: a pinch arrives as a wheel event with ctrlKey.
+  // A mouse notch is ~100px (or 3 lines), a pinch step a few px: normalise and cap,
+  // so one notch changes the size by about 10 % instead of jumping to the limit.
+  addEventListener('wheel', e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    let d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 600 : 1);
+    d = Math.max(-25, Math.min(25, d));
+    setPx((px || base()) * Math.exp(-d * 0.004));
+  }, { passive: false });
+  // Safari: gesture events
+  let g0 = null;
+  addEventListener('gesturestart', e => { e.preventDefault(); g0 = px || base(); });
+  addEventListener('gesturechange', e => { e.preventDefault(); if (g0) setPx(g0 * e.scale); });
+  addEventListener('gestureend', e => { e.preventDefault(); g0 = null; });
+  apply();
+  // A− / A+: one step = 1px of the root font size
+  document.getElementById('zoomOut').onclick = () => setPx(Math.round(px || base()) - 1);
+  document.getElementById('zoomIn').onclick = () => setPx(Math.round(px || base()) + 1);
+  // fullscreen
+  document.getElementById('fsBtn').onclick = () => {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else { const p = root.requestFullscreen && root.requestFullscreen(); p && p.catch(() => {}); }
+    } catch (_) {}
+  };
+  // theme
+  try { const t = localStorage.getItem('tp-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch (_) {}
+  document.getElementById('theme').onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('tp-theme', root.dataset.theme); } catch (_) {}
+  };
+})();
+</script>

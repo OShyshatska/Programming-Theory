@@ -1,0 +1,1312 @@
+<title>Формалізація мови SIPL</title>
+<script>
+/* tp-theme-sync: each course page lives on its own origin, so the chosen theme
+   travels in the link (#…&tp-dark / #tp-light) and is saved on arrival. */
+(() => {
+  const root = document.documentElement, RX = /(^#|&)tp-(dark|light)(?=&|$)/;
+  const save = t => { try { localStorage.setItem('tp-theme', t); } catch (_) {} };
+  const m = RX.exec(location.hash);
+  if (m) {
+    root.dataset.theme = m[2]; save(m[2]);
+    let h = location.hash.replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    if (h === '#') h = '';
+    try { history.replaceState(history.state, '', location.pathname + location.search + h); } catch (_) {}
+  } else {
+    try { const t = localStorage.getItem('tp-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch (_) {}
+  }
+  const tag = a => {
+    const t = root.dataset.theme;
+    if (t !== 'dark' && t !== 'light') return;
+    const href = a.getAttribute('href') || '';
+    if (!/^https:\/\/claude\.ai\/artifact\//.test(href)) return;
+    const [base, hash = ''] = href.split('#');
+    let h = ('#' + hash).replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    h = h === '#' ? '#tp-' + t : h + '&tp-' + t;
+    a.setAttribute('href', base + h);
+  };
+  const onLink = e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) tag(a); };
+  ['pointerdown', 'click', 'auxclick', 'contextmenu', 'keydown'].forEach(ev => addEventListener(ev, onLink, true));
+  // a plain click on a course page opens it in this same tab (Ctrl/middle click still opens a new one)
+  addEventListener('click', e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href^="https://claude.ai/artifact/"]');
+    if (a) a.setAttribute('target', '_top');
+  }, true);
+})();
+</script>
+<style>/* formulas typeset with MathJax (SVG, no external fonts) */
+.tp-m.tx{font-family:inherit;white-space:normal}
+.tp-m.tx mjx-container{font-size:104%;white-space:nowrap}
+</style>
+<script>
+/* Each .tp-m[data-tex] keeps a Unicode fallback. When MathJax starts, its text becomes \( … \) pieces
+   (cut after top-level "=" so long formulas can wrap) and MathJax typesets the page, as in lecture 12. */
+function tpTexParts(t){ const out=[]; let d=0, last=0;
+  for(let i=0;i<t.length;i++){ const c=t[i], p=t[i-1];
+    if(p==='\\') continue;
+    if(c==='('||c==='['||c==='{') d++; else if(c===')'||c===']'||c==='}') d--;
+    else if(d===0 && c==='='){ out.push(t.slice(last,i+1)); last=i+1; } }
+  out.push(t.slice(last)); return out.map(x=>x.trim()).filter(Boolean); }
+function tpTexPrep(){ document.querySelectorAll('.tp-m[data-tex]').forEach(e=>{
+  e.textContent=tpTexParts(e.dataset.tex).map(p=>'\\('+(p.endsWith('=')?p+'{}':p)+'\\)').join(' '); e.classList.add('tx'); }); }
+window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'},
+  options:{skipHtmlTags:['script','style','pre','code','svg','textarea']},
+  startup:{ready(){ tpTexPrep(); MathJax.startup.defaultReady(); }}};
+</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
+<style>/* primary buttons (pager «далі», trainer actions): soft accent, like the current plan item */
+.tp-btn.primary,.btn.primary{background:var(--accent-soft)!important;border-color:var(--accent-soft)!important;color:var(--ink)!important;font-weight:500!important}
+.tp-btn.primary:not(:disabled):hover,.btn.primary:not(:disabled):hover{background:var(--accent-soft)!important;border-color:var(--accent)!important;color:var(--ink)!important}
+</style>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Literata:opsz,wght@7..72,600;7..72,700&display=swap">
+<style>
+/* Стиль: дизайн-система «Теорія програмування · стиль» (kit/tp.css), далі — правила цієї лекції на тих самих токенах. */
+/* Теорія програмування · стиль: tp.css — tokens.json + components/bundle.css in one file for lecture and practical pages.
+   Regenerate when either changes; do not edit by hand. */
+:root {
+  --bg: #f8f7f4;
+  --surface: #ffffff;
+  --surface-sunk: #f0efeb;
+  --line: #e2e0da;
+  --line-strong: #8f8c83;
+  --scroll: #c4c1b9;
+  --ink: #1d1e25;
+  --ink-muted: #4b4c56;
+  --accent: #4b58a6;
+  --accent-soft: #eceefa;
+  --on-accent: #ffffff;
+  --nt: #4b58a6;
+  --term: #0f766e;
+  --eps: #585962;
+  --mark: #fbe7b5;
+  --mark-ink: #3e3000;
+  --ok: #17663f;
+  --ok-soft: #ddf1e5;
+  --wip: #7a4d00;
+  --wip-soft: #f8ecd2;
+  --bad: #b42318;
+  --bad-soft: #fbe3df;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --measure: 44rem;
+  --page-max: 76rem;
+  --touch: 40px;
+  --bp-narrow: 720px;
+  --font-display: "Literata", Georgia, "Times New Roman", serif;
+  --font-body: "Golos Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+}
+/* Теорія програмування — component styles. Every value comes from tokens.css; prefix tp-. */
+
+/* ---------- base ---------- */
+html{font-size:18px;-webkit-text-size-adjust:100%}
+@media (max-width:720px){html{font-size:17px}}
+.tp-page{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6}
+.tp-page *{box-sizing:border-box}
+.tp-page a{color:var(--accent);text-underline-offset:3px}
+.tp-page :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tp-page h1,.tp-page h2,.tp-page h3{font-family:var(--font-display);line-height:1.25;text-wrap:balance;margin:0}
+.tp-page h1{font-size:2rem;font-weight:700}
+.tp-page h2{font-size:1.5rem;font-weight:700}
+.tp-page h3{font-size:1.08rem;font-weight:600}
+.tp-page p{margin:0}
+.tp-muted{color:var(--ink-muted)}
+.tp-small{font-size:.94rem;line-height:1.5}
+.tp-label{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+
+/* scrollbars: thin and quiet, both themes */
+*{scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--line-strong);background-clip:padding-box}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+*::-webkit-scrollbar-corner{background:transparent}
+
+/* ---------- layout ---------- */
+.tp-wrap{max-width:var(--page-max);margin:0 auto;padding-left:max(var(--space-4),env(safe-area-inset-left,0px));padding-right:max(var(--space-4),env(safe-area-inset-right,0px))}
+.tp-prose{max-width:var(--measure);display:flex;flex-direction:column;gap:var(--space-3)}
+.tp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--space-5);align-items:start}
+.tp-cols > *{min-width:0}
+.tp-stack{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.tp-scroll{overflow-x:auto;max-width:100%}
+@media (max-width:720px){
+  .tp-cols{grid-template-columns:minmax(0,1fr)}
+  .tp-page h1{font-size:1.6rem}
+  .tp-page h2{font-size:1.3rem}
+}
+
+/* ---------- notation ---------- */
+.tp-nt{color:var(--nt);font-family:var(--font-mono);font-weight:600}
+.tp-nt sub,.tp-t sub{font-size:.7em;font-weight:500}
+.tp-t{color:var(--term);font-family:var(--font-mono)}
+.tp-eps{color:var(--eps);font-family:var(--font-mono);font-style:italic}
+.tp-var{font-family:var(--font-mono)}
+.tp-mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 .15em}
+.tp-mark .tp-nt,.tp-mark .tp-t{color:inherit}
+.tp-del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through 1.5px;border-radius:3px;padding:0 .15em}
+.tp-del .tp-nt,.tp-del .tp-t{color:inherit}
+.tp-m{font-family:var(--font-mono);font-size:.94em;white-space:nowrap}
+.tp-state{font-family:var(--font-mono);font-size:.92rem;background:var(--surface-sunk);border-radius:var(--radius-sm);padding:.05em .4em;white-space:nowrap}
+
+/* grammar */
+.tp-gram{font-family:var(--font-mono);font-size:.98rem;display:flex;flex-direction:column;gap:var(--space-1);overflow-x:auto}
+.tp-rule{display:grid;grid-template-columns:minmax(2.4em,auto) auto minmax(0,1fr);gap:0 .5em;align-items:baseline;white-space:nowrap}
+.tp-rule > :first-child{text-align:right}
+.tp-arrow,.tp-bar{color:var(--ink-muted)}
+.tp-bar{padding:0 .3em}
+
+/* code */
+.tp-code{margin:0;font-family:var(--font-mono);font-size:.95rem;line-height:1.6;background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto;white-space:pre;color:var(--ink)}
+.tp-code .kw{color:var(--term);font-weight:500}
+.tp-code .cm{color:var(--ink-muted);font-style:italic}
+
+/* ---------- theory blocks ---------- */
+.tp-def,.tp-thm,.tp-ex{border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-def{background:var(--surface);border:1px solid var(--line)}
+.tp-thm{background:var(--accent-soft)}
+.tp-ex{border:1px dashed var(--line-strong)}
+.tp-def > .tp-label:first-child,.tp-thm > .tp-label:first-child,.tp-ex > .tp-label:first-child{margin-bottom:-2px}
+.tp-thm > .tp-label:first-child{color:var(--accent)}
+.tp-def b,.tp-thm b{font-weight:600}
+.tp-formula{font-family:var(--font-mono);background:var(--surface-sunk);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);overflow-x:auto;line-height:1.8}
+
+/* proof by steps */
+.tp-proof{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-proof .tp-step{padding-top:var(--space-2);border-top:1px solid var(--line)}
+.tp-proof .tp-step:first-of-type{border-top:0;padding-top:0}
+.tp-proof .tp-step[hidden]{display:none}
+.tp-proof .tp-step b{font-weight:600}
+
+/* ---------- interactive ---------- */
+.tp-btn{font:500 .95rem/1.2 var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm);min-height:var(--touch);padding:0 var(--space-4);cursor:pointer;display:inline-flex;align-items:center;gap:var(--space-2)}
+.tp-btn:hover{border-color:var(--accent)}
+.tp-btn:disabled{opacity:.45;cursor:default}
+.tp-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.tp-btn.small{min-height:32px;padding:0 var(--space-3);font-size:.85rem}
+.tp-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.tp-input{font:400 .95rem/1.4 var(--font-mono);color:var(--ink);background:var(--surface-sunk);border:1px solid var(--line-strong);border-radius:var(--radius-md);min-height:var(--touch);padding:var(--space-2) var(--space-3);min-width:0;width:100%}
+textarea.tp-input{min-height:7rem;resize:vertical;line-height:1.6}
+
+.tp-status{display:inline-flex;align-items:center;gap:var(--space-1);font-size:.84rem;font-weight:600;line-height:1.5;padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.tp-status.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-status.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-status.bad{background:var(--bad-soft);color:var(--bad)}
+.tp-status.neutral{background:var(--surface-sunk);color:var(--ink-muted)}
+.tp-verdict{border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);font-weight:500}
+.tp-verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-verdict.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-verdict.bad{background:var(--bad-soft);color:var(--bad)}
+
+.tp-trainer{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.tp-trainer-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line)}
+.tp-trainer-body{padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-trainer-foot{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line);background:var(--surface-sunk)}
+.tp-count{font-family:var(--font-mono);font-size:.86rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+
+.tp-tape{display:flex;gap:3px;overflow-x:auto;padding-block:var(--space-1)}
+.tp-cell{flex:none;min-width:2.2rem;height:2.4rem;display:grid;place-items:center;font-family:var(--font-mono);font-size:1.1rem;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-sm)}
+.tp-cell.cur{background:var(--mark);color:var(--mark-ink);border-color:var(--mark-ink)}
+.tp-cell.done{color:var(--ink-muted)}
+
+/* ---------- stepper: progress line for step-by-step algorithms ---------- */
+.tp-steps{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-phases{display:flex;gap:var(--space-5);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tp-phases::-webkit-scrollbar{display:none}
+.tp-ph{flex:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;padding:0 0 var(--space-2);color:var(--ink-muted);font:500 .95rem/1.3 var(--font-body);cursor:pointer;white-space:nowrap}
+.tp-ph:hover{color:var(--ink)}
+.tp-ph.on{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-phn{color:var(--ink-muted);font-weight:400;font-variant-numeric:tabular-nums;margin-left:6px}
+.tp-track{display:flex;align-items:center;padding:10px 4px}
+.tp-track i{flex:1;min-width:6px;height:2px;background:var(--line)}
+.tp-track i.done{background:var(--accent)}
+.tp-dot{flex:none;position:relative;width:12px;height:12px;border-radius:50%;border:0;padding:0;background:var(--line-strong);cursor:pointer}
+.tp-dot::after{content:"";position:absolute;inset:-10px}
+.tp-dot.done{background:var(--accent)}
+.tp-dot.noop{background:var(--surface);box-shadow:inset 0 0 0 2px var(--line-strong)}
+.tp-dot.noop.done{box-shadow:inset 0 0 0 2px var(--accent)}
+.tp-dot.cur{width:18px;height:18px;background:var(--surface);box-shadow:inset 0 0 0 4px var(--accent)}
+.tp-dot:hover:not(.cur){box-shadow:0 0 0 3px var(--accent-soft)}
+.tp-steps-bar{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:center;justify-content:space-between}
+.tp-steps-pos{font-size:.95rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.tp-steps-pos b{color:var(--ink);font-weight:500}
+.tp-seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--radius-sm);overflow:hidden}
+.tp-seg button{border:0;background:var(--surface);color:var(--ink-muted);min-height:36px;padding:0 var(--space-3);font:400 .92rem var(--font-body);cursor:pointer}
+.tp-seg button+button{border-left:1px solid var(--line-strong)}
+.tp-seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);font-weight:500}
+.tp-pager{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.tp-pager .next{margin-left:auto}
+.tp-pager [hidden],.tp-pager[hidden]{display:none}
+
+/* self-check */
+.tp-check{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-check details{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3)}
+.tp-check summary{cursor:pointer;font-weight:500;min-height:28px}
+.tp-check details p{margin-top:var(--space-2);color:var(--ink-muted)}
+
+/* tables */
+.tp-table{border-collapse:collapse;width:100%;font-size:.97rem}
+.tp-table th,.tp-table td{text-align:left;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line);vertical-align:top}
+.tp-table th{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+.tp-table td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+
+/* ---------- chrome: navigation ---------- */
+.tp-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+.tp-top-in{display:flex;align-items:center;gap:var(--space-3);min-height:52px}
+.tp-home{font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;white-space:nowrap}
+.tp-home:hover{color:var(--accent)}
+.tp-sections{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tp-sections::-webkit-scrollbar{display:none}
+.tp-sections a{flex:none;padding:var(--space-3) var(--space-3) calc(var(--space-3) - 2px);font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.tp-sections a:hover{color:var(--ink)}
+.tp-sections a[aria-current="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-tools{display:flex;gap:var(--space-1)}
+.tp-tool{min-width:36px;height:36px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--radius-sm);cursor:pointer;font:600 .82rem var(--font-body)}
+.tp-tool:hover{border-color:var(--accent)}
+.tp-bottom{position:sticky;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tp-bottom-in{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:56px}
+@media (max-width:720px){.tp-home span{display:none}.tp-tools .opt{display:none}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* hover: every enabled control lights up under the cursor (mouse only, not touch) */
+@media (hover:hover){
+  .tp-btn:not(:disabled):hover,.tp-tool:hover,.tp-seg button:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+  .tp-btn.primary:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink));border-color:color-mix(in srgb,var(--accent) 82%,var(--ink));color:var(--on-accent)}
+  .tp-ph:hover{color:var(--accent)}
+}
+
+/* ---------- lecture layer: plan sidebar + one section at a time, sticky top bar and bottom pager ---------- */
+html{font-size:calc(18px * var(--zoom,1))}
+@media (max-width:720px){html{font-size:calc(17px * var(--zoom,1))}}
+body{margin:0;background:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+.tp-page input,.tp-page textarea{color:var(--ink)}
+.app{display:grid;grid-template-columns:18rem minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:env(safe-area-inset-top,0px);height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--surface);padding:var(--space-4) var(--space-3) var(--space-6)}
+.side .ttl{font-family:var(--font-display);font-weight:700;font-size:1.05rem;line-height:1.25;margin:var(--space-1) var(--space-2) var(--space-4);text-wrap:balance}
+.side ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.side a{display:grid;grid-template-columns:4.6rem 1fr;gap:var(--space-1);padding:var(--space-2);border-radius:var(--radius-sm);color:var(--ink);text-decoration:none;font-size:.92rem;line-height:1.35}
+.side a .sec{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-muted);padding-top:.12rem}
+.side a:hover{background:var(--surface-sunk)}
+.side a[aria-current="true"]{background:var(--accent-soft);font-weight:500}
+.side a[aria-current="true"] .sec{color:var(--accent)}
+@media (min-width:821px){.app.collapsed{grid-template-columns:minmax(0,1fr)}.app.collapsed .side{display:none}}
+.main{min-width:0;display:flex;flex-direction:column}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-5);background:var(--surface);border-bottom:1px solid var(--line);min-height:52px}
+.bar .where{font-size:.92rem;color:var(--ink-muted);min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{flex:1;padding:var(--space-5) var(--space-6) var(--space-7);max-width:96rem;width:100%}
+.slide-head{margin-bottom:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1)}
+.pager-bar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) var(--space-5) calc(var(--space-2) + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+.pager-bar .tp-btn{display:block;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:38px}
+.pager-bar .tp-btn.ghost{visibility:hidden}
+@media (max-width:1100px){.tp-cols,.title-slide,.two{grid-template-columns:minmax(0,1fr)!important}}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;width:min(19rem,85vw);z-index:20;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.25)}
+  .side.open{transform:none}
+  .stage{padding:var(--space-4) var(--space-4) var(--space-6)}
+  .bar,.pager-bar{padding-left:var(--space-4);padding-right:var(--space-4)}
+  .tp-home span,#fsBtn,#zoomOut,#zoomIn{display:none}
+}
+@media (prefers-reduced-motion:reduce){.side{transition:none}}
+
+.title-slide{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--space-6);align-items:start}
+.plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:var(--space-2)}
+.plan a{display:block;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);text-decoration:none;color:var(--ink);font-size:.92rem;line-height:1.4}
+.plan a:hover{border-color:var(--accent)}
+.plan a b{font-family:var(--font-mono);font-weight:500;font-size:.8rem;color:var(--ink-muted);display:block}
+.tp-page ul.tight,.tp-page ol.tight{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:var(--space-1)}
+.kw{color:var(--term);font-family:var(--font-mono)}
+.tag{font-size:.84rem;background:var(--surface-sunk);color:var(--ink-muted);padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.fld{display:flex;flex-direction:column;gap:var(--space-1);font-size:.88rem;color:var(--ink-muted);min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-3)}
+.err{color:var(--bad);font-size:.92rem}
+
+/* program listing with labels */
+.listing{font-family:var(--font-mono);font-size:.95rem;line-height:1.7;white-space:pre;overflow-x:auto;background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3)}
+.listing .lab{display:inline-block;font-size:.72rem;line-height:1.3;color:var(--accent);background:var(--accent-soft);border-radius:3px;padding:0 .3em;margin-right:.35em;vertical-align:.12em;font-weight:600}
+.listing .k{color:var(--term)}
+.listing .hl{background:var(--mark);color:var(--mark-ink);border-radius:3px}
+.listing .hl .k{color:inherit}
+.trace td{font-family:var(--font-mono);font-size:.9rem;white-space:nowrap}
+.trace td.lb{color:var(--accent);font-weight:600}
+.trace tr.cur td{background:var(--mark);color:var(--mark-ink)}
+.trace tr.cur td.lb{color:var(--mark-ink)}
+.trace td.same{color:var(--line-strong)}
+.trace-wrap{max-height:22rem;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md)}
+.trace-wrap .tp-table th{position:sticky;top:0;background:var(--surface-sunk)}
+
+/* derivation tree */
+.tree-box{overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--bg);padding:var(--space-2);max-height:34rem}
+.tree-box svg{display:block}
+svg .edge{stroke:var(--line-strong);stroke-width:1.2}
+svg .nd text{font-family:var(--font-mono);font-size:14px;text-anchor:middle;dominant-baseline:central}
+svg .nd.n text{fill:var(--nt);font-weight:600}
+svg .nd.t text{fill:var(--term)}
+svg .nd rect{fill:none;stroke:none}
+svg .nd.n rect{fill:var(--surface);stroke:var(--line)}
+svg .nd.next rect{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 3}
+svg .nd.cur rect{fill:var(--mark);stroke:var(--mark-ink)}
+svg .nd.cur text,svg .nd.fresh text{fill:var(--mark-ink)}
+svg .nd.fresh rect{fill:var(--mark);stroke:none}
+svg .leafno{font-family:var(--font-body);font-size:11px;fill:var(--accent);text-anchor:middle;font-weight:600}
+.sform{font-family:var(--font-mono);font-size:.95rem;line-height:1.9;background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);overflow-wrap:anywhere}
+.sform .n{color:var(--nt);font-weight:600}
+.sform .t{color:var(--term)}
+.sform .fresh{background:var(--mark);color:var(--mark-ink);border-radius:3px}
+.rulebox{font-family:var(--font-mono);font-size:.92rem;color:var(--ink-muted);min-height:1.6em;overflow-wrap:anywhere}
+.rulebox b{color:var(--accent);font-weight:600;margin-right:.4em}
+.leafline{font-family:var(--font-mono);font-size:.95rem;line-height:2.1;overflow-wrap:anywhere}
+.leafline sup{color:var(--accent);font-family:var(--font-body);font-size:.68rem;font-weight:600;margin-right:.15em}
+
+/* categories quiz */
+.rec{font-family:var(--font-mono);font-size:1.25rem;background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto;white-space:nowrap}
+.cats{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.cats .tp-btn.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.cats .tp-btn.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.cats .tp-btn.missed{border-style:dashed;border-color:var(--ok);color:var(--ok)}
+.canon{font-family:var(--font-mono);font-size:.98rem;background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);overflow-wrap:anywhere;line-height:1.8}
+.canon .p0{color:var(--accent)}.canon .p1{color:var(--term)}.canon .p2{color:var(--wip)}
+
+/* induction list */
+.ind{display:flex;flex-direction:column;gap:0;counter-reset:ind}
+.ind li{list-style:none;display:grid;grid-template-columns:2rem minmax(0,1fr);gap:var(--space-2);padding:var(--space-2) 0;border-top:1px solid var(--line)}
+.ind li:first-child{border-top:0}
+.ind li .no{font-family:var(--font-mono);font-size:.85rem;color:var(--ink-muted);text-align:right;padding-top:.1rem}
+.ind li .fact{font-family:var(--font-mono);font-size:.95rem;overflow-wrap:anywhere}
+.ind li .why{font-size:.88rem;color:var(--ink-muted)}
+.ind li.last{background:var(--accent-soft);border-radius:var(--radius-sm)}
+
+/* cycle figure */
+.cycle text{font-family:var(--font-body);font-size:13px;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.cycle rect{fill:var(--surface);stroke:var(--line-strong)}
+.cycle rect.on{fill:var(--accent-soft);stroke:var(--accent)}
+.cycle path{fill:none;stroke:var(--accent);stroke-width:1.5}
+.cycle .ah{fill:var(--accent)}
+</style>
+
+<div class="tp-page">
+<div class="app">
+<nav class="side" id="side" aria-label="План лекції">
+  <div class="ttl">Вступ. Формалізація мови SIPL</div>
+  <ol id="toc"></ol>
+</nav>
+<div class="main">
+  <div class="bar">
+    <button class="tp-btn small" id="menuBtn" aria-controls="side" aria-expanded="true">☰ <span id="menuLbl">Сховати план</span></button>
+    <a class="tp-home" href="https://claude.ai/artifact/EqFuboQ6ScGHsjJb7WLbdj" target="_blank" rel="noopener">← <span>Зміст курсу</span></a>
+    <span class="where" id="where"></span>
+    <div class="tp-tools">
+      <button class="tp-tool" id="zoomOut" aria-label="Зменшити шрифт">A−</button>
+      <button class="tp-tool" id="zoomIn" aria-label="Збільшити шрифт">A+</button>
+      <button class="tp-tool" id="themeBtn" aria-label="Світла або темна тема">◐</button>
+      <button class="tp-tool" id="fsBtn" aria-label="На весь екран">⛶</button>
+    </div>
+  </div>
+  <main class="stage" id="stage">
+
+<!-- 0 -->
+<section class="slide" data-sec="Вступ" data-title="Тема і план">
+  <div class="title-slide">
+    <div class="tp-stack">
+      <span class="tp-label">Теорія програмування · Теми 1–2 · Розділ 1, § 1.1–1.2 · Посібник: М. С. Нікітченко</span>
+      <h1>Вступ. Методологічні принципи побудови формальних моделей програм. Формалізація мови SIPL</h1>
+      <p class="tp-muted">Починаємо з маленької мови SIPL і однієї програми (алгоритм Евкліда). На ній розрізнимо синтаксис і семантику, точно опишемо синтаксис за допомогою БНФ і навчимося доводити, що програма синтаксично правильна.</p>
+      <div class="tp-def">
+        <span class="tp-label">Позначення</span>
+        <p><span class="tp-nt">&lt;оператор&gt;</span>, <span class="tp-nt">S</span>, <span class="tp-nt">a</span>, <span class="tp-nt">b</span> — метазмінні (нетермінали); <span class="tp-t">while</span>, <span class="tp-t">:=</span>, <span class="tp-t">M</span>, <span class="tp-t">8</span> — термінальні символи. У полях введення можна писати <span class="tp-m" data-tex="-">-</span> замість <span class="tp-m" data-tex="-">–</span>, <span class="tp-m" data-tex="!">!</span> замість <span class="tp-m" data-tex="\neg">¬</span> і <span class="tp-m" data-tex="\mathit{or}">or</span> замість <span class="tp-m" data-tex="\lor">∨</span>.</p>
+      </div>
+      <p class="tp-small tp-muted">Перехід між розділами: кнопки внизу, стрілки ← → на клавіатурі або план ліворуч.</p>
+    </div>
+    <div class="tp-stack">
+      <h3>План лекції</h3>
+      <div class="plan" id="plan"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="slide" data-sec="Вступ" data-title="Предмет і принципи теорії програмування" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p><b>Мета</b> дисципліни — засвоїти основні концепції, принципи та поняття сучасного, зокрема композиційного, програмування. Апарат теорії потрібен, щоб обґрунтовувати способи розробки правильних і ефективних програм і будувати адекватні моделі мов програмування.</p>
+      <div class="tp-def"><span class="tp-label">Об’єкт і предмет</span>
+        <p><b>Об’єкт</b> теорії програмування — програми (у широкому сенсі: від програм конкретних мов до великих програмних систем). <b>Предмет</b> — основні поняття програмування, два аспекти програм (синтаксис і семантика), їх формалізація і дослідження, уточнення методів розробки програм.</p>
+      </div>
+      <p>Суть теорії програмування — поняттєвий аналіз процесу програмування. Поняття розглядаємо в єдності змісту (<i>інтенсіоналу</i>) та обсягу (<i>екстенсіоналу</i>). Тому вміння писати конкретні програми ще не означає розуміння теорії: важливі відношення між поняттями.</p>
+      <div class="tp-thm"><span class="tp-label">Принципи побудови теорії</span>
+        <ul class="tight">
+          <li><b>Єдність теорії та практики</b>: теорія виростає з аналізу практики і повертається в неї через технології.</li>
+          <li><b>Сутнісна теорія</b>: описуємо не лише зовнішні прояви (феноменологічний підхід), а внутрішні причини.</li>
+          <li><b>Від абстрактного до конкретного</b>: як і програми, що будуються поступовим уточненням.</li>
+        </ul>
+      </div>
+      <p class="tp-small tp-muted">Структура курсу: формалізація простої мови програмування → основні програмні поняття → синтактика → семантика → методи розробки програм.</p>
+    </div>
+    <div class="tp-trainer">
+      <div class="tp-trainer-head"><h3>Цикл «практика — теорія»</h3><span class="tag">Вступ</span></div>
+      <div class="tp-trainer-body">
+        <svg class="cycle" viewBox="0 0 420 250" role="img" aria-label="Цикл: практика, наукове дослідження, теорія, технологія, знову практика">
+          <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <path d="M150,45 L270,45" marker-end="url(#ah)"/>
+          <path d="M330,70 L330,170" marker-end="url(#ah)"/>
+          <path d="M270,205 L150,205" marker-end="url(#ah)"/>
+          <path d="M90,170 L90,70" marker-end="url(#ah)"/>
+          <g data-c="0"><rect x="20" y="22" width="130" height="46" rx="6"/><text x="85" y="45">практика</text></g>
+          <g data-c="1"><rect x="270" y="22" width="130" height="46" rx="6"/><text x="335" y="38">наукове</text><text x="335" y="54">дослідження</text></g>
+          <g data-c="2"><rect x="270" y="182" width="130" height="46" rx="6"/><text x="335" y="205">теорія</text></g>
+          <g data-c="3"><rect x="20" y="182" width="130" height="46" rx="6"/><text x="85" y="205">технологія</text></g>
+        </svg>
+        <p class="tp-small" id="cycleTxt"></p>
+        <div class="tp-row"><button class="tp-btn small" id="cycleNext">Наступна ланка →</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-sec="§ 1.1" data-title="Мова SIPL і програма GCD" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p><b>SIPL</b> — SImple Programming Language (проста мова програмування); абревіатуру читають також як Simple <i>Imperative</i> чи <i>Structured Imperative</i> Programming Language.</p>
+      <p>Неформально: мова має числа та змінні цілого типу, з них будуються арифметичні вирази та умови. Оператори — присвоєння, послідовне виконання, розгалуження, цикл. Немає складних типів, введення-виведення, процедур, явної типізації. Проте в SIPL можна запрограмувати всі обчислювані функції над цілими числами.</p>
+      <div class="tp-ex"><span class="tp-label">Приклад 1.1. Програма GCD (алгоритм Евкліда)</span>
+<pre class="tp-code"><span class="kw">begin</span>
+  <span class="kw">while</span> ¬M=N <span class="kw">do</span>
+    <span class="kw">if</span> M&gt;N <span class="kw">then</span> M:=M–N <span class="kw">else</span> N:=N–M
+<span class="kw">end</span></pre>
+        <p class="tp-small tp-muted">Тут <span class="tp-m" data-tex="\neg M=N">¬M=N</span> означає <span class="tp-m" data-tex="M\neq N">M≠N</span>. Щоб описати виконання, розмічаємо оператори мітками і записуємо в таблицю (таблиця 1.1) номер виконаного оператора та нові значення змінних.</p>
+      </div>
+      <div class="tp-thm"><span class="tp-label">Два аспекти програми</span>
+        <p><b>Синтаксичний</b> — текст програми. <b>Семантичний</b> — смисл програми, тобто що вона робить.</p>
+      </div>
+      <p>Поки що обидва аспекти задано лише інтуїтивно. Тому не можна точно відповісти, чи можна поставити <span class="tp-m" data-tex=";">;</span> перед <span class="kw">end</span> (синтаксис) і чи завжди GCD обчислює НСД (семантика). Спробуйте в тренажері <span class="tp-m" data-tex="M = 0, N = 5">M = 0, N = 5</span>. Відповіді дає лише формальне означення мови.</p>
+    </div>
+    <div class="tp-trainer" id="trace">
+      <div class="tp-trainer-head"><h3>Виконання програми</h3><span class="tag">таблиця 1.1</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-row" data-role="presets"></div>
+        <label class="fld">Програма SIPL<textarea class="tp-input" data-role="src" rows="6" spellcheck="false"></textarea></label>
+        <label class="fld">Початковий стан<input class="tp-input" data-role="st" spellcheck="false"></label>
+        <div class="listing" data-role="listing" aria-label="Програма з мітками"></div>
+        <div class="trace-wrap"><table class="tp-table trace" data-role="table"></table></div>
+        <div data-role="verdict"></div>
+      </div>
+      <div class="tp-trainer-foot">
+        <button class="tp-btn" data-role="reset">Спочатку</button>
+        <button class="tp-btn primary" data-role="step">Наступний крок</button>
+        <button class="tp-btn" data-role="all">Усі кроки</button>
+        <span class="tp-count" data-role="count"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-sec="§ 1.2" data-title="БНФ мови SIPL" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Синтаксис мов зазвичай задають <b>БНФ</b> (формами Бекуса–Наура). Програми виводяться з <b>метазмінних</b> (нетерміналів) у кутових дужках; метазмінні задають синтаксичні класи. Під час виводу метазмінну замінюють правою частиною одного з її правил; альтернативи розділяє знак <span class="tp-m" data-tex="|">|</span>. Вивід закінчується, коли залишилися лише термінальні символи.</p>
+      <div class="tp-def"><span class="tp-label">Таблиця 1.2. БНФ мови SIPL</span>
+        <div class="tp-gram" id="bnfFull"></div>
+      </div>
+      <div class="tp-thm"><span class="tp-label">Синтаксична правильність</span>
+        <p>Програма синтаксично правильна, якщо її можна вивести з <span class="tp-nt">&lt;програма&gt;</span>. Вивід зручно подавати <b>деревом синтаксичного виводу</b>. Якщо записати зліва направо всі термінальні листки дерева й отримати текст програми, то програму доведено синтаксично правильною (ПР 1, крок 3).</p>
+      </div>
+    </div>
+    <div class="tp-trainer" id="derive">
+      <div class="tp-trainer-head"><h3>Дерево синтаксичного виводу</h3><span class="tag">рис. 1.1</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-row" data-role="presets"></div>
+        <details data-role="own"><summary class="tp-small">Своя програма</summary>
+          <div class="tp-stack" style="margin-top:var(--space-2)"><textarea class="tp-input" data-role="src" rows="5" spellcheck="false"></textarea><div class="err" data-role="err"></div></div>
+        </details>
+        <div class="tp-row"><span class="tp-label">Позначення:</span>
+          <div class="tp-seg" data-role="mode"><button type="button" data-m="bnf" aria-pressed="true">&lt;оператор&gt;</button><button type="button" data-m="meta" aria-pressed="false">S, a, b</button></div>
+        </div>
+        <div class="rulebox" data-role="rule"></div>
+        <div class="sform" data-role="sform" aria-live="polite"></div>
+        <div class="tree-box" data-role="tree"></div>
+        <div class="leafline" data-role="leaves" hidden></div>
+      </div>
+      <div class="tp-trainer-foot">
+        <button class="tp-btn" data-role="reset">Спочатку</button>
+        <button class="tp-btn" data-role="back">← Крок</button>
+        <button class="tp-btn primary" data-role="step">Крок виводу →</button>
+        <button class="tp-btn" data-role="all">Увесь вивід</button>
+        <span class="tp-count" data-role="count"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-sec="§ 1.2" data-title="Неоднозначність БНФ" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Простота БНФ з таблиці 1.2 має зворотний бік: вона <b>неоднозначна</b>. Вираз <span class="tp-m" data-tex="X+Y*Z">X+Y*Z</span> має два різні дерева виводу (рис. 1.2), і вони ведуть до різних значень. Тому неоднозначність ускладнює семантичний аналіз програм.</p>
+      <div class="tp-def"><span class="tp-label">Неоднозначна БНФ</span>
+        <p>БНФ <b>неоднозначна</b>, якщо деякий ланцюжок має принаймні два різні дерева виводу.</p>
+      </div>
+      <p>Те саме з операторами. Запис <span class="tp-m"><span class="kw">if</span> b <span class="kw">then</span> S<sub>1</sub> <span class="kw">else</span> S<sub>2</sub>; S<sub>3</sub></span> можна читати так, що до else-частини належить лише <span class="tp-m" data-tex="S_{2}">S<sub>2</sub></span>, або так, що вся послідовність <span class="tp-m" data-tex="S_{2}; S_{3}">S<sub>2</sub>; S<sub>3</sub></span>. Аналогічно з <span class="tp-m"><span class="kw">while</span> b <span class="kw">do</span> S<sub>1</sub>; S<sub>2</sub></span> і <span class="tp-m" data-tex="S_{1}; S_{2}; S_{3}">S<sub>1</sub>; S<sub>2</sub>; S<sub>3</sub></span>.</p>
+      <p>На смисл впливає й порядок застосування операцій одного типу: <span class="tp-m" data-tex="a_{1}-a_{2}-a_{3}">a<sub>1</sub>–a<sub>2</sub>–a<sub>3</sub></span> як <span class="tp-m" data-tex="(a_{1}-a_{2})-a_{3}">(a<sub>1</sub>–a<sub>2</sub>)–a<sub>3</sub></span> чи як <span class="tp-m" data-tex="a_{1}-(a_{2}-a_{3})">a<sub>1</sub>–(a<sub>2</sub>–a<sub>3</sub>)</span>.</p>
+      <p class="tp-small tp-muted">Математики часто кажуть, що пріоритети задають порядок <i>виконання</i> операцій (семантичний аспект), хоча йдеться про порядок <i>структурного аналізу</i> (синтаксичний аспект). Такий розгляд без розрізнення аспектів називають синкретичним.</p>
+    </div>
+    <div class="tp-trainer" id="amb">
+      <div class="tp-trainer-head"><h3>Два дерева — два значення</h3><span class="tag">рис. 1.2</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-row">
+          <label class="fld" style="width:5.5rem">X<input class="tp-input" type="number" data-v="X" value="2"></label>
+          <label class="fld" style="width:5.5rem">Y<input class="tp-input" type="number" data-v="Y" value="3"></label>
+          <label class="fld" style="width:5.5rem">Z<input class="tp-input" type="number" data-v="Z" value="4"></label>
+        </div>
+        <div class="two">
+          <div class="tp-stack"><span class="tp-label">Перше дерево</span><div class="tree-box" data-role="t1"></div><div class="tp-verdict ok" data-role="v1"></div></div>
+          <div class="tp-stack"><span class="tp-label">Друге дерево</span><div class="tree-box" data-role="t2"></div><div class="tp-verdict wip" data-role="v2"></div></div>
+        </div>
+        <h3 style="margin-top:var(--space-2)">Де закінчується else-частина?</h3>
+        <pre class="tp-code" data-role="ifsrc"></pre>
+        <div class="tp-row"><label class="fld" style="width:7rem">Початкове M<input class="tp-input" type="number" data-role="m0" value="5"></label></div>
+        <div class="two">
+          <div class="tp-stack"><span class="tp-label">Читання 1: <span class="tp-m">(if … else M:=1); M:=M+10</span></span><div class="tp-verdict ok" data-role="r1"></div></div>
+          <div class="tp-stack"><span class="tp-label">Читання 2: <span class="tp-m">if … else (M:=1; M:=M+10)</span></span><div class="tp-verdict wip" data-role="r2"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-sec="§ 1.2" data-title="Пріоритети й асоціативність" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Однозначності досягаємо двома домовленостями.</p>
+      <div class="tp-thm"><span class="tp-label">Домовленість 1. Асоціативність</span>
+        <p>Усі бінарні операції <b>лівоасоціативні</b>: <span class="tp-m" data-tex="a_{1}-a_{2}-a_{3}">a<sub>1</sub>–a<sub>2</sub>–a<sub>3</sub></span> аналізуємо як <span class="tp-m" data-tex="(a_{1}-a_{2})-a_{3}">(a<sub>1</sub>–a<sub>2</sub>)–a<sub>3</sub></span>, <span class="tp-m" data-tex="S_{1}; S_{2}; S_{3}">S<sub>1</sub>; S<sub>2</sub>; S<sub>3</sub></span> як <span class="tp-m" data-tex="(S_{1}; S_{2}); S_{3}">(S<sub>1</sub>; S<sub>2</sub>); S<sub>3</sub></span>.</p>
+      </div>
+      <div class="tp-thm"><span class="tp-label">Домовленість 2. Пріоритети (від найвищого)</span>
+        <ol class="tight">
+          <li>множення <span class="tp-m" data-tex="*">*</span>;</li>
+          <li>додавання <span class="tp-m" data-tex="+">+</span> і віднімання <span class="tp-m" data-tex="-">–</span>;</li>
+          <li>порівняння <span class="tp-m" data-tex="=">=</span>, <span class="tp-m" data-tex="&gt;">&gt;</span>;</li>
+          <li>заперечення <span class="tp-m" data-tex="\neg">¬</span>;</li>
+          <li>диз’юнкція <span class="tp-m" data-tex="\lor">∨</span>;</li>
+          <li>присвоєння <span class="tp-m">_:=_</span>;</li>
+          <li>цикл <span class="tp-m">while_do_</span>;</li>
+          <li>умовний оператор <span class="tp-m">if_then_else_</span>;</li>
+          <li>послідовне виконання <span class="tp-m" data-tex="\_;\_">_;_</span>.</li>
+        </ol>
+      </div>
+      <p>Операції чотирьох типів: арифметичні, порівняння, булеві й оператори. Символ <span class="tp-m" data-tex="\_">_</span> позначає операнд. Наслідки: <span class="tp-m" data-tex="\neg M=N">¬M=N</span> — це <span class="tp-m" data-tex="\neg (M=N)">¬(M=N)</span>; тіло циклу <span class="tp-m"><span class="kw">while</span> b <span class="kw">do</span> S<sub>1</sub>; S<sub>2</sub></span> — лише <span class="tp-m" data-tex="S_{1}">S<sub>1</sub></span>. Щоб у циклі було кілька операторів, їх беруть у <span class="kw">begin</span> … <span class="kw">end</span>.</p>
+      <p class="tp-small tp-muted">Друга можливість — переписати БНФ з новими метазмінними (окремо для доданків, множників тощо) так, щоб вона стала однозначною. Це вправа 1 до розділу.</p>
+    </div>
+    <div class="tp-trainer" id="brk">
+      <div class="tp-trainer-head"><h3>Як аналізатор розставляє дужки</h3><span class="tag">пріоритети</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-row" data-role="presets"></div>
+        <label class="fld">Вираз, умова, оператор чи програма<input class="tp-input" data-role="src" spellcheck="false"></label>
+        <div data-role="cat"></div>
+        <div class="canon" data-role="canon"></div>
+        <div class="tree-box" data-role="tree"></div>
+        <p class="tp-small tp-muted">Дужки тут лише показують групування; для операторів вони не є синтаксисом SIPL (там групують <span class="kw">begin</span> … <span class="kw">end</span>).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-sec="§ 1.2" data-title="Синтаксичні категорії" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Метазмінні в кутових дужках громіздкі, тому вводимо позначення синтаксичних категорій і короткі метазмінні для їхніх представників (таблиця 1.3).</p>
+      <div class="tp-scroll"><table class="tp-table">
+        <thead><tr><th>Метазмінна</th><th>Категорія</th><th>Нова метазмінна</th></tr></thead>
+        <tbody id="catTable"></tbody>
+      </table></div>
+      <div class="tp-def"><span class="tp-label">Таблиця 1.4. БНФ мови SIPL у нових позначеннях</span>
+        <div class="tp-gram" id="bnfShort"></div>
+      </div>
+      <div class="tp-ex"><span class="tp-label">Зауваження 1.3</span>
+        <p>Таблиці 1.3–1.4 дозволяють розглядати синтаксис SIPL як багатоосновну <b>синтаксичну алгебру</b>: основи — множини <span class="tp-m" data-tex="\mathrm{Prog}, \mathrm{Stm}, \mathrm{Aexp}, \mathrm{Bexp}, \mathrm{Var}, \mathrm{Num}">Prog, Stm, Aexp, Bexp, Var, Num</span>, операції — конструктори з таблиці 1.4.</p>
+      </div>
+    </div>
+    <div class="tp-trainer" id="quiz">
+      <div class="tp-trainer-head"><h3>До яких категорій належить запис?</h3><span class="tp-count" data-role="pos"></span></div>
+      <div class="tp-trainer-body">
+        <div class="rec" data-role="rec"></div>
+        <p class="tp-small tp-muted">Позначте всі категорії, до яких належить запис, або «жодної».</p>
+        <div class="cats" data-role="cats"></div>
+        <div data-role="verdict"></div>
+      </div>
+      <div class="tp-trainer-foot">
+        <button class="tp-btn primary" data-role="check">Перевірити</button>
+        <button class="tp-btn" data-role="next">Наступний запис</button>
+        <span class="tp-count" data-role="score"></span>
+      </div>
+      <div class="tp-trainer-body" style="border-top:1px solid var(--line)">
+        <label class="fld">Перевірте свій запис<input class="tp-input" data-role="own" spellcheck="false" placeholder="наприклад, begin M:=1; end"></label>
+        <div data-role="ownres"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-sec="§ 1.2" data-title="Індуктивне визначення категорій" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Приймемо, що БНФ задає <b>індуктивне визначення</b> шести синтаксичних категорій <span class="tp-m" data-tex="\mathrm{Num}, \mathrm{Var}, \mathrm{Aexp}, \mathrm{Bexp}, \mathrm{Stm}, \mathrm{Prog}">Num, Var, Aexp, Bexp, Stm, Prog</span>.</p>
+      <div class="tp-def"><span class="tp-label">1. База індукції</span>
+        <ul class="tight">
+          <li><span class="tp-m" data-tex="\mathrm{Num} = \{\ldots , -1, 0, 1, 2, 3, \ldots \}">Num = {…, –1, 0, 1, 2, 3, …}</span>; <span class="tp-m" data-tex="\mathrm{Var} = \{M, N, \ldots \}">Var = {M, N, …}</span>;</li>
+          <li>якщо <span class="tp-m" data-tex="n \in  \mathrm{Num}">n ∈ Num</span>, то <span class="tp-m" data-tex="n \in  \mathrm{Aexp}">n ∈ Aexp</span>; якщо <span class="tp-m" data-tex="x \in  \mathrm{Var}">x ∈ Var</span>, то <span class="tp-m" data-tex="x \in  \mathrm{Aexp}">x ∈ Aexp</span>;</li>
+          <li><span class="kw">skip</span> належить <span class="tp-m" data-tex="\mathrm{Stm}">Stm</span>.</li>
+        </ul>
+      </div>
+      <div class="tp-def"><span class="tp-label">2. Крок індукції</span>
+        <ul class="tight">
+          <li>якщо <span class="tp-m" data-tex="a, a_{1}, a_{2} \in  \mathrm{Aexp}">a, a<sub>1</sub>, a<sub>2</sub> ∈ Aexp</span>, то <span class="tp-m" data-tex="a_{1}+a_{2}, a_{1}-a_{2}, a_{1}*a_{2}, (a) \in  \mathrm{Aexp}">a<sub>1</sub>+a<sub>2</sub>, a<sub>1</sub>–a<sub>2</sub>, a<sub>1</sub>*a<sub>2</sub>, (a) ∈ Aexp</span>;</li>
+          <li>якщо <span class="tp-m" data-tex="a_{1}, a_{2} \in  \mathrm{Aexp}">a<sub>1</sub>, a<sub>2</sub> ∈ Aexp</span>, <span class="tp-m" data-tex="b, b_{1}, b_{2} \in  \mathrm{Bexp}">b, b<sub>1</sub>, b<sub>2</sub> ∈ Bexp</span>, то <span class="tp-m" data-tex="a_{1}=a_{2}, a_{1}&gt;a_{2}, b_{1}\lor b_{2}, \neg b, (b) \in  \mathrm{Bexp}">a<sub>1</sub>=a<sub>2</sub>, a<sub>1</sub>&gt;a<sub>2</sub>, b<sub>1</sub>∨b<sub>2</sub>, ¬b, (b) ∈ Bexp</span>;</li>
+          <li>якщо <span class="tp-m" data-tex="x \in  \mathrm{Var}">x ∈ Var</span>, <span class="tp-m" data-tex="a \in  \mathrm{Aexp}">a ∈ Aexp</span>, <span class="tp-m" data-tex="b \in  \mathrm{Bexp}">b ∈ Bexp</span>, <span class="tp-m" data-tex="S, S_{1}, S_{2} \in  \mathrm{Stm}">S, S<sub>1</sub>, S<sub>2</sub> ∈ Stm</span>, то <span class="tp-m">x:=a</span>, <span class="tp-m" data-tex="S_{1}; S_{2}">S<sub>1</sub>; S<sub>2</sub></span>, <span class="tp-m"><span class="kw">if</span> b <span class="kw">then</span> S<sub>1</sub> <span class="kw">else</span> S<sub>2</sub></span>, <span class="tp-m"><span class="kw">while</span> b <span class="kw">do</span> S</span>, <span class="tp-m"><span class="kw">begin</span> S <span class="kw">end</span></span> належать <span class="tp-m" data-tex="\mathrm{Stm}">Stm</span>;</li>
+          <li>якщо <span class="tp-m" data-tex="S \in  \mathrm{Stm}">S ∈ Stm</span>, то <span class="tp-m"><span class="kw">begin</span> S <span class="kw">end</span> ∈ Prog</span>.</li>
+        </ul>
+      </div>
+      <p>Індуктивне визначення дає другий спосіб довести синтаксичну правильність: збирати програму знизу вгору, щоразу посилаючись на пункт бази чи кроку. Дерево виводу і таке «збирання» — два записи того самого доведення.</p>
+      <p class="tp-small tp-muted">Вправа 2: запишіть ці категорії рекурентними співвідношеннями.</p>
+    </div>
+    <div class="tp-trainer" id="ind">
+      <div class="tp-trainer-head"><h3>Збирання програми за індукцією</h3><span class="tp-count" data-role="count"></span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-row" data-role="presets"></div>
+        <label class="fld">Програма, оператор, умова чи вираз<textarea class="tp-input" data-role="src" rows="4" spellcheck="false"></textarea></label>
+        <div class="err" data-role="err"></div>
+        <ol class="ind" data-role="list"></ol>
+      </div>
+      <div class="tp-trainer-foot">
+        <button class="tp-btn" data-role="reset">Спочатку</button>
+        <button class="tp-btn primary" data-role="step">Наступний крок</button>
+        <button class="tp-btn" data-role="all">Усі кроки</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-sec="Підсумки" data-title="Підсумки і контрольні питання" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <h3>Що ми зробили</h3>
+      <ul class="tight">
+        <li>Розрізнили два аспекти програми: синтаксичний (текст) і семантичний (смисл).</li>
+        <li>Задали синтаксис SIPL формально: БНФ (таблиці 1.2, 1.4) та індуктивне визначення категорій.</li>
+        <li>Навчилися доводити синтаксичну правильність деревом виводу й обходом його листків.</li>
+        <li>Побачили, що БНФ неоднозначна, і зняли неоднозначність пріоритетами та лівою асоціативністю.</li>
+      </ul>
+      <p>Далі (§ 1.3, тема 3) формалізуємо семантику: дані <span class="tp-m" data-tex="\mathrm{Int}, \mathrm{Bool}, \mathrm{State} = \mathrm{Var} \to  \mathrm{Int}">Int, Bool, State = Var → Int</span>, композиції присвоєння, послідовного виконання, розгалуження й циклу, і перетворимо програму GCD на семантичний терм.</p>
+      <div class="tp-def"><span class="tp-label">Практична робота 1</span>
+        <p>Синтаксис програм. Доведення синтаксичної коректності: написати SIPL-програму, побудувати дерево виводу, перевірити правильність обходом листків. Розібраний приклад — <span class="tp-m" data-tex="x^{y}">x<sup>y</sup></span>, він є в тренажерах цієї лекції.</p>
+        <p><a href="https://claude.ai/artifact/EqFuboQ6ScGHsjJb7WLbdj#pr1" target="_blank" rel="noopener">Завдання і варіанти ПР 1 у змісті курсу</a></p>
+      </div>
+    </div>
+    <div class="tp-stack">
+      <h3>Контрольні питання (1–8 до розділу 1)</h3>
+      <div class="tp-check">
+        <details><summary>1. Які недоліки неформального опису мов програмування?</summary><p>На ньому не можна точно відповісти на питання про мову: чи дозволено <span class="tp-m" data-tex=";">;</span> перед <span class="kw">end</span>, чи програма завжди обчислює те, що задумано. Без формального опису неможливо застосувати математичні методи і будувати транслятори.</p></details>
+        <details><summary>2. Яким чином задається синтаксис мови SIPL?</summary><p>БНФ (таблиця 1.2, у скороченому вигляді таблиця 1.4) разом із пріоритетами й лівою асоціативністю операцій; рівносильно — індуктивним визначенням синтаксичних категорій.</p></details>
+        <details><summary>3. Що є деревом синтаксичного виводу програми?</summary><p>Дерево, корінь якого — <span class="tp-nt">&lt;програма&gt;</span>, кожна внутрішня вершина — метазмінна, діти якої утворюють праву частину одного з її правил, а листки — термінальні символи.</p></details>
+        <details><summary>4. Коли програма є синтаксично правильною?</summary><p>Коли вона виводиться з <span class="tp-nt">&lt;програма&gt;</span>: існує дерево виводу, листки якого, прочитані зліва направо, дають текст програми.</p></details>
+        <details><summary>5. Що таке неоднозначна БНФ?</summary><p>БНФ, у якій деякий ланцюжок має два різні дерева виводу; наприклад, <span class="tp-m" data-tex="X+Y*Z">X+Y*Z</span> у БНФ мови SIPL.</p></details>
+        <details><summary>6. Для чого вводиться пріоритет операцій?</summary><p>Щоб синтаксичний аналіз став однозначним: з кількох можливих дерев виводу вибирається одне, а отже, і одна семантика.</p></details>
+        <details><summary>7. Які пріоритети введено для операцій мови SIPL?</summary><p>Від найвищого: <span class="tp-m" data-tex="*">*</span>; <span class="tp-m" data-tex="+ -">+ –</span>; <span class="tp-m" data-tex="= &gt;">= &gt;</span>; <span class="tp-m" data-tex="\neg">¬</span>; <span class="tp-m" data-tex="\lor">∨</span>; <span class="tp-m">:=</span>; <span class="tp-m">while</span>; <span class="tp-m">if</span>; <span class="tp-m" data-tex=";">;</span>. Усі бінарні операції лівоасоціативні.</p></details>
+        <details><summary>8. Які синтаксичні категорії та метазмінні введено в мові SIPL?</summary><p><span class="tp-m" data-tex="\mathrm{Prog} (P), \mathrm{Stm} (S), \mathrm{Aexp} (a), \mathrm{Bexp} (b), \mathrm{Var} (x), \mathrm{Num} (n)">Prog (P), Stm (S), Aexp (a), Bexp (b), Var (x), Num (n)</span>.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+  </main>
+  <nav class="pager-bar" aria-label="Сусідні розділи">
+    <button class="tp-btn" id="prev">← Назад</button>
+    <span class="tp-count" id="pos"></span>
+    <button class="tp-btn primary" id="next">Далі →</button>
+  </nav>
+</div>
+</div>
+</div>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const role=(root,r)=>root.querySelector(`[data-role="${r}"]`);
+
+/* ============ SIPL: lexer ============ */
+const KW=new Set(['begin','end','if','then','else','while','do','skip']);
+class SErr extends Error{constructor(msg,pos){super(msg);this.pos=pos;}}
+function lex(src){
+  const toks=[]; let i=0;
+  while(i<src.length){
+    const c=src[i];
+    if(/\s/.test(c)){i++;continue;}
+    const s=i;
+    if(/[0-9]/.test(c)){ while(i<src.length&&/[0-9]/.test(src[i])) i++; toks.push({t:'num',v:src.slice(s,i),s,e:i}); continue; }
+    if(/[A-Za-z_]/.test(c)){ while(i<src.length&&/[A-Za-z0-9_]/.test(src[i])) i++; const w=src.slice(s,i);
+      if(KW.has(w)) toks.push({t:w,s,e:i});
+      else if(w==='or') toks.push({t:'∨',s,e:i});
+      else if(w==='not') toks.push({t:'¬',s,e:i});
+      else toks.push({t:'id',v:w,s,e:i});
+      continue; }
+    if(c===':'&&src[i+1]==='='){ toks.push({t:':=',s,e:i+2}); i+=2; continue; }
+    const one={'+':'+','-':'-','–':'-','−':'-','*':'*','∗':'*','×':'*','·':'*','(':'(',')':')','=':'=','>':'>',';':';','¬':'¬','!':'¬','~':'¬','∨':'∨','|':'∨'}[c];
+    if(one){ toks.push({t:one,s,e:i+1}); i++; continue; }
+    const hint={'<':'У SIPL немає <: замість a<b пишіть b>a.','≠':'У SIPL немає ≠: пишіть ¬a=b.','≤':'У SIPL немає ≤: пишіть ¬a>b.','≥':'У SIPL немає ≥: пишіть ¬b>a.','&':'У SIPL немає кон’юнкції: виразіть її через ¬ і ∨.','∧':'У SIPL немає кон’юнкції: виразіть її через ¬ і ∨.',':':'Присвоєння пишеться :=.'}[c]||'';
+    throw new SErr(`Невідомий символ «${c}». ${hint}`.trim(),s);
+  }
+  toks.push({t:'eof',s:src.length,e:src.length});
+  return toks;
+}
+const tokName=t=>t.t==='eof'?'кінець тексту':t.t==='num'?`число ${t.v}`:t.t==='id'?`змінну ${t.v}`:`«${t.t==='-'?'–':t.t}»`;
+
+/* ============ SIPL: parser (priorities and left associativity of § 1.2) ============ */
+function parser(src){
+  const T=lex(src); let p=0;
+  const peek=()=>T[p], next=()=>T[p++];
+  const fail=(what)=>{ const t=peek(); let m=`Очікувалось ${what}, а знайдено ${tokName(t)}.`;
+    if(t.t==='end'&&p>0&&T[p-1].t===';') m+=' Крапка з комою в SIPL розділяє оператори, тому перед end її не ставлять.';
+    if(t.t==='eof'&&p>0&&T[p-1].t===';') m+=' Після ; має йти ще один оператор.';
+    throw new SErr(m,t.s); };
+  const eat=(k,what)=>{ if(peek().t!==k) fail(what||`«${k}»`); return next(); };
+  const mk=(o,s)=>{ o.s=s; o.e=T[p-1].e; return o; };
+  // arithmetic: a ::= n | x | a+a | a–a | a*a | (a)
+  function aAtom(){ const t=peek(), s=t.s;
+    if(t.t==='num'){ next(); return mk({k:'num',cat:'a',v:t.v},s); }
+    if(t.t==='-'&&T[p+1].t==='num'&&T[p+1].s===t.e){ next(); const n=next(); return mk({k:'num',cat:'a',v:'-'+n.v},s); }
+    if(t.t==='id'){ next(); return mk({k:'var',cat:'a',name:t.v},s); }
+    if(t.t==='('){ next(); const e=aSum(); eat(')'); return mk({k:'par',cat:'a',sub:e},s); }
+    fail('вираз (число, змінна або «(»)'); }
+  function aMul(){ const s=peek().s; let l=aAtom(); while(peek().t==='*'){ next(); const r=aAtom(); l=mk({k:'bin',cat:'a',op:'*',l,r},s);} return l; }
+  function aSum(){ const s=peek().s; let l=aMul(); while(peek().t==='+'||peek().t==='-'){ const op=next().t; const r=aMul(); l=mk({k:'bin',cat:'a',op,l,r},s);} return l; }
+  // conditions: b ::= a=a | a>a | b∨b | ¬b | (b)
+  function bAtom(){ const s=peek().s, save=p;
+    if(peek().t==='('){ // either (a) rel a, or (b)
+      try{ const l=aSum(); if(peek().t==='='||peek().t==='>'){ const op=next().t; const r=aSum(); return mk({k:'cmp',cat:'b',op,l,r},s);} }catch(e){ if(!(e instanceof SErr)) throw e; }
+      p=save; next(); const e=bOr(); eat(')'); return mk({k:'par',cat:'b',sub:e},s); }
+    const l=aSum(); if(peek().t!=='='&&peek().t!=='>') fail('порівняння «=» або «>»');
+    const op=next().t; const r=aSum(); return mk({k:'cmp',cat:'b',op,l,r},s); }
+  function bNot(){ const s=peek().s; if(peek().t==='¬'){ next(); const e=bNot(); return mk({k:'not',cat:'b',sub:e},s);} return bAtom(); }
+  function bOr(){ const s=peek().s; let l=bNot(); while(peek().t==='∨'){ next(); const r=bNot(); l=mk({k:'or',cat:'b',l,r},s);} return l; }
+  // statements: S ::= x:=a | S;S | if b then S else S | while b do S | begin S end | skip
+  function sUnit(){ const t=peek(), s=t.s;
+    if(t.t==='id'){ next(); eat(':=','«:=»'); const a=aSum(); return mk({k:'asg',cat:'S',x:t.v,xs:t.s,xe:t.e,a},s); }
+    if(t.t==='skip'){ next(); return mk({k:'skip',cat:'S'},s); }
+    if(t.t==='begin'){ next(); const body=sSeq(); eat('end','«end» або «;»'); return mk({k:'blk',cat:'S',body},s); }
+    if(t.t==='while'){ next(); const b=bOr(); eat('do','«do»'); const body=sUnit(); return mk({k:'wh',cat:'S',b,body},s); }
+    if(t.t==='if'){ next(); const b=bOr(); eat('then','«then»'); const th=sSeq(); eat('else','«else» (у SIPL розгалуження завжди має else-частину)'); const el=sUnit(); return mk({k:'if',cat:'S',b,t:th,f:el},s); }
+    fail('оператор'); }
+  function sSeq(){ const s=peek().s; let l=sUnit(); while(peek().t===';'){ next(); const r=sUnit(); l=mk({k:'seq',cat:'S',l,r},s);} return l; }
+  function prog(){ const s=peek().s; eat('begin','«begin» на початку програми'); const body=sSeq(); eat('end','«end» або «;»'); return mk({k:'prog',cat:'P',body},s); }
+  const full=f=>()=>{ const r=f(); if(peek().t!=='eof') throw new SErr(`Зайвий текст після кінця: ${tokName(peek())}.`,peek().s); return r; };
+  return {prog:full(prog),stm:full(sSeq),bexp:full(bOr),aexp:full(aSum),
+    var:full(()=>{ const t=eat('id','змінну'); return {k:'var',cat:'x',name:t.v,s:t.s,e:t.e}; }),
+    num:full(()=>{ const t=peek(); if(t.t==='-'&&T[p+1].t==='num'){ next(); const n=next(); return {k:'num',cat:'n',v:'-'+n.v,s:t.s,e:n.e}; } const n=eat('num','число'); return {k:'num',cat:'n',v:n.v,s:n.s,e:n.e}; })};
+}
+const parseAs=(kind,src)=>parser(src)[kind]();
+function posText(src,pos){ const pre=src.slice(0,pos).split('\n'); return `рядок ${pre.length}, позиція ${pre[pre.length-1].length+1}`; }
+// try several categories; return {ast,kind} or the error that got furthest
+function parseAny(src,kinds=['prog','stm','bexp','aexp']){
+  let best=null;
+  for(const k of kinds){ try{ return {ast:parseAs(k,src),kind:k}; }catch(e){ if(!(e instanceof SErr)) throw e; if(!best||e.pos>best.pos) best=e; } }
+  return {err:best};
+}
+
+/* ============ derivation tree from AST ============ */
+const LAB={bnf:{P:'<програма>',S:'<оператор>',a:'<вираз>',b:'<умова>',x:'<змінна>',n:'<число>'},meta:{P:'P',S:'S',a:'a',b:'b',x:'x',n:'n'}};
+const OPS={'-':'–','*':'*','+':'+','=':'=','>':'>'};
+const N=(cat,rule,kids)=>({cat,rule,kids});
+const L=t=>({t});
+function toTree(a){
+  switch(a.k){
+    case 'prog': return N('P','P1',[L('begin'),toTree(a.body),L('end')]);
+    case 'asg': return N('S','S1',[N('x','V',[L(a.x)]),L(':='),toTree(a.a)]);
+    case 'seq': return N('S','S2',[toTree(a.l),L(';'),toTree(a.r)]);
+    case 'if': return N('S','S3',[L('if'),toTree(a.b),L('then'),toTree(a.t),L('else'),toTree(a.f)]);
+    case 'wh': return N('S','S4',[L('while'),toTree(a.b),L('do'),toTree(a.body)]);
+    case 'blk': return N('S','S5',[L('begin'),toTree(a.body),L('end')]);
+    case 'skip': return N('S','S6',[L('skip')]);
+    case 'num': return a.cat==='n'?N('n','N',[L(a.v)]):N('a','A1',[N('n','N',[L(a.v)])]);
+    case 'var': return a.cat==='x'?N('x','V',[L(a.name)]):N('a','A2',[N('x','V',[L(a.name)])]);
+    case 'bin': return N('a',{'+':'A3','-':'A4','*':'A5'}[a.op],[toTree(a.l),L(OPS[a.op]),toTree(a.r)]);
+    case 'par': return N(a.cat,a.cat==='a'?'A6':'B5',[L('('),toTree(a.sub),L(')')]);
+    case 'cmp': return N('b',a.op==='='?'B1':'B2',[toTree(a.l),L(a.op),toTree(a.r)]);
+    case 'or': return N('b','B3',[toTree(a.l),L('∨'),toTree(a.r)]);
+    case 'not': return N('b','B4',[L('¬'),toTree(a.sub)]);
+  }
+}
+const ruleName=(n,mode)=>n.rule==='V'?'NV':n.rule==='N'?'NN':(mode==='bnf'?'N':'')+n.rule;
+const preorder=(n,out=[])=>{ if(n.kids){ out.push(n); n.kids.forEach(k=>preorder(k,out)); } return out; };
+const leaves=(n,out=[])=>{ if(n.kids) n.kids.forEach(k=>leaves(k,out)); else out.push(n); return out; };
+
+/* layout + SVG render. opts: mode, shown (Set of expanded nodes or null = all), cur, next, fresh(Set), numbers */
+const CW=8.45, ROW=54, GAP=10;
+function layout(n,mode,ex){
+  const lab=n.kids?LAB[mode][n.cat]:n.t; n.lab=lab; n.own=Math.max(lab.length*CW+16,26);
+  if(!ex(n)){ n.w=n.own; return; }
+  n.kids.forEach(k=>layout(k,mode,ex));
+  n.sum=n.kids.reduce((s,k)=>s+k.w,0)+GAP*(n.kids.length-1); n.w=Math.max(n.sum,n.own);
+}
+function place(n,left,d,ex){
+  n.d=d;
+  if(!ex(n)){ n.x=left+n.w/2; return d; }
+  let off=left+(n.w-n.sum)/2, md=d;
+  n.kids.forEach(k=>{ md=Math.max(md,place(k,off,d+1,ex)); off+=k.w+GAP; });
+  n.x=(n.kids[0].x+n.kids[n.kids.length-1].x)/2; return md;
+}
+function renderTree(box,root,o={}){
+  const mode=o.mode||'bnf', shown=o.shown||null, isExp=n=>!!n.kids&&(!shown||shown.has(n));
+  layout(root,mode,isExp); const depth=place(root,0,0,isExp);
+  const W=Math.ceil(root.w)+4, H=(depth+1)*ROW+(o.numbers?14:0);
+  const parts=[], nodes=[];
+  (function walk(n){
+    if(isExp(n)) n.kids.forEach(k=>{ parts.push(`<line class="edge" x1="${n.x+2}" y1="${n.d*ROW+34}" x2="${k.x+2}" y2="${k.d*ROW+8}"/>`); walk(k); });
+    nodes.push(n);
+  })(root);
+  const lf=o.numbers?leaves(root):[];
+  nodes.forEach(n=>{
+    const cls=['nd',n.kids?'n':'t']; if(n===o.cur) cls.push('cur'); else if(n===o.next) cls.push('next'); else if(o.fresh&&o.fresh.has(n)) cls.push('fresh');
+    const w=n.own-6;
+    parts.push(`<g class="${cls.join(' ')}"><rect x="${n.x+2-w/2}" y="${n.d*ROW+9}" width="${w}" height="24" rx="4"/><text x="${n.x+2}" y="${n.d*ROW+21}">${esc(n.lab)}</text></g>`);
+    if(o.numbers&&!n.kids) parts.push(`<text class="leafno" x="${n.x+2}" y="${n.d*ROW+44}">${lf.indexOf(n)+1}</text>`);
+  });
+  box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Дерево синтаксичного виводу">${parts.join('')}</svg>`;
+}
+
+/* ============ SIPL: interpreter (only to show the intended meaning; semantics is formalised in topic 3) ============ */
+class Undef extends Error{}
+function evalA(a,st){
+  switch(a.k){
+    case 'num': return +a.v;
+    case 'var': if(!st.has(a.name)) throw new Undef(`значення змінної ${a.name} не визначене (її немає в стані)`); return st.get(a.name);
+    case 'par': return evalA(a.sub,st);
+    case 'bin': { const l=evalA(a.l,st), r=evalA(a.r,st); return a.op==='+'?l+r:a.op==='-'?l-r:l*r; }
+  }
+}
+function evalB(b,st){
+  switch(b.k){
+    case 'cmp': { const l=evalA(b.l,st), r=evalA(b.r,st); return b.op==='='?l===r:l>r; }
+    case 'or': { const l=evalB(b.l,st), r=evalB(b.r,st); return l||r; }
+    case 'not': return !evalB(b.sub,st);
+    case 'par': return evalB(b.sub,st);
+  }
+}
+function labelProg(ast){ let c=0; (function w(n){ if(!n) return; if(['prog','asg','if','wh','skip'].includes(n.k)) n.lab=c++;
+  ['body','l','r','t','f'].forEach(k=>{ if(n[k]&&n[k].cat&&(n[k].cat==='S'||n[k].cat==='P')) w(n[k]); }); })(ast); return c; }
+function* exec(n,st,src){
+  switch(n.k){
+    case 'prog': yield {lab:n.lab,node:n,kind:'start'}; yield* exec(n.body,st,src); break;
+    case 'asg': st.set(n.x,evalA(n.a,st)); yield {lab:n.lab,node:n,kind:'asg',x:n.x}; break;
+    case 'seq': yield* exec(n.l,st,src); yield* exec(n.r,st,src); break;
+    case 'blk': yield* exec(n.body,st,src); break;
+    case 'skip': yield {lab:n.lab,node:n,kind:'skip'}; break;
+    case 'if': { const c=evalB(n.b,st); yield {lab:n.lab,node:n.b,kind:'cond',text:src.slice(n.b.s,n.b.e),v:c}; yield* exec(c?n.t:n.f,st,src); break; }
+    case 'wh': for(;;){ const c=evalB(n.b,st); yield {lab:n.lab,node:n.b,kind:'cond',text:src.slice(n.b.s,n.b.e),v:c}; if(!c) break; yield* exec(n.body,st,src); }
+  }
+}
+function parseState(s){
+  const st=new Map(); const txt=s.trim(); if(!txt) return st;
+  for(const part of txt.split(/[,;]/)){ const m=/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:?=\s*(-?\d+)\s*$/.exec(part.replace(/[–−]/g,'-'));
+    if(!m) throw new Error(`Не вдалося прочитати «${part.trim()}». Пишіть так: M = 8, N = 16.`); st.set(m[1],+m[2]); }
+  return st;
+}
+const fmtState=st=>'['+[...st].map(([k,v])=>`${k}↦${v}`).join(', ')+']';
+function runAll(src,stText,limit=2000){
+  const ast=parseAs('prog',src); labelProg(ast);
+  const st=parseState(stText); const vars=[...st.keys()]; const rows=[]; let err=null, cut=false;
+  try{ for(const ev of exec(ast,st,src)){ if(ev.x&&!vars.includes(ev.x)) vars.push(ev.x); rows.push({...ev,snap:new Map(st)}); if(rows.length>=limit){ cut=true; break; } } }
+  catch(e){ if(e instanceof Undef) err=e.message; else throw e; }
+  return {ast,rows,vars,err,cut,final:st};
+}
+
+/* ============ listing with labels and highlight ============ */
+function listingHTML(src,ast,hl){
+  const labs=new Map(); (function w(n){ if(!n||typeof n!=='object') return; if(n.lab!==undefined&&n.cat&&(n.cat==='S'||n.cat==='P')) labs.set(n.s,n.lab); ['body','l','r','t','f'].forEach(k=>n[k]&&w(n[k])); })(ast);
+  const kwRe=/\b(begin|end|if|then|else|while|do|skip)\b/g;
+  const piece=(a,b)=>esc(src.slice(a,b)).replace(kwRe,'<span class="k">$1</span>');
+  let out='', i=0; const cuts=new Set([0,src.length,...labs.keys()]); if(hl){ cuts.add(hl.s); cuts.add(hl.e); }
+  const pts=[...cuts].sort((x,y)=>x-y);
+  for(let j=0;j<pts.length;j++){ const a=pts[j], b=pts[j+1];
+    if(hl&&a===hl.e) out+='</span>';
+    if(labs.has(a)) out+=`<span class="lab">${labs.get(a)}:</span>`;
+    if(hl&&a===hl.s) out+='<span class="hl">';
+    if(b!==undefined) out+=piece(a,b); }
+  return out;
+}
+
+/* ============ tool: execution trace (§ 1.1) ============ */
+function traceTool(){
+  const R=$('#trace'), src=role(R,'src'), stIn=role(R,'st');
+  const PRE=[
+    {name:'GCD: M = 8, N = 16',src:'begin\n  while ¬M=N do\n    if M>N then M:=M–N else N:=N–M\nend',st:'M = 8, N = 16'},
+    {name:'GCD: M = 15, N = 6',src:'begin\n  while ¬M=N do\n    if M>N then M:=M–N else N:=N–M\nend',st:'M = 15, N = 6'},
+    {name:'GCD: M = 0, N = 5',src:'begin\n  while ¬M=N do\n    if M>N then M:=M–N else N:=N–M\nend',st:'M = 0, N = 5'},
+    {name:'ПР 1: xʸ',src:'begin\n  R := 1;\n  while Y > 0 do\n    begin\n      R := R * X;\n      Y := Y – 1\n    end\nend',st:'X = 2, Y = 5'}];
+  let run=null, k=0;
+  role(R,'presets').innerHTML=PRE.map((p,i)=>`<button class="tp-btn small" type="button" data-i="${i}">${p.name}</button>`).join('');
+  const marks=()=>$$('[data-i]',role(R,'presets')).forEach(b=>b.setAttribute('aria-pressed',String(PRE[+b.dataset.i].src===src.value&&PRE[+b.dataset.i].st===stIn.value)));
+  function compile(){
+    k=0; try{ run=runAll(src.value,stIn.value); k=1; }
+    catch(e){ run=null; role(R,'listing').textContent=src.value; role(R,'table').innerHTML='';
+      role(R,'verdict').innerHTML=`<div class="tp-verdict bad">✕ ${esc(e.message)}${e.pos!==undefined?` (${posText(src.value,e.pos)})`:''}</div>`; role(R,'count').textContent=''; marks(); return; }
+    draw(); marks();
+  }
+  function draw(){
+    const rows=run.rows.slice(0,k), cur=rows[rows.length-1];
+    role(R,'listing').innerHTML=listingHTML(src.value,run.ast,cur&&cur.kind!=='start'?cur.node:null);
+    const head=`<thead><tr><th>Мітка</th><th>Значення умови</th>${run.vars.map(v=>`<th>${esc(v)}</th>`).join('')}</tr></thead>`;
+    let prev=new Map();
+    const body=rows.map((r,i)=>{ const cells=run.vars.map(v=>{ const has=r.snap.has(v), val=r.snap.get(v); const ch=has&&(!prev.has(v)||prev.get(v)!==val); return `<td class="num${ch?'':' same'}">${has?(ch?val:''):''}</td>`; }).join('');
+      prev=r.snap; const cond=r.kind==='cond'?`${esc(r.text)} – ${r.v}`:r.kind==='skip'?'skip':'';
+      return `<tr class="${i===rows.length-1?'cur':''}"><td class="lb">${r.lab}</td><td>${cond}</td>${cells}</tr>`; }).join('');
+    role(R,'table').innerHTML=head+'<tbody>'+body+'</tbody>';
+    const wrap=role(R,'table').parentElement; wrap.scrollTop=wrap.scrollHeight;
+    const done=k>=run.rows.length; let v='';
+    if(done){ if(run.err) v=`<div class="tp-verdict bad">↑ Результат не визначений: ${esc(run.err)}.</div>`;
+      else if(run.cut) v=`<div class="tp-verdict wip">Програма не зупинилась за ${run.rows.length} кроків. Схоже, цикл нескінченний: результат не визначений (↑).</div>`;
+      else v=`<div class="tp-verdict ok">✓ Програма завершилась. Кінцевий стан: <span class="tp-m">${esc(fmtState(run.final))}</span></div>`; }
+    role(R,'verdict').innerHTML=v;
+    role(R,'count').textContent=`крок ${k} з ${run.rows.length}${run.cut?'+':''}`;
+    role(R,'step').disabled=done; role(R,'all').disabled=done;
+  }
+  role(R,'presets').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(!b) return; const p=PRE[+b.dataset.i]; src.value=p.src; stIn.value=p.st; compile(); });
+  let tm; [src,stIn].forEach(el=>el.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(compile,350); }));
+  role(R,'step').onclick=()=>{ if(run&&k<run.rows.length){ k++; draw(); } };
+  role(R,'all').onclick=()=>{ if(run){ k=run.rows.length; draw(); } };
+  role(R,'reset').onclick=()=>{ if(run){ k=1; draw(); } else compile(); };
+  src.value=PRE[0].src; stIn.value=PRE[0].st; compile();
+}
+
+/* ============ grammar tables (1.2 and 1.4) ============ */
+function grammarTables(){
+  const nt=s=>`<span class="tp-nt">${esc(s)}</span>`, t=s=>`<span class="tp-t">${esc(s)}</span>`, bar='<span class="tp-bar">|</span>';
+  const rule=(l,alts)=>alts.map(a=>a.trim()).map((a,i)=>`<div class="tp-rule"><span>${i?'':l}</span><span class="tp-arrow">${i?'|':'::='}</span><span>${a}</span></div>`).join('');
+  const P=nt('<програма>'),S=nt('<оператор>'),A=nt('<вираз>'),B=nt('<умова>'),X=nt('<змінна>'),Nn=nt('<число>');
+  $('#bnfFull').innerHTML=[
+    rule(P,[`${t('begin')} ${S} ${t('end')}`]),
+    rule(S,[`${X}${t(':=')}${A} `,` ${S} ${t(';')} ${S} `,` ${t('if')} ${B} ${t('then')} ${S} ${t('else')} ${S} `,` ${t('while')} ${B} ${t('do')} ${S} `,` ${t('begin')} ${S} ${t('end')} `,` ${t('skip')}`]),
+    rule(A,[`${Nn} `,` ${X} `,` ${A}${t('+')}${A} `,` ${A}${t('–')}${A} `,` ${A}${t('*')}${A} `,` ${t('(')}${A}${t(')')}`]),
+    rule(B,[`${A}${t('=')}${A} `,` ${A}${t('>')}${A} `,` ${B}${t('∨')}${B} `,` ${t('¬')}${B} `,` ${t('(')}${B}${t(')')}`]),
+    rule(X,[`… ${t('M')}${bar}${t('N')} …`]),
+    rule(Nn,[`… ${t('–1')}${bar}${t('0')}${bar}${t('1')}${bar}${t('2')} …`])].join('');
+  const m=s=>`<span class="tp-nt">${s}</span>`;
+  $('#bnfShort').innerHTML=[
+    rule(m('P'),[`${t('begin')} ${m('S')} ${t('end')}`]),
+    rule(m('S'),[`${m('x')} ${t(':=')} ${m('a')} `,` ${m('S<sub>1</sub>')} ${t(';')} ${m('S<sub>2</sub>')} `,` ${t('if')} ${m('b')} ${t('then')} ${m('S<sub>1</sub>')} ${t('else')} ${m('S<sub>2</sub>')} `,` ${t('while')} ${m('b')} ${t('do')} ${m('S')} `,` ${t('begin')} ${m('S')} ${t('end')} `,` ${t('skip')}`]),
+    rule(m('a'),[`${m('n')} `,` ${m('x')} `,` ${m('a<sub>1</sub>')} ${t('+')} ${m('a<sub>2</sub>')} `,` ${m('a<sub>1</sub>')} ${t('–')} ${m('a<sub>2</sub>')} `,` ${m('a<sub>1</sub>')} ${t('*')} ${m('a<sub>2</sub>')} `,` ${t('(')}${m('a')}${t(')')}`]),
+    rule(m('b'),[`${m('a<sub>1</sub>')} ${t('=')} ${m('a<sub>2</sub>')} `,` ${m('a<sub>1</sub>')} ${t('>')} ${m('a<sub>2</sub>')} `,` ${m('b<sub>1</sub>')} ${t('∨')} ${m('b<sub>2</sub>')} `,` ${t('¬')}${m('b')} `,` ${t('(')}${m('b')}${t(')')}`]),
+    rule(m('x'),[`… ${t('M')}${bar}${t('N')} …`]),
+    rule(m('n'),[`… ${t('–1')}${bar}${t('0')}${bar}${t('1')}${bar}${t('2')} …`])].join('');
+  $('#catTable').innerHTML=[['<програма>','Prog','P'],['<оператор>','Stm','S'],['<вираз>','Aexp','a'],['<умова>','Bexp','b'],['<змінна>','Var','x'],['<число>','Num','n']]
+    .map(([a,b,c])=>`<tr><td><span class="tp-nt">${esc(a)}</span></td><td class="tp-var">${b}</td><td><span class="tp-nt">${c}</span></td></tr>`).join('');
+}
+
+/* ============ tool: step-by-step derivation (§ 1.2, рис. 1.1) ============ */
+function deriveTool(){
+  const R=$('#derive'), src=role(R,'src');
+  const PRE=[{name:'GCD',src:'begin\n  while ¬M=N do\n    if M>N then M:=M–N else N:=N–M\nend'},
+             {name:'ПР 1: xʸ',src:'begin\n  R := 1;\n  while Y > 0 do\n    begin\n      R := R * X;\n      Y := Y – 1\n    end\nend'},
+             {name:'Найменша програма',src:'begin skip end'}];
+  let tree=null, order=[], k=0, mode=store.get('sipl-mode')||'bnf';
+  role(R,'presets').innerHTML=PRE.map((p,i)=>`<button class="tp-btn small" type="button" data-i="${i}">${p.name}</button>`).join('');
+  function load(text){
+    try{ tree=toTree(parseAs('prog',text)); role(R,'err').textContent=''; }
+    catch(e){ if(!(e instanceof SErr)) throw e; role(R,'err').textContent=`✕ ${e.message} (${posText(text,e.pos)})`; return; }
+    order=preorder(tree); k=0; draw();
+    $$('[data-i]',role(R,'presets')).forEach(b=>b.setAttribute('aria-pressed',String(PRE[+b.dataset.i].src===text)));
+  }
+  function draw(){
+    const total=order.length+1, shown=new Set(order.slice(0,Math.min(k,order.length)));
+    const cur=k>0&&k<=order.length?order[k-1]:null, next=k<order.length?order[k]:null;
+    const fresh=new Set(cur?cur.kids:[]);
+    renderTree(role(R,'tree'),tree,{mode,shown,cur:null,next,fresh,numbers:k>order.length});
+    // sentential form (leftmost derivation)
+    const form=[]; (function f(n){ if(!n.kids){ form.push({n,t:true}); return; } if(shown.has(n)) n.kids.forEach(f); else form.push({n,t:false}); })(tree);
+    const lab=n=>n.kids?LAB[mode][n.cat]:n.t;
+    role(R,'sform').innerHTML=(k===0?'':'⇒ ')+form.map(({n,t})=>`<span class="${t?'t':'n'}${fresh.has(n)?' fresh':''}">${esc(lab(n))}</span>`).join(' ');
+    if(k===0) role(R,'rule').innerHTML='Вивід починається з аксіоми. Натисніть «Крок виводу»: щоразу замінюємо найлівішу метазмінну (пунктирна рамка).';
+    else if(cur) role(R,'rule').innerHTML=`<b>${ruleName(cur,mode)}</b>${esc(LAB[mode][cur.cat])} ::= ${esc(cur.kids.map(lab).join(' '))}`;
+    else role(R,'rule').innerHTML=`<b>Обхід листків</b>усі метазмінні замінено; читаємо термінали зліва направо`;
+    const lv=role(R,'leaves');
+    if(k>order.length){ const ls=leaves(tree); lv.hidden=false;
+      lv.innerHTML=ls.map((l,i)=>`<sup>${i+1}</sup>${esc(l.t)}`).join(' ')+`<div class="tp-verdict ok" style="margin-top:var(--space-2);font-family:var(--font-body)">✓ Послідовність листків збігається з текстом програми, отже, програма синтаксично правильна. Вивід має ${order.length} кроків.</div>`; }
+    else lv.hidden=true;
+    role(R,'count').textContent=`крок ${k} з ${total}`;
+    role(R,'step').disabled=k>=total; role(R,'all').disabled=k>=total; role(R,'back').disabled=k===0; role(R,'reset').disabled=k===0;
+    const nx=$('.nd.next',role(R,'tree')); if(nx&&nx.scrollIntoView){ const bx=role(R,'tree'), r=nx.getBoundingClientRect(), br=bx.getBoundingClientRect(); if(r.left<br.left||r.right>br.right) bx.scrollLeft+=r.left-br.left-br.width/2; }
+  }
+  role(R,'presets').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(!b) return; src.value=PRE[+b.dataset.i].src; load(src.value); });
+  let tm; src.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(()=>load(src.value),400); });
+  role(R,'step').onclick=()=>{ k++; draw(); }; role(R,'back').onclick=()=>{ k=Math.max(0,k-1); draw(); };
+  role(R,'all').onclick=()=>{ k=order.length+1; draw(); }; role(R,'reset').onclick=()=>{ k=0; draw(); };
+  const setMode=m=>{ mode=m; store.set('sipl-mode',m); $$('button',role(R,'mode')).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m))); if(tree) draw(); };
+  role(R,'mode').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setMode(b.dataset.m); });
+  setMode(mode); src.value=PRE[0].src; load(src.value);
+}
+
+/* ============ tool: ambiguity (рис. 1.2) ============ */
+function ambTool(){
+  const R=$('#amb');
+  const v=n=>({k:'var',cat:'a',name:n}), b=(op,l,r)=>({k:'bin',cat:'a',op,l,r});
+  const t1=b('+',v('X'),b('*',v('Y'),v('Z'))), t2=b('*',b('+',v('X'),v('Y')),v('Z'));
+  renderTree(role(R,'t1'),toTree(t1),{mode:'bnf'}); renderTree(role(R,'t2'),toTree(t2),{mode:'bnf'});
+  const IF='if M>3 then M:=0 else M:=1; M:=M+10';
+  role(R,'ifsrc').innerHTML=esc(IF).replace(/\b(if|then|else)\b/g,'<span class="kw">$1</span>');
+  const p1=parseAs('stm',IF), p2=parseAs('stm','if M>3 then M:=0 else begin M:=1; M:=M+10 end');
+  const runS=(ast,st)=>{ for(const _ of exec(ast,st,'')); return st.get('M'); };
+  function upd(){
+    const st=new Map($$('[data-v]',R).map(i=>[i.dataset.v,+i.value||0]));
+    role(R,'v1').innerHTML=`X+(Y*Z) = <b>${evalA(t1,st)}</b>`; role(R,'v2').innerHTML=`(X+Y)*Z = <b>${evalA(t2,st)}</b>`;
+    const m=+role(R,'m0').value||0;
+    role(R,'r1').innerHTML=`M = <b>${runS(p1,new Map([['M',m]]))}</b> <span class="tp-small">(так читає SIPL: ; має найнижчий пріоритет)</span>`;
+    role(R,'r2').innerHTML=`M = <b>${runS(p2,new Map([['M',m]]))}</b>`;
+  }
+  R.addEventListener('input',upd); upd();
+}
+
+/* ============ fully parenthesised form ============ */
+function canon(n,d=0){
+  const P=(s)=>d===0?s:`<span class="p${d%3}">(</span>${s}<span class="p${d%3}">)</span>`;
+  const kw=w=>`<span class="kw">${w}</span>`;
+  switch(n.k){
+    case 'prog': return `${kw('begin')} ${canon(n.body,0)} ${kw('end')}`;
+    case 'num': return esc(n.v); case 'var': return esc(n.name);
+    case 'par': return canon(n.sub,d);
+    case 'bin': return P(`${canon(n.l,d+1)} ${OPS[n.op]} ${canon(n.r,d+1)}`);
+    case 'cmp': return P(`${canon(n.l,d+1)} ${esc(n.op)} ${canon(n.r,d+1)}`);
+    case 'or': return P(`${canon(n.l,d+1)} ∨ ${canon(n.r,d+1)}`);
+    case 'not': return P(`¬${canon(n.sub,d+1)}`);
+    case 'asg': return P(`${esc(n.x)} := ${canon(n.a,d+1)}`);
+    case 'seq': return P(`${canon(n.l,d+1)} ; ${canon(n.r,d+1)}`);
+    case 'if': return P(`${kw('if')} ${canon(n.b,d+1)} ${kw('then')} ${canon(n.t,d+1)} ${kw('else')} ${canon(n.f,d+1)}`);
+    case 'wh': return P(`${kw('while')} ${canon(n.b,d+1)} ${kw('do')} ${canon(n.body,d+1)}`);
+    case 'blk': return `${kw('begin')} ${canon(n.body,0)} ${kw('end')}`;
+    case 'skip': return kw('skip');
+  }
+}
+const CATNAME={prog:'Prog (програма)',stm:'Stm (оператор)',bexp:'Bexp (умова)',aexp:'Aexp (вираз)'};
+function bracketTool(){
+  const R=$('#brk'), src=role(R,'src');
+  const PRE=['X+Y*Z','M–N–K','¬M=N ∨ M>N','while M>0 do M:=M–1; N:=N+1','if M>N then M:=M–N else N:=N–M; K:=M','M:=M–N;'];
+  role(R,'presets').innerHTML=PRE.map((p,i)=>`<button class="tp-btn small" type="button" data-i="${i}">${esc(p)}</button>`).join('');
+  function upd(){
+    const r=parseAny(src.value);
+    $$('[data-i]',role(R,'presets')).forEach(b=>b.setAttribute('aria-pressed',String(PRE[+b.dataset.i]===src.value)));
+    if(r.err){ role(R,'cat').innerHTML=`<div class="tp-verdict bad">✕ ${esc(r.err.message)} (${posText(src.value,r.err.pos)})</div>`; role(R,'canon').innerHTML=''; role(R,'tree').innerHTML=''; return; }
+    role(R,'cat').innerHTML=`<span class="tp-status ok">✓ ${CATNAME[r.kind]}</span>`;
+    role(R,'canon').innerHTML=canon(r.ast);
+    renderTree(role(R,'tree'),toTree(r.ast),{mode:'meta'});
+  }
+  role(R,'presets').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(!b) return; src.value=PRE[+b.dataset.i]; upd(); });
+  src.addEventListener('input',upd); src.value=PRE[0]; upd();
+}
+
+/* ============ tool: categories quiz ============ */
+const CATS=[['num','Num'],['var','Var'],['aexp','Aexp'],['bexp','Bexp'],['stm','Stm'],['prog','Prog']];
+function catsOf(text){ const ok=[]; let err=null; for(const [k] of CATS){ try{ parseAs(k,text); ok.push(k); }catch(e){ if(!(e instanceof SErr)) throw e; if(['aexp','bexp','stm','prog'].includes(k)&&(!err||e.pos>err.pos)) err=e; } } return {ok,err}; }
+function quizTool(){
+  const R=$('#quiz');
+  const ITEMS=['M','7','M–N','M>N','¬M=N','M:=M–N','skip','begin skip end','while M do skip','M+1>0 ∨ ¬(M=N)','if M>N then M:=1','M:=M–N;','begin M:=1; end','(M+N)*2','(M>N)','M:=1; N:=2'];
+  let order=ITEMS.map((_,i)=>i), qi=0, sel=new Set(), checked=false, score=0, seen=0;
+  const NONE='none';
+  function show(){
+    const text=ITEMS[order[qi]]; sel=new Set(); checked=false;
+    role(R,'rec').textContent=text; role(R,'verdict').innerHTML='';
+    role(R,'cats').innerHTML=CATS.map(([k,n])=>`<button class="tp-btn" type="button" data-c="${k}" aria-pressed="false">${n}</button>`).join('')+`<button class="tp-btn" type="button" data-c="${NONE}" aria-pressed="false">жодної</button>`;
+    role(R,'pos').textContent=`запис ${qi+1} з ${ITEMS.length}`; role(R,'check').disabled=false;
+  }
+  role(R,'cats').addEventListener('click',e=>{ const b=e.target.closest('[data-c]'); if(!b||checked) return; const c=b.dataset.c;
+    if(c===NONE){ sel=sel.has(NONE)?new Set():new Set([NONE]); } else { sel.delete(NONE); sel.has(c)?sel.delete(c):sel.add(c); }
+    $$('[data-c]',R).forEach(x=>x.setAttribute('aria-pressed',String(sel.has(x.dataset.c)))); });
+  role(R,'check').onclick=()=>{
+    if(checked) return; const text=ITEMS[order[qi]]; const {ok,err}=catsOf(text); const truth=new Set(ok.length?ok:[NONE]);
+    let right=true;
+    $$('[data-c]',R).forEach(b=>{ const c=b.dataset.c, s=sel.has(c), t=truth.has(c); b.classList.remove('right','wrong','missed');
+      if(s&&t) b.classList.add('right'); else if(s&&!t){ b.classList.add('wrong'); right=false; } else if(!s&&t){ b.classList.add('missed'); right=false; } });
+    checked=true; seen++; if(right) score++;
+    let why=ok.length?`Запис належить до: ${ok.map(k=>CATS.find(c=>c[0]===k)[1]).join(', ')}.`:`Запис не належить до жодної категорії. ${err?err.message:''}`;
+    if(ok.includes('aexp')&&(ok.includes('var')||ok.includes('num'))) why+=' За базою індукції кожне число і кожна змінна є також виразом.';
+    if(ok.includes('prog')) why+=' Програма begin S end є водночас і оператором (правило S5).';
+    role(R,'verdict').innerHTML=`<div class="tp-verdict ${right?'ok':'bad'}">${right?'✓ Правильно.':'✕ Не зовсім.'} ${esc(why)}</div>`;
+    role(R,'score').textContent=`правильно ${score} з ${seen}`; role(R,'check').disabled=true;
+  };
+  role(R,'next').onclick=()=>{ qi=(qi+1)%ITEMS.length; show(); };
+  const own=role(R,'own');
+  own.addEventListener('input',()=>{ const t=own.value.trim(); if(!t){ role(R,'ownres').innerHTML=''; return; }
+    const {ok,err}=catsOf(own.value);
+    role(R,'ownres').innerHTML=ok.length?`<div class="tp-row">${ok.map(k=>`<span class="tp-status ok">✓ ${CATS.find(c=>c[0]===k)[1]}</span>`).join('')}</div>`
+      :`<div class="tp-verdict bad">✕ Жодної категорії. ${esc(err?err.message:'')}</div>`; });
+  show();
+}
+
+/* ============ tool: bottom-up construction by the inductive definition ============ */
+function indTool(){
+  const R=$('#ind'), src=role(R,'src');
+  const PRE=[{name:'GCD',src:'begin\n  while ¬M=N do\n    if M>N then M:=M–N else N:=N–M\nend'},{name:'¬M=N ∨ M>0',src:'¬M=N ∨ M>0'},{name:'R := R * X; Y := Y – 1',src:'R := R * X; Y := Y – 1'}];
+  role(R,'presets').innerHTML=PRE.map((p,i)=>`<button class="tp-btn small" type="button" data-i="${i}">${esc(p.name)}</button>`).join('');
+  let steps=[], k=0;
+  const norm=s=>s.replace(/\s+/g,' ').trim();
+  function build(text){
+    const r=parseAny(text); steps=[]; k=0;
+    if(r.err){ role(R,'err').textContent=`✕ ${r.err.message} (${posText(text,r.err.pos)})`; draw(); return; }
+    role(R,'err').textContent='';
+    const seen=new Set(), add=(fact,why)=>{ if(seen.has(fact)) return; seen.add(fact); steps.push({fact,why}); };
+    const txt=n=>norm(text.slice(n.s,n.e));
+    (function w(n){
+      switch(n.k){
+        case 'num': add(`${n.v} ∈ Num`,'база: Num = {…, –1, 0, 1, …}'); add(`${n.v} ∈ Aexp`,'база: якщо n ∈ Num, то n ∈ Aexp'); break;
+        case 'var': add(`${n.name} ∈ Var`,'база: Var = {M, N, …}'); add(`${n.name} ∈ Aexp`,'база: якщо x ∈ Var, то x ∈ Aexp'); break;
+        case 'bin': w(n.l); w(n.r); add(`${txt(n)} ∈ Aexp`,`крок: якщо a₁, a₂ ∈ Aexp, то a₁ ${OPS[n.op]} a₂ ∈ Aexp`); break;
+        case 'par': w(n.sub); add(`${txt(n)} ∈ ${n.cat==='a'?'Aexp':'Bexp'}`,n.cat==='a'?'крок: якщо a ∈ Aexp, то (a) ∈ Aexp':'крок: якщо b ∈ Bexp, то (b) ∈ Bexp'); break;
+        case 'cmp': w(n.l); w(n.r); add(`${txt(n)} ∈ Bexp`,`крок: якщо a₁, a₂ ∈ Aexp, то a₁ ${n.op} a₂ ∈ Bexp`); break;
+        case 'or': w(n.l); w(n.r); add(`${txt(n)} ∈ Bexp`,'крок: якщо b₁, b₂ ∈ Bexp, то b₁ ∨ b₂ ∈ Bexp'); break;
+        case 'not': w(n.sub); add(`${txt(n)} ∈ Bexp`,'крок: якщо b ∈ Bexp, то ¬b ∈ Bexp'); break;
+        case 'asg': add(`${n.x} ∈ Var`,'база: Var = {M, N, …}'); w(n.a); add(`${txt(n)} ∈ Stm`,'крок: якщо x ∈ Var, a ∈ Aexp, то x := a ∈ Stm'); break;
+        case 'seq': w(n.l); w(n.r); add(`${txt(n)} ∈ Stm`,'крок: якщо S₁, S₂ ∈ Stm, то S₁ ; S₂ ∈ Stm'); break;
+        case 'if': w(n.b); w(n.t); w(n.f); add(`${txt(n)} ∈ Stm`,'крок: якщо b ∈ Bexp, S₁, S₂ ∈ Stm, то if b then S₁ else S₂ ∈ Stm'); break;
+        case 'wh': w(n.b); w(n.body); add(`${txt(n)} ∈ Stm`,'крок: якщо b ∈ Bexp, S ∈ Stm, то while b do S ∈ Stm'); break;
+        case 'blk': w(n.body); add(`${txt(n)} ∈ Stm`,'крок: якщо S ∈ Stm, то begin S end ∈ Stm'); break;
+        case 'skip': add('skip ∈ Stm','база: skip належить Stm'); break;
+        case 'prog': w(n.body); add(`${txt(n)} ∈ Prog`,'крок: якщо S ∈ Stm, то begin S end ∈ Prog'); break;
+      }
+    })(r.ast);
+    k=1; draw();
+  }
+  function draw(){
+    role(R,'list').innerHTML=steps.slice(0,k).map((s,i)=>`<li class="${i===steps.length-1&&k===steps.length?'last':''}"><span class="no">${i+1}.</span><div><div class="fact">${esc(s.fact)}</div><div class="why">${esc(s.why)}</div></div></li>`).join('');
+    role(R,'count').textContent=steps.length?`крок ${k} з ${steps.length}`:'';
+    role(R,'step').disabled=k>=steps.length; role(R,'all').disabled=k>=steps.length;
+    $$('[data-i]',role(R,'presets')).forEach(b=>b.setAttribute('aria-pressed',String(PRE[+b.dataset.i].src===src.value)));
+  }
+  role(R,'presets').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(!b) return; src.value=PRE[+b.dataset.i].src; build(src.value); });
+  let tm; src.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(()=>build(src.value),400); });
+  role(R,'step').onclick=()=>{ if(k<steps.length){ k++; draw(); } };
+  role(R,'all').onclick=()=>{ k=steps.length; draw(); };
+  role(R,'reset').onclick=()=>{ k=Math.min(1,steps.length); draw(); };
+  src.value=PRE[0].src; build(src.value);
+}
+
+/* ============ intro cycle figure ============ */
+function cycleFig(){
+  const TXT=['Практика ставить задачі й дає матеріал: реальні програми, мови, помилки.','Наукове дослідження аналізує практику: які поняття стоять за програмами і мовами?','Теорія фіксує ці поняття точно: означення, моделі, твердження з доведеннями.','Технологія втілює теорію: мови, транслятори, засоби верифікації. І цикл повторюється на новому рівні.'];
+  let i=0; const set=()=>{ $$('.cycle g').forEach(g=>$('rect',g).classList.toggle('on',+g.dataset.c===i)); $('#cycleTxt').textContent=TXT[i]; };
+  $('#cycleNext').onclick=()=>{ i=(i+1)%4; set(); }; $$('.cycle g').forEach(g=>{ g.style.cursor='pointer'; g.addEventListener('click',()=>{ i=+g.dataset.c; set(); }); }); set();
+}
+
+/* ============ navigation ============ */
+const slides=$$('.slide'); let curS=0;
+function go(i,push=true){
+  curS=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,j)=>s.hidden=j!==curS);
+  $$('#toc a').forEach((a,j)=>a.setAttribute('aria-current',j===curS?'true':'false'));
+  const s=slides[curS]; $('#where').textContent=`${s.dataset.sec} · ${s.dataset.title}`;
+  const pv=$('#prev'), nx=$('#next'), last=slides.length-1;
+  pv.classList.toggle('ghost',curS===0); nx.classList.toggle('ghost',curS===last);
+  pv.textContent=curS>0?`← ${slides[curS-1].dataset.title}`:'← Назад';
+  nx.textContent=curS<last?`${slides[curS+1].dataset.title} →`:'Далі →';
+  pv.title=pv.textContent; nx.title=nx.textContent;
+  $('#pos').textContent=`${curS+1} / ${slides.length}`;
+  if(push){ try{ history.replaceState(null,'','#s'+curS); }catch(e){} }
+  window.scrollTo({top:0}); $('#side').classList.remove('open');
+}
+function buildNav(){
+  slides.forEach((s,i)=>{
+    $('#toc').insertAdjacentHTML('beforeend',`<li><a href="#s${i}" data-i="${i}"><span class="sec">${s.dataset.sec}</span><span>${s.dataset.title}</span></a></li>`);
+    if(i>0){ $('#plan').insertAdjacentHTML('beforeend',`<a href="#s${i}" data-i="${i}"><b>${s.dataset.sec}</b>${s.dataset.title}</a>`);
+      const h=document.createElement('div'); h.className='slide-head'; h.innerHTML=`<span class="tp-label">${s.dataset.sec}</span><h2>${s.dataset.title}</h2>`; s.prepend(h); }
+  });
+  document.addEventListener('click',e=>{ const a=e.target.closest('a[data-i]'); if(a){ e.preventDefault(); go(+a.dataset.i); } });
+  $('#prev').onclick=()=>go(curS-1); $('#next').onclick=()=>go(curS+1);
+  const narrow=matchMedia('(max-width:820px)');
+  const syncMenu=()=>{ const shown=narrow.matches?$('#side').classList.contains('open'):!$('.app').classList.contains('collapsed');
+    $('#menuLbl').textContent=shown?'Сховати план':'План'; $('#menuBtn').setAttribute('aria-expanded',String(shown)); };
+  if(store.get('sipl-plan')==='hidden') $('.app').classList.add('collapsed');
+  $('#menuBtn').onclick=()=>{ if(narrow.matches) $('#side').classList.toggle('open');
+    else { const c=$('.app').classList.toggle('collapsed'); store.set('sipl-plan',c?'hidden':'shown'); } syncMenu(); };
+  try{ narrow.addEventListener('change',syncMenu); }catch(e){}
+  document.addEventListener('click',()=>setTimeout(syncMenu)); syncMenu();
+  document.addEventListener('keydown',e=>{ if(e.target.closest('input,textarea,select')) return; if(e.altKey||e.ctrlKey||e.metaKey) return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'){ e.preventDefault(); go(curS+1); }
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); go(curS-1); } });
+  let z=parseFloat(store.get('tp-zoom'))||1; const setZ=v=>{ z=Math.round(Math.max(.8,Math.min(1.6,v))*10)/10; document.documentElement.style.setProperty('--zoom',z); store.set('tp-zoom',z); }; setZ(z);
+  $('#zoomIn').onclick=()=>setZ(z+.1); $('#zoomOut').onclick=()=>setZ(z-.1);
+  const root=document.documentElement;
+  const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  const saved=store.get('tp-theme'); if(saved==='dark'||saved==='light') root.dataset.theme=saved;
+  $('#themeBtn').onclick=()=>{ const t=isDark()?'light':'dark'; root.dataset.theme=t; store.set('tp-theme',t); };
+  $('#fsBtn').onclick=()=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else { const p=root.requestFullscreen&&root.requestFullscreen(); p&&p.catch(()=>{}); } }catch(e){} };
+  const m=/^#s(\d+)$/.exec(location.hash); go(m?+m[1]:0,false);
+}
+
+/* ============ init ============ */
+buildNav(); grammarTables(); cycleFig(); traceTool(); deriveTool(); ambTool(); bracketTool(); quizTool(); indTool();
+</script>
