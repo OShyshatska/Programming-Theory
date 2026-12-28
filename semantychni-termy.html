@@ -1,3 +1,11 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+</head>
+<body>
 <title>Алгебри даних і програм. Семантичні терми</title>
 <script>
 /* tp-theme-sync: each course page lives on its own origin, so the chosen theme
@@ -61,7 +69,7 @@ window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'},
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Literata:opsz,wght@7..72,600;7..72,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Mono&family=PT+Sans:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 /* Стиль: дизайн-система «Теорія програмування · стиль» (kit/tp.css), далі — правила цієї лекції на тих самих токенах. */
 /* Теорія програмування · стиль: tp.css — tokens.json + components/bundle.css in one file for lecture and practical pages.
@@ -434,6 +442,77 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .fig .ah2{fill:var(--accent)}
 .fig g[data-k]{cursor:pointer}
 </style>
+<style id="ptp-style">
+/* Оформлення «Теорії програмування» у стилі підручника ПТП: лише кольори, шрифти й рамки. */
+:root{
+  --bg:#ffffff;--surface:#ffffff;--surface-sunk:#f6f7f9;--side:#f5f6f8;--hover:#eceef3;
+  --line:#e4e6eb;--line-strong:#a3abba;--scroll:#c5cad4;--ink:#222733;--ink-muted:#626a79;
+  --accent:#34405a;--accent-soft:#eceef3;--on-accent:#ffffff;--link:#3b63b8;--side-mark:#8fa3c7;
+  --nt:#3b63b8;--term:#0f766e;--eps:#626a79;
+  --radius-sm:5px;--radius-md:6px;--radius-lg:6px;
+  --font-display:"PT Sans","Open Sans",system-ui,sans-serif;
+  --font-body:"PT Sans","Open Sans",system-ui,sans-serif;
+  --font-mono:"PT Mono",Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#1f2430;--surface:#1f2430;--surface-sunk:#262c39;--side:#1a1f29;--hover:#283041;
+  --line:#323a4a;--line-strong:#66728a;--scroll:#465064;--ink:#dfe3ea;--ink-muted:#9aa3b5;
+  --accent:#b9c6e0;--accent-soft:#2f3849;--on-accent:#1f2430;--link:#8fb0f5;--side-mark:#7f93b8;
+  --nt:#8fb0f5;--term:#5fcfb5;--eps:#9aa3b5;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1f2430;--surface:#1f2430;--surface-sunk:#262c39;--side:#1a1f29;--hover:#283041;
+  --line:#323a4a;--line-strong:#66728a;--scroll:#465064;--ink:#dfe3ea;--ink-muted:#9aa3b5;
+  --accent:#b9c6e0;--accent-soft:#2f3849;--on-accent:#1f2430;--link:#8fb0f5;--side-mark:#7f93b8;
+  --nt:#8fb0f5;--term:#5fcfb5;--eps:#9aa3b5;
+}}
+/* текст */
+.tp-page{line-height:1.7}
+.tp-page h1,.tp-page h2,.tp-page h3{color:var(--accent);font-weight:700}
+.stage a{color:var(--link);text-decoration:none}
+.stage a:hover{text-decoration:underline}
+code,pre,.tp-m,.tp-code{font-variant-ligatures:none}
+/* бічне меню */
+.side{background:var(--side);padding:20px 0 40px}
+.side .ttl{font-size:.95rem;color:var(--accent);margin:0 22px 14px}
+.side ol{gap:0}
+.side a{border-radius:0;border-left:3px solid transparent;padding:6px 18px 6px 19px;font-size:.86rem;line-height:1.45}
+.side a .sec{font-family:var(--font-body);font-size:.86rem;padding-top:0}
+.side a:hover{background:var(--hover)}
+.side a[aria-current="true"]{background:var(--hover);border-left-color:var(--side-mark);color:var(--accent);font-weight:700}
+.side a[aria-current="true"] .sec{color:var(--ink-muted)}
+/* верхня й нижня панелі */
+.bar .tp-btn,.bar .tp-tool{border-color:transparent;background:none;color:var(--ink-muted);border-radius:8px}
+.bar .tp-btn:hover,.bar .tp-tool:hover{border-color:transparent;background:var(--hover);color:var(--ink)}
+.bar .tp-home{color:var(--link)}
+/* рамки: означення, теореми, приклади */
+.def .tag,.thm .tag,.tp-def b,.tp-thm b,.tp-def>.tp-label:first-child,.tp-thm>.tp-label:first-child{font-weight:700;color:var(--accent)}
+.def,.thm,.tp-def,.tp-thm,.tp-ex{background:color-mix(in srgb,var(--side-mark) 6%,var(--bg));border:1px solid color-mix(in srgb,var(--side-mark) 45%,var(--line))}
+.stage pre,.tp-code{border-color:transparent}
+.tp-table th,.t th{background:var(--side);color:var(--ink);font-weight:700}
+.stage .plan a{border-radius:6px;color:var(--ink)}
+.stage .plan a:hover{text-decoration:none;background:var(--hover)}
+.plan a b{font-family:var(--font-body)}
+/* зміст курсу, проєкт, правила */
+.hero{background:var(--side)}
+.hero .bnf{border-left:0;padding-left:0}
+.tp-page p a,.tp-page li>a:not(.ttl):not([href^="#s"]),.tp-page dd a,.tp-page .links a{color:var(--link);text-decoration:none}
+.tp-page p a:hover,.tp-page dd a:hover,.tp-page .links a:hover{text-decoration:underline}
+.stage .plan a{color:var(--ink)}
+.num{font-family:var(--font-body)}
+/* тема 9: ті самі правила для її власних назв класів */
+.side h1{font-size:.95rem;color:var(--accent);margin:0 22px 14px}
+.slide-head h2,.stage h2,.stage h3{color:var(--accent);font-weight:700}
+.bar .btn{border-color:transparent;background:none;color:var(--ink-muted);border-radius:8px}
+.bar .btn:hover{border-color:transparent;background:var(--hover);color:var(--ink)}
+.bar a{color:var(--link)}
+.lemma{background:color-mix(in srgb,var(--side-mark) 6%,var(--bg));border:1px solid color-mix(in srgb,var(--side-mark) 45%,var(--line))}
+.def .lab,.lemma .lab{font-weight:700;color:var(--accent)}
+/* ε на жовтому тлі успадковує його колір */
+.nw .eps,.pt .eps,.tp-mark .eps,.alt.new .eps{color:inherit}
+/* за посиланням на слайд заголовок не ховається під верхню панель */
+.slide{scroll-margin-top:110px}
+</style>
 
 <div class="tp-page">
 <div class="app">
@@ -444,7 +523,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <div class="main">
   <div class="bar">
     <button class="tp-btn small" id="menuBtn" aria-controls="side" aria-expanded="true">☰ <span id="menuLbl">Сховати план</span></button>
-    <a class="tp-home" href="https://claude.ai/artifact/EqFuboQ6ScGHsjJb7WLbdj" target="_blank" rel="noopener">← <span>Зміст курсу</span></a>
+    <a class="tp-home" href="index.html">← <span>Зміст курсу</span></a>
     <span class="where" id="where"></span>
     <div class="tp-tools">
       <button class="tp-tool" id="zoomOut" aria-label="Зменшити шрифт">A−</button>
@@ -466,7 +545,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
         <span class="tp-label">Позначення</span>
         <p><span class="tp-m" data-tex="[M\mapsto 8, N\mapsto 16]">[M↦8, N↦16]</span> — стан змінних; <span class="tp-m" data-tex="M{\Rightarrow}">M⇒</span> — розіменування, <span class="tp-m" data-tex="{\Rightarrow}M">⇒M</span> — іменування; <span class="tp-m"><span style="text-decoration:overline">5</span></span> — функція-константа; <span class="tp-m" data-tex="{\downarrow}">↓</span> визначене, <span class="tp-m" data-tex="{\uparrow}">↑</span> не визначене. Композиції — <span class="tp-m" data-tex="S^{n}, \mathrm{AS}^{x}, \bullet , \mathrm{IF}, \mathrm{WH}">S<sup>n</sup>, AS<sup>x</sup>, •, IF, WH</span>.</p>
       </div>
-      <p class="tp-small tp-muted">Попередня лекція: <a href="https://claude.ai/artifact/8DALaZEBN72GRHJtiGqnuj" target="_blank" rel="noopener">теми 1–2, синтаксис SIPL</a>. Перехід між розділами: кнопки внизу, стрілки ← → або план ліворуч.</p>
+      <p class="tp-small tp-muted">Попередня лекція: <a href="sipl-formalizatsiya.html">теми 1–2, синтаксис SIPL</a>. Перехід між розділами: кнопки внизу, стрілки ← → або план ліворуч.</p>
     </div>
     <div class="tp-stack">
       <h3>План лекції</h3>
@@ -764,7 +843,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <p>Далі (§ 1.4, тема 4): властивості програмної алгебри — асоціативність <span class="tp-m" data-tex="\bullet">•</span>, монотонність, еквітонність — і доведення часткової та повної коректності GCD.</p>
       <div class="tp-def"><span class="tp-label">Практична робота 2</span>
         <p>Семантика програм. Побудова та обчислення семантичного терму: для програми з ПР 1 побудувати терм і застосувати його до вхідних даних свого варіанта.</p>
-        <p><a href="https://claude.ai/artifact/EqFuboQ6ScGHsjJb7WLbdj#pr2" target="_blank" rel="noopener">Завдання і варіанти ПР 2 у змісті курсу</a></p>
+        <p><a href="index.html#pr2">Завдання і варіанти ПР 2 у змісті курсу</a></p>
       </div>
     </div>
     <div class="tp-stack">
@@ -1277,3 +1356,5 @@ function buildNav(){
 /* ============ init ============ */
 buildNav(); statesTool(); classTool(); compTool(); partTool(); rulesTable(); rwTool(); appTool(); schemeTool();
 </script>
+</body>
+</html>

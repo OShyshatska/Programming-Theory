@@ -1,3 +1,11 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+</head>
+<body>
 <title>Теорія програмування</title>
 <script>
 /* tp-theme-sync: each course page lives on its own origin, so the chosen theme
@@ -37,7 +45,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Literata:opsz,wght@7..72,600;7..72,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Mono&family=PT+Sans:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 /* Теорія програмування · стиль: tp.css — tokens.json + components/bundle.css in one file for lecture and practical pages.
    Regenerate when either changes; do not edit by hand. */
@@ -290,6 +298,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .hero{background:var(--surface);border-bottom:1px solid var(--line)}
 .hero .tp-wrap{padding-block:var(--space-6) var(--space-5)}
 .hero .hub{display:flex;flex-direction:column;gap:var(--space-3)}
+.hero .bnf{font-family:var(--font-mono);font-size:.86rem;color:var(--ink-muted);border-left:2px solid var(--line);padding-left:var(--space-3);overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-5);font-size:.94rem;color:var(--ink-muted)}
+.meta b{color:var(--ink);font-weight:600}
 .tp-top .tp-sections{flex:1}
 main .tp-wrap{padding-block:var(--space-2) var(--space-7)}
 main .hub{display:flex;flex-direction:column;gap:var(--space-7)}
@@ -344,8 +355,77 @@ footer .tp-wrap{padding-block:var(--space-5) var(--space-6);font-size:.9rem;colo
 }
 ol.topics.pr-list li{grid-template-columns:3.2rem minmax(0,1fr) auto}
 @media (max-width:720px){ol.topics.pr-list li{grid-template-columns:2.8rem minmax(0,1fr)}}
-#about .meta{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-5);margin-top:var(--space-2);font-size:.94rem;color:var(--ink-muted)}
-#about .meta b{color:var(--ink);font-weight:600}
+</style>
+<style id="ptp-style">
+/* Оформлення «Теорії програмування» у стилі підручника ПТП: лише кольори, шрифти й рамки. */
+:root{
+  --bg:#ffffff;--surface:#ffffff;--surface-sunk:#f6f7f9;--side:#f5f6f8;--hover:#eceef3;
+  --line:#e4e6eb;--line-strong:#a3abba;--scroll:#c5cad4;--ink:#222733;--ink-muted:#626a79;
+  --accent:#34405a;--accent-soft:#eceef3;--on-accent:#ffffff;--link:#3b63b8;--side-mark:#8fa3c7;
+  --nt:#3b63b8;--term:#0f766e;--eps:#626a79;
+  --radius-sm:5px;--radius-md:6px;--radius-lg:6px;
+  --font-display:"PT Sans","Open Sans",system-ui,sans-serif;
+  --font-body:"PT Sans","Open Sans",system-ui,sans-serif;
+  --font-mono:"PT Mono",Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#1f2430;--surface:#1f2430;--surface-sunk:#262c39;--side:#1a1f29;--hover:#283041;
+  --line:#323a4a;--line-strong:#66728a;--scroll:#465064;--ink:#dfe3ea;--ink-muted:#9aa3b5;
+  --accent:#b9c6e0;--accent-soft:#2f3849;--on-accent:#1f2430;--link:#8fb0f5;--side-mark:#7f93b8;
+  --nt:#8fb0f5;--term:#5fcfb5;--eps:#9aa3b5;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1f2430;--surface:#1f2430;--surface-sunk:#262c39;--side:#1a1f29;--hover:#283041;
+  --line:#323a4a;--line-strong:#66728a;--scroll:#465064;--ink:#dfe3ea;--ink-muted:#9aa3b5;
+  --accent:#b9c6e0;--accent-soft:#2f3849;--on-accent:#1f2430;--link:#8fb0f5;--side-mark:#7f93b8;
+  --nt:#8fb0f5;--term:#5fcfb5;--eps:#9aa3b5;
+}}
+/* текст */
+.tp-page{line-height:1.7}
+.tp-page h1,.tp-page h2,.tp-page h3{color:var(--accent);font-weight:700}
+.stage a{color:var(--link);text-decoration:none}
+.stage a:hover{text-decoration:underline}
+code,pre,.tp-m,.tp-code{font-variant-ligatures:none}
+/* бічне меню */
+.side{background:var(--side);padding:20px 0 40px}
+.side .ttl{font-size:.95rem;color:var(--accent);margin:0 22px 14px}
+.side ol{gap:0}
+.side a{border-radius:0;border-left:3px solid transparent;padding:6px 18px 6px 19px;font-size:.86rem;line-height:1.45}
+.side a .sec{font-family:var(--font-body);font-size:.86rem;padding-top:0}
+.side a:hover{background:var(--hover)}
+.side a[aria-current="true"]{background:var(--hover);border-left-color:var(--side-mark);color:var(--accent);font-weight:700}
+.side a[aria-current="true"] .sec{color:var(--ink-muted)}
+/* верхня й нижня панелі */
+.bar .tp-btn,.bar .tp-tool{border-color:transparent;background:none;color:var(--ink-muted);border-radius:8px}
+.bar .tp-btn:hover,.bar .tp-tool:hover{border-color:transparent;background:var(--hover);color:var(--ink)}
+.bar .tp-home{color:var(--link)}
+/* рамки: означення, теореми, приклади */
+.def .tag,.thm .tag,.tp-def b,.tp-thm b,.tp-def>.tp-label:first-child,.tp-thm>.tp-label:first-child{font-weight:700;color:var(--accent)}
+.def,.thm,.tp-def,.tp-thm,.tp-ex{background:color-mix(in srgb,var(--side-mark) 6%,var(--bg));border:1px solid color-mix(in srgb,var(--side-mark) 45%,var(--line))}
+.stage pre,.tp-code{border-color:transparent}
+.tp-table th,.t th{background:var(--side);color:var(--ink);font-weight:700}
+.stage .plan a{border-radius:6px;color:var(--ink)}
+.stage .plan a:hover{text-decoration:none;background:var(--hover)}
+.plan a b{font-family:var(--font-body)}
+/* зміст курсу, проєкт, правила */
+.hero{background:var(--side)}
+.hero .bnf{border-left:0;padding-left:0}
+.tp-page p a,.tp-page li>a:not(.ttl):not([href^="#s"]),.tp-page dd a,.tp-page .links a{color:var(--link);text-decoration:none}
+.tp-page p a:hover,.tp-page dd a:hover,.tp-page .links a:hover{text-decoration:underline}
+.stage .plan a{color:var(--ink)}
+.num{font-family:var(--font-body)}
+/* тема 9: ті самі правила для її власних назв класів */
+.side h1{font-size:.95rem;color:var(--accent);margin:0 22px 14px}
+.slide-head h2,.stage h2,.stage h3{color:var(--accent);font-weight:700}
+.bar .btn{border-color:transparent;background:none;color:var(--ink-muted);border-radius:8px}
+.bar .btn:hover{border-color:transparent;background:var(--hover);color:var(--ink)}
+.bar a{color:var(--link)}
+.lemma{background:color-mix(in srgb,var(--side-mark) 6%,var(--bg));border:1px solid color-mix(in srgb,var(--side-mark) 45%,var(--line))}
+.def .lab,.lemma .lab{font-weight:700;color:var(--accent)}
+/* ε на жовтому тлі успадковує його колір */
+.nw .eps,.pt .eps,.tp-mark .eps,.alt.new .eps{color:inherit}
+/* за посиланням на слайд заголовок не ховається під верхню панель */
+.slide{scroll-margin-top:110px}
 </style>
 
 <div class="tp-page">
@@ -354,6 +434,8 @@ ol.topics.pr-list li{grid-template-columns:3.2rem minmax(0,1fr) auto}
     <span class="tp-label">КНУ імені Тараса Шевченка · ФКНК · Інформатика · 5 семестр</span>
     <h1>Теорія програмування</h1>
     <p class="tp-muted">Інтерактивний підручник: теорія та практика</p>
+    <div class="bnf">S ::= x := a | S₁ ; S₂ | if b then S₁ else S₂ | while b do S | begin S end | skip</div>
+    <div class="meta"><span>Лекції <b>28 год</b></span><span>Практичні <b>14 год</b></span><span>Самостійна <b>46 год</b></span><span>Підсумок <b>іспит</b></span></div>
   </div></div>
 </header>
 
@@ -388,23 +470,23 @@ ol.topics.pr-list li{grid-template-columns:3.2rem minmax(0,1fr) auto}
 
   <h3 class="part"><span class="tp-label">Частина 1</span>Формалізація мови SIPL. Композиційна семантика</h3>
   <ol class="topics">
-    <li><span class="num">1–2</span><a class="ttl" href="https://claude.ai/artifact/8DALaZEBN72GRHJtiGqnuj" target="_blank" rel="noopener">Вступ. Методологічні принципи побудови формальних моделей програм. Формалізація мови SIPL</a></li>
-    <li><span class="num">3</span><a class="ttl" href="https://claude.ai/artifact/SbQQdKzLX94CrtNuyWUJiH" target="_blank" rel="noopener">Алгебри даних та програм. Семантичні терми</a></li>
-    <li><span class="num">4</span><a class="ttl" href="https://claude.ai/artifact/PJ357jxWbmgsnCPvHyZUAf" target="_blank" rel="noopener">Часткова та повна коректність програм</a></li>
-    <li><span class="num">5</span><a class="ttl" href="https://claude.ai/artifact/X2C62ag6vdE1CP14yLTXZ9" target="_blank" rel="noopener">Предметні області та методи їх опису. Розвиток основних понять програмування</a></li>
-    <li><span class="num">6</span><a class="ttl" href="https://claude.ai/artifact/CUbKCpW7BH2Zft6vkXWFwW" target="_blank" rel="noopener">Уточнення основних понять програмування</a></li>
-    <li><span class="num">7</span><a class="ttl" href="https://claude.ai/artifact/PZQMfz93NGCSq8aC14gSZ1" target="_blank" rel="noopener">Програмні системи різних рівнів абстракції. Мови специфікацій та програмування</a></li>
+    <li><span class="num">1–2</span><a class="ttl" href="sipl-formalizatsiya.html">Вступ. Методологічні принципи побудови формальних моделей програм. Формалізація мови SIPL</a></li>
+    <li><span class="num">3</span><a class="ttl" href="semantychni-termy.html">Алгебри даних та програм. Семантичні терми</a></li>
+    <li><span class="num">4</span><a class="ttl" href="korektnist.html">Часткова та повна коректність програм</a></li>
+    <li><span class="num">5</span><a class="ttl" href="rozvytok-poniat.html">Предметні області та методи їх опису. Розвиток основних понять програмування</a></li>
+    <li><span class="num">6</span><a class="ttl" href="prohramni-poniattia.html">Уточнення основних понять програмування</a></li>
+    <li><span class="num">7</span><a class="ttl" href="prohramni-systemy.html">Програмні системи різних рівнів абстракції. Мови специфікацій та програмування</a></li>
   </ol>
 
   <h3 class="part"><span class="tp-label">Частина 2</span>Синтаксис та семантика програм. Рекурсивні програми</h3>
   <ol class="topics">
-    <li><span class="num">8</span><a class="ttl" href="https://claude.ai/artifact/CXcSZWAs21FhvYVEaVenGX" target="_blank" rel="noopener">БНФ та їх модифікації. Формальні мови та граматики. Ієрархія Хомського. Операції над мовами. Автомати</a></li>
-    <li><span class="num">9</span><a class="ttl" href="https://claude.ai/artifact/7AwrG4yzRm3XSKHDe6v3wt" target="_blank" rel="noopener">КВ-граматики і мови, їх властивості. Нормальні форми. Рівняння в алгебрах мов</a></li>
-    <li><span class="num">10</span><a class="ttl" href="https://claude.ai/artifact/TQF8UH2XvUSz7Z7HBSp7eK" target="_blank" rel="noopener">Розв’язні та нерозв’язні проблеми теорії формальних мов</a></li>
-    <li><span class="num">11</span><a class="ttl" href="https://claude.ai/artifact/NcC5FAn7keRBhjbRwn53zj" target="_blank" rel="noopener">Функціональна, композиційна, денотаційна, аксіоматична семантика. Абстрактні типи даних</a></li>
-    <li><span class="num">12</span><a class="ttl" href="https://claude.ai/artifact/EmzHKNKKRhcwS6F8MqLP8a" target="_blank" rel="noopener">Рекурсія. Повні впорядковані множини. Теореми про найменшу нерухому точку</a></li>
-    <li><span class="num">13</span><a class="ttl" href="https://claude.ai/artifact/37LrrfnHrGV5ivSeVpMmkJ" target="_blank" rel="noopener">Методи семантичного аналізу програм</a></li>
-    <li><span class="num">14</span><a class="ttl" href="https://claude.ai/artifact/K3h1CZkrnEZrG6WpQz2Y34" target="_blank" rel="noopener">Сучасні методи розробки програм та їх формалізація: RAISE, B, Z</a></li>
+    <li><span class="num">8</span><a class="ttl" href="syntaksys.html">БНФ та їх модифікації. Формальні мови та граматики. Ієрархія Хомського. Операції над мовами. Автомати</a></li>
+    <li><span class="num">9</span><a class="ttl" href="kv-hramatyky.html">КВ-граматики і мови, їх властивості. Нормальні форми. Рівняння в алгебрах мов</a></li>
+    <li><span class="num">10</span><a class="ttl" href="rozviaznist.html">Розв’язні та нерозв’язні проблеми теорії формальних мов</a></li>
+    <li><span class="num">11</span><a class="ttl" href="semantyky.html">Функціональна, композиційна, денотаційна, аксіоматична семантика. Абстрактні типи даних</a></li>
+    <li><span class="num">12</span><a class="ttl" href="rekursiia.html">Рекурсія. Повні впорядковані множини. Теореми про найменшу нерухому точку</a></li>
+    <li><span class="num">13</span><a class="ttl" href="semantychnyi-analiz.html">Методи семантичного аналізу програм</a></li>
+    <li><span class="num">14</span><a class="ttl" href="formalni-metody.html">Сучасні методи розробки програм та їх формалізація: RAISE, B, Z</a></li>
   </ol>
 </section>
 
@@ -416,13 +498,13 @@ ol.topics.pr-list li{grid-template-columns:3.2rem minmax(0,1fr) auto}
   </div>
 
   <ol class="topics pr-list">
-    <li id="pr1"><span class="num">ПР 1</span><a class="ttl" href="https://claude.ai/artifact/AzMQofNPhYJNTx3LpsxRy7" target="_blank" rel="noopener">Синтаксис програм. Доведення синтаксичної коректності</a></li>
-    <li id="pr2"><span class="num">ПР 2</span><a class="ttl" href="https://claude.ai/artifact/J5CTVsaPCsaVFtmKnk4eLP" target="_blank" rel="noopener">Семантика програм. Побудова та обчислення семантичного терму</a></li>
-    <li id="pr3"><span class="num">ПР 3</span><a class="ttl" href="https://claude.ai/artifact/Cf5jR9WFewcYrgtXozqBsM" target="_blank" rel="noopener">Семантична коректність. Часткова та повна коректність програм</a></li>
-    <li id="pr4"><span class="num">ПР 4</span><a class="ttl" href="https://claude.ai/artifact/FuDEXyUWuFg62EY8L3V8jT" target="_blank" rel="noopener">Класифікація мов та граматик. Нормальні форми</a></li>
-    <li id="pr5"><span class="num">ПР 5</span><a class="ttl" href="https://claude.ai/artifact/N7ykEUw7YXpmVESf7Vvpcv" target="_blank" rel="noopener">Рівняння в алгебрах формальних мов. Системи з регулярними коефіцієнтами</a></li>
-    <li id="pr6"><span class="num">ПР 6</span><a class="ttl" href="https://claude.ai/artifact/CdYDuFDkDDkSfLvLHJWFXK" target="_blank" rel="noopener">Побудова граматик за мовою. Лема про накачку</a></li>
-    <li id="pr7"><span class="num">ПР 7</span><a class="ttl" href="https://claude.ai/artifact/RpiRuS6XVSYajQX4DPSLua" target="_blank" rel="noopener">Рекурсія в мовах програмування. Рекурсивні функції</a></li>
+    <li id="pr1"><span class="num">ПР 1</span><a class="ttl" href="pr1-syntaksys.html">Синтаксис програм. Доведення синтаксичної коректності</a></li>
+    <li id="pr2"><span class="num">ПР 2</span><a class="ttl" href="pr2-semantyka.html">Семантика програм. Побудова та обчислення семантичного терму</a></li>
+    <li id="pr3"><span class="num">ПР 3</span><a class="ttl" href="pr3-korektnist.html">Семантична коректність. Часткова та повна коректність програм</a></li>
+    <li id="pr4"><span class="num">ПР 4</span><a class="ttl" href="pr4-normalni-formy.html">Класифікація мов та граматик. Нормальні форми</a></li>
+    <li id="pr5"><span class="num">ПР 5</span><a class="ttl" href="pr5-rivniannia.html">Рівняння в алгебрах формальних мов. Системи з регулярними коефіцієнтами</a></li>
+    <li id="pr6"><span class="num">ПР 6</span><a class="ttl" href="pr6-nakachka.html">Побудова граматик за мовою. Лема про накачку</a></li>
+    <li id="pr7"><span class="num">ПР 7</span><a class="ttl" href="pr7-rekursiia.html">Рекурсія в мовах програмування. Рекурсивні функції</a></li>
   </ol>
 </section>
 
@@ -433,7 +515,7 @@ ol.topics.pr-list li{grid-template-columns:3.2rem minmax(0,1fr) auto}
     <p class="tp-muted">Індивідуальне завдання: синтаксис, семантика й доведення коректності програми для обраного алгоритму. 10 балів, поріг 6, термін — до 12 тижня семестру.</p>
   </div>
   <ol class="topics">
-    <li><span class="num">→</span><a class="ttl" href="https://claude.ai/artifact/4gMgCMWypBcABpLHv7AxgL" target="_blank" rel="noopener">Етапи, звітність і захист, критерії оцінювання, орієнтовні теми</a></li>
+    <li><span class="num">→</span><a class="ttl" href="proekt.html">Етапи, звітність і захист, критерії оцінювання, орієнтовні теми</a></li>
   </ol>
 </section>
 
@@ -457,10 +539,9 @@ ol.topics.pr-list li{grid-template-columns:3.2rem minmax(0,1fr) auto}
   <div class="shead">
     <h2>Про курс</h2>
     <p class="tp-muted">Організаційна частина: семестр 60 балів, іспит 40.</p>
-    <div class="meta"><span>Лекції <b>28 год</b></span><span>Практичні <b>14 год</b></span><span>Самостійна <b>46 год</b></span><span>Підсумок <b>іспит</b></span></div>
   </div>
   <ol class="topics">
-    <li><span class="num">→</span><a class="ttl" href="https://claude.ai/artifact/8uXDoRxoqdhLzShrGKLEon" target="_blank" rel="noopener">Оцінювання і правила використання ШІ</a></li>
+    <li><span class="num">→</span><a class="ttl" href="kurs.html">Оцінювання і правила використання ШІ</a></li>
   </ol>
 </section>
 
@@ -532,3 +613,5 @@ ol.topics.pr-list li{grid-template-columns:3.2rem minmax(0,1fr) auto}
   };
 })();
 </script>
+</body>
+</html>
