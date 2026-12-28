@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах · Парадигми та технології програмування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<style>
+/* Розкладка в дусі mdBook / Rust Book (Brown); світла палітра «сіро-синя» */
+:root {
+  --bg: #ffffff; --side-bg: #f5f6f8; --text: #222733; --muted: #6b7280; --line: #e4e6eb;
+  --accent: #34405a; --link: #3b63b8; --mark: #8fa3c7; --hover: #eceef3;
+  --code-bg: #f6f7f9; --inline-bg: #eef0f3;
+  --c-abstract: #5b6b8c; --c-question: #5b6b8c; --c-success: #5b6b8c; --c-warning: #b0731c;
+  --c-tip: #5b6b8c; --c-example: #5b6b8c; --c-note: #5b6b8c;
+  --haskell: #7a68a8; --prolog: #c45f2c; --java: #3471b8;
+  --side-w: 300px;
+}
+[data-theme="dark"] {
+  --bg: #1f2430; --side-bg: #1a1f29; --text: #dfe3ea; --muted: #9aa3b5; --line: #323a4a;
+  --accent: #b9c6e0; --link: #8fb0f5; --mark: #7f93b8; --hover: #283041;
+  --code-bg: #262c39; --inline-bg: #2b3240;
+  --c-abstract: #a3b3d1; --c-question: #a3b3d1; --c-success: #a3b3d1; --c-warning: #e0b35a;
+  --c-tip: #a3b3d1; --c-example: #a3b3d1; --c-note: #a3b3d1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "PT Sans", "Open Sans", system-ui, sans-serif; }
+
+/* бічна панель зі змістом книги */
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--side-w); overflow-y: auto;
+  background: var(--side-bg); border-right: 1px solid var(--line); padding: 20px 0 40px; font-size: 14.5px; line-height: 1.45;
+  transition: transform .25s; z-index: 20; }
+.sidebar .book { padding: 0 22px 14px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a { display: flex; gap: 8px; padding: 6px 22px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a .num { color: var(--muted); min-width: 1.6em; }
+.sidebar a.current { color: var(--accent); font-weight: 700; border-left-color: var(--mark); background: var(--hover); }
+.sidebar ol.sections a { padding: 4px 22px 4px 50px; font-size: 13.5px; color: var(--muted); }
+.sidebar ol.sections a.h3 { padding-left: 64px; font-size: 13px; }
+.sidebar ol.sections a.active { color: var(--accent); font-weight: 700; }
+body.side-closed .sidebar { transform: translateX(-100%); }
+
+/* верхня панель */
+.page { margin-left: var(--side-w); transition: margin-left .25s; min-height: 100vh; }
+body.side-closed .page { margin-left: 0; }
+.menubar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px;
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.menubar.scrolled { border-bottom-color: var(--line); }
+.menubar button { width: 38px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; font-size: 18px; display: grid; place-items: center; }
+.menubar button:hover { background: var(--hover); color: var(--text); }
+.menubar .title { flex: 1; text-align: center; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--mark); width: 0; }
+.menu-pop { position: absolute; top: 46px; left: 96px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(20,30,60,.1); padding: 4px; display: none; }
+.menu-pop.open { display: block; }
+.menu-pop button { width: auto; height: auto; padding: 6px 16px; font-size: 14px; display: block; text-align: left; width: 100%; color: var(--text); }
+.search { display: none; padding: 8px 0 0; }
+.search.open { display: block; }
+.search input { width: 100%; font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); }
+mark.hit { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 2px; }
+
+/* основний текст */
+main { max-width: 750px; margin: 0 auto; padding: 12px 24px 80px; }
+main h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 24px; color: var(--accent); }
+main h2 { font-size: 1.5rem; line-height: 1.3; margin: 52px 0 14px; color: var(--accent); }
+main h3 { font-size: 1.18rem; margin: 34px 0 10px; color: var(--accent); }
+main h2 a.anchor, main h3 a.anchor { color: inherit; text-decoration: none; }
+main h2 a.anchor:hover::after, main h3 a.anchor:hover::after { content: " #"; color: var(--muted); }
+main hr { display: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.wikilink { border-bottom: 1px dashed var(--link); }
+a.wikilink:hover { text-decoration: none; }
+.wikilink-off { font-style: italic; }
+strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; display: block; overflow-x: auto; }
+th, td { padding: 7px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side-bg); font-weight: 700; }
+code { font-family: "PT Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  font-size: .87em; background: var(--inline-bg); padding: 1px 5px; border-radius: 4px; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* код */
+.code { position: relative; margin: 18px 0; background: var(--code-bg); border-radius: 6px; }
+.code pre { margin: 0; padding: 14px 18px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 14.5px; line-height: 1.6; }
+.code pre code.hljs { background: none; padding: 0; }
+.code .tools { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .15s; }
+.code:hover .tools { opacity: 1; }
+.code .lang { font-size: 12px; color: #fff; padding: 0 8px; border-radius: 999px; background: var(--muted); }
+.code .lang.haskell { background: var(--haskell); } .code .lang.prolog { background: var(--prolog); } .code .lang.java { background: var(--java); }
+.code .tools button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 5px; cursor: pointer;
+  font: 12px "PT Sans", sans-serif; padding: 2px 8px; }
+
+/* callout-и: тонка рамка, світлий фон */
+.callout { --c: var(--c-note); margin: 22px 0; border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line));
+  border-radius: 6px; background: color-mix(in srgb, var(--c) 4%, var(--bg)); }
+.callout > summary, .callout > .callout-title { list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; font-weight: 700; color: var(--c); font-size: 15.5px; }
+.callout > summary { cursor: pointer; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::after { content: "›"; margin-left: auto; font-size: 20px; line-height: 1; transition: transform .2s; }
+.callout[open] > summary::after { transform: rotate(90deg); }
+.callout[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--line)); }
+.callout .callout-body { padding: 4px 16px 6px; }
+.callout .callout-body > :first-child { margin-top: 8px; }
+.callout.abstract { --c: var(--c-abstract); } .callout.question { --c: var(--c-question); }
+.callout.success { --c: var(--c-success); } .callout.warning { --c: var(--c-warning); }
+.callout.tip { --c: var(--c-tip); } .callout.example { --c: var(--c-example); } .callout.note { --c: var(--c-note); }
+.callout.question > summary .badge { margin-left: 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* чекліст */
+li:has(> input[type=checkbox]) { list-style: none; margin-left: -20px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--c-success); vertical-align: -3px; margin-right: 8px; cursor: pointer; }
+li.done { color: var(--muted); text-decoration: line-through; }
+.mermaid { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 18px 0; text-align: center; }
+
+/* попередній / наступний розділ */
+.nav-wide a { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+  font-size: 42px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-wide a:hover { color: var(--accent); background: var(--hover); text-decoration: none; }
+.nav-wide .prev { left: calc(var(--side-w) + 8px); } body.side-closed .nav-wide .prev { left: 8px; }
+.nav-wide .next { right: 16px; }
+.nav-narrow { display: none; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.nav-narrow a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+.nav-narrow a.next { text-align: right; }
+.nav-narrow small { display: block; color: var(--muted); }
+@media (max-width: 1200px) { .nav-wide { display: none; } .nav-narrow { display: flex; } }
+@media (max-width: 900px) {
+  .page { margin-left: 0; }
+  body:not(.side-open) .sidebar { transform: translateX(-100%); }
+  body.side-open .sidebar { box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+@media print { .sidebar, .menubar, .nav-wide, .nav-narrow { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+  <div class="book"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+  <ol id="chapters"></ol>
+</nav>
+<div class="page">
+  <header class="menubar" id="menubar">
+    <button id="btn-side" title="Зміст книги">☰</button>
+    <button id="btn-theme" title="Тема">◐</button>
+    <button id="btn-search" title="Пошук у розділі">⌕</button>
+    <div class="menu-pop" id="theme-pop">
+      <button data-t="light">Світла</button>
+      <button data-t="dark">Темна</button>
+    </div>
+    <div class="title"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+    <button id="btn-print" title="Друк">⎙</button>
+    <div class="progress" id="progress"></div>
+  </header>
+  <main>
+    <div class="search" id="search"><input id="q" type="search" placeholder="Пошук у розділі… (Enter — наступний збіг)"></div>
+    <article id="content"></article>
+    <div class="nav-narrow" id="nav-narrow"></div>
+  </main>
+  <div class="nav-wide" id="nav-wide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/haskell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/prolog.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+const MD = "\n# Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах\n\n> [!abstract] Про цей розділ\n> **Після розділу ви зможете:**\n> - пояснити принцип інверсії керування (IoC) і чим фреймворк відрізняється від бібліотеки;\n> - впроваджувати залежності вручну через конструктор і писати тести з фальшивими об'єктами;\n> - написати мінімальний IoC-контейнер на анотаціях і рефлексії;\n> - пояснити, що відбувається за `@Component` і `@Autowired` у Spring, і розібратися в його повідомленнях про помилки;\n> - налаштовувати впровадження залежностей у .NET і порівнювати його зі Spring;\n> - оцінювати переваги й ціну декларативного керування об'єктами.\n>\n> **Час:** ≈ 5 годин самостійної роботи.\n> **Тема програми:** Тема 14 (декларативні фреймворки, анотації для автоматизації, IoC). **Екзаменаційне питання:** 41.\n> **Практикум:** **ЛП8** — розширення IoC-контейнера (див. 16.7).\n\n> [!question]- Вхідний міні-тест\n> 1. Хто викликав методи з анотацією `@Test` у розділі 15 і звідки він знав про клас `MathTests`?\n> 2. Як отримати конструктор класу і викликати його через рефлексію?\n> 3. Що таке інтерфейс і навіщо програмувати «через інтерфейс»?\n> 4. Чим функція вищого порядку в Haskell схожа на об'єкт, переданий у конструктор (розділ 4)?\n>\n> > [!success]- Відповіді\n> > 1. `TestRunner`. Ім'я класу він отримав рядком з командного рядка й завантажив клас через `Class.forName`. Код `MathTests` не викликав `TestRunner` — навпаки.\n> > 2. `cls.getDeclaredConstructors()[0]` (або `getDeclaredConstructor(типи…)`), потім `ctor.newInstance(аргументи)`.\n> > 3. Контракт без реалізації. Код, що залежить від інтерфейсу, працює з будь-якою реалізацією, тому реалізацію можна замінити.\n> > 4. Обидва способи передають **поведінку** ззовні: функція отримує іншу функцію як аргумент, об'єкт — інший об'єкт, що вміє щось робити.\n\n---\n\n## 16.1. Проблема: хто створює залежності\n\nСервіс, що попереджає студентів про низькі бали:\n\n```java\nclass ReportService {\n    private final GradeRepository grades = new DatabaseGrades(\"jdbc:...\");\n    private final Notifier notifier = new EmailNotifier(\"smtp.univ.edu\");\n\n    void warnFailing(String group) { ... }\n}\n```\n\n`ReportService` сам створює свої **залежності** — об'єкти, без яких він не працює. Наслідки:\n\n- **Його неможливо протестувати** без справжньої бази даних і поштового сервера: кожен запуск тесту надсилатиме листи.\n- **Його неможливо переналаштувати**: щоб надсилати SMS замість листів, треба змінювати код `ReportService`.\n- **Він знає забагато**: адресу бази, сервер пошти, які саме класи реалізують інтерфейси. Це не його відповідальність.\n\nРішення — не створювати залежності всередині, а **отримувати їх ззовні**.\n\n---\n\n## 16.2. Інверсія керування\n\n**Інверсія керування** (Inversion of Control, IoC) — принцип, за яким не ваш код керує ходом виконання і викликає бібліотеки, а **зовнішній механізм** викликає ваш код. Його часто називають «голлівудським принципом»: *не дзвоніть нам, ми вам подзвонимо*.\n\n| | Бібліотека | Фреймворк |\n|---|---|---|\n| Хто головний | ваш код | фреймворк |\n| Хто кого викликає | ви викликаєте `Math.sqrt`, `List.sort` | фреймворк викликає ваші методи |\n| Приклад | `java.util`, `System.Linq` | JUnit, Spring, ASP.NET, Android |\n\nМи вже бачили інверсію керування кілька разів:\n\n- **`TestRunner`** (розділ 15) сам знаходив і викликав методи `@Test`. Тест лише оголошував, що він є тестом.\n- **Prolog** (розділи 9–14): ви записуєте факти й правила, а механізм виведення вирішує, коли й у якому порядку їх застосувати.\n- **Обробник події** в інтерфейсі користувача: ви реєструєте функцію, а система викликає її, коли користувач натисне кнопку.\n\nІнверсія керування і декларативність тісно пов'язані: щоб механізм міг викликати ваш код, ви маєте **задекларувати**, що це за код і коли його викликати.\n\n**Впровадження залежностей** (Dependency Injection, DI) — окремий випадок IoC: об'єкт не створює свої залежності, а **отримує готові ззовні**, зазвичай через конструктор. Керування створенням об'єктів «інвертоване»: його передано назовні.\n\n---\n\n## 16.3. Впровадження залежностей вручну\n\nDI не потребує жодного фреймворку:\n\n```java\nimport java.util.*;\n\ninterface GradeRepository { Map<String, Integer> gradesOf(String group); }\ninterface Notifier { void send(String to, String text); }\n\nclass InMemoryGrades implements GradeRepository {\n    public Map<String, Integer> gradesOf(String group) {\n        return new LinkedHashMap<>(Map.of(\"Олена\", 92, \"Петро\", 58, \"Марія\", 75));\n    }\n}\nclass ConsoleNotifier implements Notifier {\n    public void send(String to, String text) { System.out.println(\"[лист для \" + to + \"] \" + text); }\n}\n\nclass ReportService {\n    private final GradeRepository grades;\n    private final Notifier notifier;\n\n    ReportService(GradeRepository grades, Notifier notifier) {   // залежності приходять ззовні\n        this.grades = grades;\n        this.notifier = notifier;\n    }\n\n    void warnFailing(String group) {\n        grades.gradesOf(group).forEach((name, g) -> {\n            if (g < 60) notifier.send(name, \"ваш бал \" + g + \" нижчий за 60\");\n        });\n    }\n}\n\n// фальшивий Notifier для тесту: запам'ятовує, а не надсилає\nclass RecordingNotifier implements Notifier {\n    final List<String> sent = new ArrayList<>();\n    public void send(String to, String text) { sent.add(to); }\n}\n\npublic class App {\n    public static void main(String[] args) {\n        // корінь композиції: тут і лише тут вирішуємо, хто кого використовує\n        ReportService service = new ReportService(new InMemoryGrades(), new ConsoleNotifier());\n        service.warnFailing(\"ІПЗ-21\");\n\n        RecordingNotifier fake = new RecordingNotifier();\n        new ReportService(new InMemoryGrades(), fake).warnFailing(\"ІПЗ-21\");\n        System.out.println(\"тест: надіслано \" + fake.sent);\n    }\n}\n```\n\n```\n[лист для Петро] ваш бал 58 нижчий за 60\nтест: надіслано [Петро]\n```\n\n`ReportService` тепер залежить лише від **інтерфейсів**. Які реалізації підставити, вирішує одне місце програми — **корінь композиції** (composition root), тут метод `main`. Тест підставляє `RecordingNotifier`, і жоден лист не надсилається.\n\nТі самі ідеї в Haskell виглядають природно: залежності — це просто функції, передані аргументом (розділ 4):\n\n```haskell\ndata Env = Env\n  { gradesOf :: String -> IO [(String, Int)]\n  , send     :: String -> String -> IO ()\n  }\n\nwarnFailing :: Env -> String -> IO ()\nwarnFailing env group = do\n  gs <- gradesOf env group\n  mapM_ (\\(name, g) -> send env name (\"ваш бал \" ++ show g ++ \" нижчий за 60\"))\n        [(n, g) | (n, g) <- gs, g < 60]\n```\n\nЗапис `Env` з функціями — це той самий «набір залежностей», що й параметри конструктора `ReportService`. Тест передає `Env` з іншою функцією `send`, яка записує адресатів у `IORef` замість друку, і отримує `тест: надіслано 1 Петро`.\n\n> [!tip] Три способи впровадження\n> - **Через конструктор**: залежності — параметри конструктора, поля `final`. Об'єкт неможливо створити без залежностей. Рекомендований спосіб.\n> - **Через сетер**: `setNotifier(...)` після створення. Залежність можна змінити, але об'єкт якийсь час існує неготовим.\n> - **Через поле**: фреймворк записує значення прямо в приватне поле рефлексією (16.5). Найкоротший запис, але найгірший для тестів.\n\n---\n\n## 16.4. Мінімальний IoC-контейнер\n\nРучне впровадження стає незручним, коли класів сотні: корінь композиції розростається до тисяч рядків `new`. **IoC-контейнер** автоматизує цю роботу. Програміст **декларує**, які класи є компонентами, а контейнер сам з'ясовує, у якому порядку їх створювати й що кому передати.\n\nЗберемо контейнер з того, що знаємо з розділу 15: анотація + рефлексія.\n\n```java\nimport java.lang.annotation.*;\n\n@Retention(RetentionPolicy.RUNTIME)\n@Target(ElementType.TYPE)\npublic @interface Component {}\n```\n\n```java\nimport java.lang.reflect.Constructor;\nimport java.util.*;\n\npublic class Container {\n    private final List<Class<?>> components = new ArrayList<>();\n    private final Map<Class<?>, Object> singletons = new HashMap<>();\n    private final Deque<Class<?>> creating = new ArrayDeque<>();   // для виявлення циклів\n\n    public Container(Class<?>... classes) {\n        for (Class<?> c : classes)\n            if (c.isAnnotationPresent(Component.class)) components.add(c);\n    }\n\n    public <T> T get(Class<T> type) {\n        Class<?> impl = findImplementation(type);\n        Object bean = singletons.get(impl);\n        if (bean == null) {\n            bean = create(impl);\n            singletons.put(impl, bean);\n        }\n        return type.cast(bean);\n    }\n\n    private Class<?> findImplementation(Class<?> type) {\n        List<Class<?>> found = components.stream().filter(type::isAssignableFrom).toList();\n        if (found.isEmpty())\n            throw new IllegalStateException(\"немає компонента типу \" + type.getSimpleName());\n        if (found.size() > 1)\n            throw new IllegalStateException(\"кілька компонентів типу \" + type.getSimpleName() + \": \"\n                + found.stream().map(Class::getSimpleName).toList());\n        return found.get(0);\n    }\n\n    private String chain() {\n        return String.join(\" -> \", creating.stream().map(Class::getSimpleName).toList());\n    }\n\n    private Object create(Class<?> impl) {\n        if (creating.contains(impl))\n            throw new IllegalStateException(\"циклічна залежність: \" + chain() + \" -> \" + impl.getSimpleName());\n        creating.addLast(impl);\n        try {\n            Constructor<?> ctor = impl.getDeclaredConstructors()[0];\n            Object[] args = Arrays.stream(ctor.getParameterTypes()).map(this::get).toArray();\n            System.out.println(\"створюю \" + impl.getSimpleName());\n            return ctor.newInstance(args);\n        } catch (ReflectiveOperationException e) {\n            throw new IllegalStateException(e);\n        } finally {\n            creating.removeLast();\n        }\n    }\n}\n```\n\nЯк він працює:\n\n1. **Реєстрація.** Із переданих класів залишаються ті, що мають `@Component`.\n2. **Пошук реалізації.** `get(Notifier.class)` шукає серед компонентів класи, сумісні з типом (`isAssignableFrom`): для інтерфейсу — його реалізації.\n3. **Рекурсивне створення.** Щоб створити клас, контейнер бере його конструктор, дивиться на **типи параметрів** і для кожного рекурсивно викликає `get`. Так будується **граф залежностей**: `ReportService` потребує `GradeRepository` і `Notifier`, а ті — нічого.\n4. **Одинаки** (singletons). Створений об'єкт запам'ятовується, і наступний `get` повертає той самий.\n5. **Захист від циклів.** Стек `creating` містить класи, що зараз створюються. Повторна зустріч класу в стеку означає цикл.\n\nДо доменних класів з 16.3 додаємо лише анотацію `@Component` над `InMemoryGrades`, `ConsoleNotifier` і `ReportService` (жодних інших змін):\n\n```java\npublic class Main {\n    public static void main(String[] args) {\n        Container c = new Container(ReportService.class, InMemoryGrades.class,\n                                    ConsoleNotifier.class, RecordingNotifier.class);\n        ReportService s = c.get(ReportService.class);\n        s.warnFailing(\"ІПЗ-21\");\n        System.out.println(s == c.get(ReportService.class));\n    }\n}\n```\n\n```\nстворюю InMemoryGrades\nстворюю ConsoleNotifier\nстворюю ReportService\n[лист для Петро] ваш бал 58 нижчий за 60\ntrue\n```\n\nПорядок створення визначив сам контейнер: спершу залежності, потім той, хто від них залежить. `RecordingNotifier` передано контейнеру, але без `@Component` він ігнорується.\n\nДві типові помилки конфігурації:\n\n```\nкілька компонентів типу Notifier: [ConsoleNotifier, RecordingNotifier]\nциклічна залежність: A -> B -> A\n```\n\nПерша — якщо позначити `@Component` і `RecordingNotifier`: контейнер не знає, яку з двох реалізацій передати в `ReportService`. Друга — для класів `@Component class A { A(B b) {} }` і `@Component class B { B(A a) {} }`: щоб створити A, треба B, а щоб створити B, треба A.\n\nПорівняйте з оболонкою експертної системи (розділ 14): контейнер — це «механізм виведення», анотації — «база знань», а пошук реалізацій і рекурсивне створення — обернене виведення від цілі (`ReportService`) до фактів (класів без залежностей). Навіть стек для виявлення циклів той самий, що стек досліджуваних правил для «Навіщо?».\n\n---\n\n## 16.5. Spring\n\n**Spring Framework** — найпоширеніший IoC-контейнер для Java. Його ядро робить те саме, що наш контейнер, але з десятками можливостей зверху.\n\n### Компоненти й контекст\n\n```java\npackage grades;\n\nimport java.util.*;\nimport org.springframework.stereotype.*;\n\ninterface GradeRepository { Map<String, Integer> gradesOf(String group); }\ninterface Notifier { void send(String to, String text); }\n\n@Repository\nclass InMemoryGrades implements GradeRepository {\n    public Map<String, Integer> gradesOf(String group) {\n        return new LinkedHashMap<>(Map.of(\"Олена\", 92, \"Петро\", 58, \"Марія\", 75));\n    }\n}\n\n@Component\nclass ConsoleNotifier implements Notifier {\n    public void send(String to, String text) { System.out.println(\"[лист для \" + to + \"] \" + text); }\n}\n\n@Service\nclass ReportService {\n    private final GradeRepository grades;\n    private final Notifier notifier;\n\n    ReportService(GradeRepository grades, Notifier notifier) {\n        this.grades = grades;\n        this.notifier = notifier;\n    }\n\n    void warnFailing(String group) {\n        grades.gradesOf(group).forEach((name, g) -> {\n            if (g < 60) notifier.send(name, \"ваш бал \" + g + \" нижчий за 60\");\n        });\n    }\n}\n```\n\n```java\npackage grades;\n\nimport org.springframework.context.annotation.*;\n\n@Configuration\n@ComponentScan(\"grades\")\npublic class App {\n    public static void main(String[] args) {\n        try (var ctx = new AnnotationConfigApplicationContext(App.class)) {\n            ReportService s = ctx.getBean(ReportService.class);\n            s.warnFailing(\"ІПЗ-21\");\n            System.out.println(s == ctx.getBean(ReportService.class));\n            for (String name : ctx.getBeanDefinitionNames())\n                if (!name.startsWith(\"org.\")) System.out.println(\"бін: \" + name);\n        }\n    }\n}\n```\n\n```\n[лист для Петро] ваш бал 58 нижчий за 60\ntrue\nбін: app\nбін: consoleNotifier\nбін: inMemoryGrades\nбін: reportService\n```\n\nВідповідність з нашим контейнером:\n\n| Наш контейнер | Spring |\n|---|---|\n| `@Component` | `@Component` і його різновиди `@Service`, `@Repository`, `@Controller` (вони лише уточнюють роль) |\n| список класів у конструкторі `Container` | `@ComponentScan(\"grades\")` — пошук класів з анотаціями в пакеті |\n| `Container.get(T.class)` | `ctx.getBean(T.class)` |\n| одинаки в `HashMap` | біни з областю видимості `singleton` (за замовчуванням) |\n| параметри конструктора | впровадження через конструктор (якщо конструктор один, анотація не потрібна) |\n\nОб'єкти, якими керує Spring, називають **бінами** (beans). Ім'я біна за замовчуванням — ім'я класу з малої літери. Сам клас конфігурації `App` теж бін.\n\n### Дві реалізації: `@Qualifier`\n\nДодамо другий `Notifier`:\n\n```java\n@Component\nclass SmsNotifier implements Notifier {\n    public void send(String to, String text) { System.out.println(\"[SMS для \" + to + \"] \" + text); }\n}\n```\n\nКонтекст не запуститься (стек викликів скорочено):\n\n```\nException in thread \"main\" org.springframework.beans.factory.UnsatisfiedDependencyException:\nError creating bean with name 'reportService' defined in file [...\\grades\\ReportService.class]:\nUnsatisfied dependency expressed through constructor parameter 1:\nNo qualifying bean of type 'grades.Notifier' available: expected single matching bean but found 2: consoleNotifier,smsNotifier\n```\n\nЦе та сама помилка, що в нашому контейнері, з тим самим змістом: «параметр 1 конструктора `reportService` — неоднозначний». Розв'язання — задекларувати вибір:\n\n```java\nReportService(GradeRepository grades, @Qualifier(\"smsNotifier\") Notifier notifier) { ... }\n```\n\n```\n[SMS для Петро] ваш бал 58 нижчий за 60\n```\n\nІнший спосіб — позначити одну з реалізацій `@Primary`: вона вибирається, коли кваліфікатора немає.\n\n### Біни з методів: `@Bean` і області видимості\n\nНе всі класи можна позначити анотацією (наприклад, класи зі сторонніх бібліотек). Тоді бін описують **методом** у класі конфігурації:\n\n```java\nclass Clock {\n    private static int counter = 0;\n    final int id = ++counter;\n}\n\n@Configuration\nclass Config {\n    @Bean\n    @Scope(\"prototype\")\n    Clock clock() { return new Clock(); }\n}\n```\n\n`ctx.getBean(Clock.class).id + \" \" + ctx.getBean(Clock.class).id` дає `1 2`: область видимості `prototype` означає «новий об'єкт для кожного запиту», на відміну від `singleton`. У вебзастосунках є ще `request` і `session`.\n\n### Що відбувається за `@Autowired`\n\nСпосіб, який трапляється в старому коді найчастіше, — впровадження в поля:\n\n```java\n@Service\nclass ReportService {\n    @Autowired private GradeRepository grades;\n    @Autowired private Notifier notifier;\n    ...\n}\n```\n\nПід час створення біна Spring викликає конструктор без параметрів, а потім спеціальний обробник (`AutowiredAnnotationBeanPostProcessor`) проходить полями класу, знаходить `@Autowired`, шукає бін відповідного типу і записує його в приватне поле — `field.setAccessible(true); field.set(bean, value)`. Рівно те, що робив наш валідатор з розділу 15, тільки із записом замість читання.\n\n> [!warning] Пастка: об'єкт, створений через `new`\n> ```java\n> new ReportService().warnFailing(\"ІПЗ-21\");\n> ```\n> ```\n> Exception in thread \"main\" java.lang.NullPointerException:\n> Cannot invoke \"grades.GradeRepository.gradesOf(String)\" because \"this.grades\" is null\n> ```\n> Анотація `@Autowired` сама нічого не робить (розділ 15). Поля заповнює контейнер, і лише для об'єктів, які **він** створив. Об'єкт, створений через `new`, контейнер не бачить, тому поля лишаються `null`. З конструкторним впровадженням така помилка неможлива: `new ReportService()` просто не скомпілюється, бо конструктор вимагає залежностей. Це головна причина, чому сучасна документація Spring рекомендує конструктори.\n\n> [!warning] Пастка: цикл залежностей\n> Для `@Component class A { A(B b) {} }` і `@Component class B { B(A a) {} }`:\n> ```\n> Caused by: org.springframework.beans.factory.BeanCurrentlyInCreationException:\n> Error creating bean with name 'a': Requested bean is currently in creation: Is there an unresolvable circular reference?\n> ```\n> «Бін зараз створюється» — це той самий стек `creating` з нашого контейнера. Цикл у залежностях — зазвичай ознака поганого розподілу відповідальностей: спільну частину A і B варто винести в третій клас.\n\n---\n\n## 16.6. Впровадження залежностей у .NET\n\nУ .NET контейнер вбудовано в платформу (`Microsoft.Extensions.DependencyInjection`), і ним користуються ASP.NET Core, фонові служби й консольні застосунки. Головна відмінність від Spring: **реєстрація в коді**, а не анотаціями.\n\n```csharp\nusing Microsoft.Extensions.DependencyInjection;\n\nvar services = new ServiceCollection();\nservices.AddSingleton<IGradeRepository, InMemoryGrades>();\nservices.AddSingleton<INotifier, ConsoleNotifier>();\nservices.AddTransient<ReportService>();\n\nusing var provider = services.BuildServiceProvider();\n\nvar s1 = provider.GetRequiredService<ReportService>();\ns1.WarnFailing(\"ІПЗ-21\");\nvar s2 = provider.GetRequiredService<ReportService>();\nConsole.WriteLine($\"{ReferenceEquals(s1, s2)} {ReferenceEquals(s1.Notifier, s2.Notifier)}\");\n\npublic interface IGradeRepository { Dictionary<string, int> GradesOf(string group); }\npublic interface INotifier { void Send(string to, string text); }\n\npublic class InMemoryGrades : IGradeRepository\n{\n    public Dictionary<string, int> GradesOf(string group) =>\n        new() { [\"Олена\"] = 92, [\"Петро\"] = 58, [\"Марія\"] = 75 };\n}\n\npublic class ConsoleNotifier : INotifier\n{\n    public void Send(string to, string text) => Console.WriteLine($\"[лист для {to}] {text}\");\n}\n\npublic class ReportService(IGradeRepository grades, INotifier notifier)\n{\n    public INotifier Notifier => notifier;\n\n    public void WarnFailing(string group)\n    {\n        foreach (var (name, g) in grades.GradesOf(group))\n            if (g < 60) notifier.Send(name, $\"ваш бал {g} нижчий за 60\");\n    }\n}\n```\n\n```\n[лист для Петро] ваш бал 58 нижчий за 60\nFalse True\n```\n\n`ReportService` зареєстровано як `Transient` (новий об'єкт щоразу), тому `s1` і `s2` різні. `INotifier` — `Singleton`, тому обидва сервіси отримали той самий об'єкт. `ReportService(IGradeRepository grades, INotifier notifier)` — **первинний конструктор** (C# 12): параметри доступні в усьому класі.\n\nЯкщо забути зареєструвати `INotifier`:\n\n```\nUnhandled exception. System.InvalidOperationException: Unable to resolve service for type 'INotifier' while attempting to activate 'ReportService'.\n```\n\n| | Spring | .NET |\n|---|---|---|\n| Як оголосити компонент | анотація на класі (`@Component`) + сканування | рядок реєстрації (`AddSingleton<I, C>()`) |\n| Вибір реалізації | `@Qualifier`, `@Primary` | остання зареєстрована; ключові сервіси (`AddKeyedSingleton`) |\n| Області видимості | `singleton`, `prototype`, `request`, `session` | `Singleton`, `Transient`, `Scoped` |\n| Впровадження | конструктор, поле, сетер | лише конструктор |\n| Метадані | анотації, читаються рефлексією | реєстрація в коді; рефлексія — для конструкторів |\n\nОбидва підходи декларативні: програміст описує, **що** є в системі і **яких** залежностей потребує кожен клас, а контейнер вирішує, **як** і **коли** все створити. Різниця в тому, де живе опис: на самих класах (Spring) чи в одному місці — корені композиції (.NET).\n\n---\n\n## 16.7. Ціна декларативності і до лабораторної\n\n### Що дає контейнер\n\n- **Слабке зв'язування**: класи знають лише інтерфейси.\n- **Тестованість**: у тестах підставляються фальшиві реалізації.\n- **Конфігурація без зміни коду**: інша реалізація, інша область видимості — інша декларація.\n- **Наскрізні можливості**: оскільки об'єкти створює контейнер, він може «обгорнути» їх — додати транзакції (`@Transactional`), кешування (`@Cacheable`), журналювання. Цим займається аспектно-орієнтоване програмування (AOP), що в Spring теж керується анотаціями.\n\n### Чим платимо\n\n- **Помилки під час запуску, а не компіляції.** Неоднозначна чи відсутня залежність, цикл — усе це компілятор пропускає; помилка з'являється, коли стартує контекст.\n- **Неявність.** Щоб зрозуміти, яка реалізація прийде в конструктор, треба знати всі компоненти в усіх просканованих пакетах. Код «не читається згори донизу».\n- **Швидкодія запуску.** Сканування класів і рефлексія сповільнюють старт; тому з'явилися підходи, що будують граф залежностей під час компіляції (Dagger у Java, генератори коду в .NET, режим AOT у Spring).\n- **Антипатерн «локатор сервісів».** Передати в клас сам контейнер і викликати `ctx.getBean(...)` всередині — означає повернути приховані залежності, від яких DI мав рятувати. Контейнер викликають лише в корені композиції.\n\n### До лабораторної\n\nЛабораторна **ЛП8** — розширення контейнера з 16.4: вибір за іменем, ліниве створення, профілі тощо. Умова, 10 варіантів і розподіл балів — на <a class=\"wikilink\" href=\"lp8.html\">сторінці роботи<\/a>.\n\nСпершу визначте, **на якому кроці** контейнера працює ваше розширення: під час реєстрації компонентів, пошуку реалізації, створення об'єкта чи після нього. Тоді зміниться один метод, а не всі.\n\n> [!example] Вправа 16.1. Контейнер\n> 1. Додайте до нашого контейнера підтримку анотації `@Prototype`: якщо клас нею позначено, `get` щоразу створює новий об'єкт.\n> 2. Що станеться, якщо в контейнер передати клас з двома конструкторами? Як це вирішує Spring?\n> 3. Чому наш контейнер не виявив би цикл, якби одинаки кешувалися **до** виклику конструктора?\n>\n> > [!success]- Відповіді\n> > 1. У `get`: `if (impl.isAnnotationPresent(Prototype.class)) return type.cast(create(impl));` — перед перевіркою кешу `singletons`.\n> > 2. `getDeclaredConstructors()[0]` візьме один із них — порядок не гарантовано (розділ 15), тож поведінка непередбачувана. Spring вимагає позначити потрібний конструктор `@Autowired`, якщо їх кілька, інакше шукає конструктор без параметрів і, не знайшовши, зупиняється з `BeanInstantiationException: Failed to instantiate [...]: No default constructor found`.\n> > 3. Об'єкт ще не можна покласти в кеш, поки його конструктор не викликано: для виклику потрібні аргументи, тобто залежності. Тому під час створення об'єкта його немає в кеші, і стек `creating` — єдиний спосіб побачити, що ми вже «всередині» цього класу.\n\n> [!example] Вправа 16.2. Spring і .NET\n> 1. Як у Spring зробити так, щоб без `@Qualifier` використовувався `SmsNotifier`?\n> 2. Які три області видимості є в .NET і чим `Scoped` відрізняється від двох інших?\n> 3. Перепишіть `services.AddSingleton<INotifier, ConsoleNotifier>()` так, щоб об'єкт створювався фабричною функцією з параметром (наприклад, префіксом повідомлення).\n>\n> > [!success]- Відповіді\n> > 1. Позначити `SmsNotifier` анотацією `@Primary`.\n> > 2. `Singleton` — один на весь застосунок; `Transient` — новий щоразу; `Scoped` — один у межах області (scope), яку створює `provider.CreateScope()`; у вебзастосунку область — це один HTTP-запит.\n> > 3. `services.AddSingleton<INotifier>(sp => new PrefixNotifier(\"[ПТП] \"));` — замість типу передається функція, що отримує провайдер і повертає об'єкт.\n\n---\n\n## Підсумок\n\n- **Інверсія керування**: не ваш код викликає механізм, а механізм — ваш код. Фреймворк, на відміну від бібліотеки, керує ходом виконання.\n- **Впровадження залежностей**: об'єкт отримує залежності ззовні (найкраще — через конструктор) і залежить лише від інтерфейсів. Рішення про реалізації — в одному місці, корені композиції.\n- **IoC-контейнер** = анотації (декларація компонентів) + рефлексія (аналіз конструкторів) + рекурсивне створення графа залежностей + кеш одинаків + виявлення циклів.\n- **Spring**: `@Component`/`@Service`/`@Repository`, `@ComponentScan`, `AnnotationConfigApplicationContext`, `@Qualifier`, `@Primary`, `@Bean`, `@Scope`. `@Autowired` на полях — запис у поле рефлексією; працює лише для бінів, створених контейнером.\n- **.NET**: `ServiceCollection`, `AddSingleton`/`AddTransient`/`AddScoped`, лише конструкторне впровадження, реєстрація в коді.\n- **Ціна**: помилки під час запуску, неявність, повільніший старт. Контейнер використовують лише в корені композиції.\n\n> [!question]- Самоперевірка (у форматі екзаменаційних питань)\n> 1. *(Пит. 41)* Сформулюйте принцип інверсії керування. Чим фреймворк відрізняється від бібліотеки? Наведіть приклади IoC.\n> 2. *(Пит. 41)* Що таке впровадження залежностей? Які є способи впровадження і який рекомендований?\n> 3. *(Пит. 41)* Як працює IoC-контейнер? Опишіть алгоритм створення об'єкта з залежностями.\n> 4. *(Пит. 41)* Що відбувається за анотаціями `@Component` і `@Autowired` у Spring?\n> 5. *(Пит. 41)* У чому полягає декларативний підхід до керування об'єктами? Порівняйте Spring і .NET.\n> 6. *(Пит. 41)* Які недоліки DI-контейнерів? Що таке антипатерн «локатор сервісів»?\n>\n> > [!success]- Короткі відповіді\n> > 1. Не ваш код керує ходом виконання, а зовнішній механізм викликає ваш код («не дзвоніть нам — ми вам подзвонимо»). Бібліотеку викликаєте ви, фреймворк викликає вас. Приклади: JUnit, обробники подій, механізм виведення Prolog, DI-контейнер.\n> > 2. Об'єкт не створює залежностей, а отримує їх ззовні. Через конструктор (рекомендовано: об'єкт завжди готовий, поля `final`, легко тестувати), сетер, поле.\n> > 3. Знайти реалізацію запитаного типу серед компонентів; якщо є в кеші — повернути; інакше взяти конструктор, для кожного типу параметра рекурсивно отримати об'єкт, викликати конструктор, покласти в кеш. Помилки: немає реалізації, кілька реалізацій, цикл (стек «зараз створюються»).\n> > 4. `@ComponentScan` знаходить класи з `@Component` і реєструє їх як біни. При створенні біна Spring аналізує конструктор і через рефлексію підставляє біни відповідних типів; для `@Autowired` на полі — записує бін у поле через `setAccessible` + `set`. Об'єкти, створені через `new`, Spring не обробляє.\n> > 5. Програміст описує, що є в системі і чого потребує кожен клас; контейнер вирішує, як і коли створювати. Spring: анотації на класах + сканування. .NET: реєстрація в коді (`AddSingleton` тощо), лише конструктори.\n> > 6. Помилки конфігурації видно лише під час запуску; неявність зв'язків; повільніший старт. Локатор сервісів — коли клас сам звертається до контейнера по залежності; залежності знову приховані.\n\n> [!example]- Картки для повторення\n> - **IoC** — механізм викликає ваш код.\n> - **DI** — залежності приходять ззовні; найкраще — через конструктор.\n> - **Корінь композиції** — єдине місце, де вирішують, хто кого використовує.\n> - **Контейнер** — анотації + рефлексія + рекурсія + кеш + стек проти циклів.\n> - **`@Qualifier` / `@Primary`** — вибір між кількома реалізаціями.\n> - **`singleton` / `prototype`** — один об'єкт / новий щоразу.\n> - **`@Autowired` на полі + `new`** — поля `null`.\n> - **.NET** — `AddSingleton` / `AddTransient` / `AddScoped`.\n\n---\n\n## Що далі\n\nУ **розділі 17** декларативний підхід виходить за межі однієї програми: **сервіси й контракти** — опис мережевих інтерфейсів (WSDL, OpenAPI), з якого генерується і документація, і код клієнта.\n\n## Література до розділу\n\n**Основна**\n\n- Microsoft Learn. *Dependency injection in .NET*: https://learn.microsoft.com/dotnet/core/extensions/dependency-injection\n- Walls C. *Spring in Action.* 6th ed. — Manning, 2022. — Докладний посібник зі Spring.\n\n**Додаткова**\n\n- Fowler M. *Inversion of Control Containers and the Dependency Injection pattern.* — 2004: https://martinfowler.com/articles/injection.html\n- Seemann M., van Deursen S. *Dependency Injection Principles, Practices, and Patterns.* — Manning, 2019. — Корінь композиції, локатор сервісів як антипатерн, області видимості.\n- Spring Framework Reference Documentation. — Розділ «The IoC Container»: https://docs.spring.io/spring-framework/reference/core/beans.html\n- Johnson R., Foote B. *Designing Reusable Classes* // Journal of Object-Oriented Programming. — 1988. — Vol. 1, № 2. — P. 22–35. — Одне з перших формулювань інверсії керування у фреймворках.\n- Spilca L. *Spring Start Here.* — Manning, 2021. — Вступ до Spring для початківців: контекст, біни, впровадження залежностей.\n\nПопередній розділ: <a class=\"wikilink\" href=\"rozdil-15.html\">Розділ 15. Метадані та анотації<\/a> · Наступний розділ: <a class=\"wikilink\" href=\"rozdil-17.html\">Розділ 17. Веб-сервіси та SOA<\/a>\n";
+const BOOK = {"chapters": [{"title": "Розділ 0. Вступ: парадигми, інструменти, правила гри", "href": "rozdil-0.html"}, {"title": "Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу", "href": "rozdil-1.html"}, {"title": "Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку", "href": "rozdil-2.html"}, {"title": "Розділ 3. Поліморфізм у Haskell. Поліморфні типи та функції, параметричний поліморфізм, автоматичне виведення типів", "href": "rozdil-3.html"}, {"title": "Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry", "href": "rozdil-4.html"}, {"title": "Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів", "href": "rozdil-5.html"}, {"title": "Розділ 6. Ефективна обробка даних. Ліниві обчислення, нескінченні списки та List comprehension", "href": "rozdil-6.html"}, {"title": "Розділ 7. Монадні обчислення. Введення-виведення та обробка виключень (Maybe)", "href": "rozdil-7.html"}, {"title": "Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація", "href": "rozdil-8.html"}, {"title": "Розділ 9. «Чистий» (недетермінований) Пролог. Синтаксис, логічна (декларативна) семантика, факти, правила та запити", "href": "rozdil-9.html"}, {"title": "Розділ 10. Операційна семантика Пролог-програм. Алгоритм уніфікації, стратегія пошуку та дерево виводу", "href": "rozdil-10.html"}, {"title": "Розділ 11. Пролог-процесори. Особливості обчислень, механізм відкатів (backtracking), керування відкатами", "href": "rozdil-11.html"}, {"title": "Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги", "href": "rozdil-12.html"}, {"title": "Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра", "href": "rozdil-13.html"}, {"title": "Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність", "href": "rozdil-14.html"}, {"title": "Практикум. Лабораторні роботи ЛП1–ЛП9", "href": "zadachi.html"}, {"title": "Практикум. ЛП1 — Списки", "href": "lp1.html"}, {"title": "Практикум. ЛП2 — Додаткові задачі про списки", "href": "lp2.html"}, {"title": "Практикум. ЛП3 — Скінченні автомати", "href": "lp3.html"}, {"title": "Практикум. ЛП4 — Контекстно-вільні граматики", "href": "lp4.html"}, {"title": "Практикум. ЛП5 — Maybe-функції", "href": "lp5.html"}, {"title": "Практикум. ЛП6 — Експертна система", "href": "lp6.html"}, {"title": "Практикум. ЛП7 — Власна анотація", "href": "lp7.html"}, {"title": "Практикум. ЛП8 — IoC-контейнер", "href": "lp8.html"}, {"title": "Практикум. ЛП9 — Сервіс за специфікацією OpenAPI", "href": "lp9.html"}, {"title": "Практикум. Той самий алгоритм у трьох парадигмах", "href": "praktykum.html"}, {"title": "Розділ 15. Метадані та анотації. Рефлексія об'єктів, декларативний стиль у Java, створення та використання власних анотацій", "href": "rozdil-15.html"}, {"title": "Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах", "href": "rozdil-16.html"}, {"title": "Розділ 17. Веб-сервіси та SOA. Декларативний опис сервісів (SOAP/REST), стандарти документування (WSDL/OpenAPI)", "href": "rozdil-17.html"}, {"title": "Екзамен. Задачі, критерії й тренувальні білети", "href": "ekzamen.html"}, {"title": "Додаток. Одна задача — 41 стиль", "href": "dodatok.html"}], "current": 27};   // [{file, title, href}], поточний розділ — BOOK.current
+const LANG_NAMES = { haskell: "Haskell", prolog: "Prolog", c: "C", java: "Java", markdown: "Markdown" };
+
+const root = document.getElementById("content");
+root.innerHTML = marked.parse(MD, { gfm: true });
+
+// callout-и Obsidian: > [!type]± Заголовок
+root.querySelectorAll("blockquote").forEach(bq => {
+  const p = bq.firstElementChild;
+  if (!p || p.tagName !== "P") return;
+  const m = p.innerHTML.match(/^\[!(\w+)\]([+-]?)\s*([^\n]*)\n?/);
+  if (!m) return;
+  const [whole, type, fold, title] = m;
+  const collapsible = fold !== "";
+  const box = document.createElement(collapsible ? "details" : "div");
+  box.className = "callout " + type.toLowerCase();
+  if (fold === "+") box.open = true;
+  const head = document.createElement(collapsible ? "summary" : "div");
+  if (!collapsible) head.className = "callout-title";
+  head.innerHTML = `<span>${title}</span>`;
+  const body = document.createElement("div");
+  body.className = "callout-body";
+  p.innerHTML = p.innerHTML.slice(whole.length);
+  if (!p.innerHTML.trim()) p.remove();
+  while (bq.firstChild) body.appendChild(bq.firstChild);
+  box.append(head, body);
+  bq.replaceWith(box);
+});
+
+// код: підсвітка, мітка мови, копіювання (з'являються при наведенні); mermaid
+root.querySelectorAll("pre > code").forEach(code => {
+  const pre = code.parentElement;
+  const lang = (code.className.match(/language-(\w+)/) || [])[1] || "";
+  if (lang === "mermaid") {
+    const div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent;
+    pre.replaceWith(div);
+    return;
+  }
+  if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  const tools = document.createElement("div");
+  tools.className = "tools";
+  tools.innerHTML = (lang ? `<span class="lang ${lang}">${LANG_NAMES[lang] || lang}</span>` : "")
+    + `<button title="Скопіювати">Скопіювати</button>`;
+  tools.querySelector("button").onclick = e => {
+    navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = "Скопійовано ✓";
+    setTimeout(() => e.target.textContent = "Скопіювати", 1500);
+  };
+  pre.replaceWith(wrap);
+  wrap.append(pre, tools);
+});
+
+// чекліст із збереженням стану
+root.querySelectorAll('input[type=checkbox]').forEach((cb, i) => {
+  const key = "ptp:" + document.title + ":cb" + i;
+  cb.disabled = false;
+  cb.checked = localStorage.getItem(key) === "1";
+  const li = cb.closest("li");
+  const sync = () => li && li.classList.toggle("done", cb.checked);
+  sync();
+  cb.onchange = () => { localStorage.setItem(key, cb.checked ? "1" : "0"); sync(); };
+});
+
+// бічний зміст: усі розділи книги, у поточному — його підрозділи
+const heads = [...root.querySelectorAll("h2, h3")];
+// сталий якір із назви; те саме правило — у build.py (slug)
+const headSlug = t => { const m = t.match(/^ЛП(\d)\. /); return m ? "lp" + m[1] : t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, ""); };
+heads.forEach((h, i) => {
+  const slug = headSlug(h.textContent.trim());
+  h.id = "s" + i;
+  h.innerHTML = `<span id="${slug}"></span><a class="anchor" href="#s${i}">${h.innerHTML}</a>`;
+});
+// текст малює скрипт, тож до якоря з адреси прокручуємо вже після цього
+// (і ще раз, коли довантажаться шрифти й сторінка, якщо читач сам не почав гортати)
+if (location.hash) {
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => addEventListener(e, () => touched = true, { once: true, passive: true }));
+  const go = () => touched || document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  setTimeout(go, 0);
+  document.fonts.ready.then(go);
+  addEventListener("load", () => document.fonts.ready.then(() => setTimeout(go, 50)));
+}
+const chapters = document.getElementById("chapters");
+let sectionLinks = [];
+BOOK.chapters.forEach((ch, i) => {
+  const li = document.createElement("li");
+  const m = ch.title.match(/^(Розділ\s+(\d+)|Практикум|Екзамен|Додаток)\.?\s*(.*)$/);
+  const num = m ? (m[2] !== undefined ? m[2] + "." : m[1][0] + ".") : "";
+  const name = m ? m[3].split(/[.:]\s/)[0] : ch.title;
+  const a = document.createElement(ch.href ? "a" : "span");
+  if (ch.href) a.href = i === BOOK.current ? "#" : ch.href;
+  a.innerHTML = `<span class="num">${num}</span><span>${name || ch.title}</span>`;
+  if (!ch.href) a.style.cssText = "display:flex;gap:8px;padding:6px 22px;color:var(--muted)";
+  li.appendChild(a);
+  if (i === BOOK.current) {
+    a.classList.add("current");
+    a.onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+    const ol = document.createElement("ol");
+    ol.className = "sections";
+    heads.forEach(h => {
+      const s = document.createElement("a");
+      s.href = "#" + h.id;
+      s.textContent = h.textContent;
+      s.className = h.tagName.toLowerCase();
+      ol.appendChild(document.createElement("li")).appendChild(s);
+      sectionLinks.push(s);
+    });
+    li.appendChild(ol);
+  }
+  chapters.appendChild(li);
+});
+setTimeout(() => document.querySelector(".sidebar a.current")?.scrollIntoView({ block: "center" }), 0);
+
+// попередній / наступний
+const prev = BOOK.chapters[BOOK.current - 1], next = BOOK.chapters[BOOK.current + 1];
+const short = t => { const m = t.match(/^((?:Розділ\s+\d+|Практикум|Екзамен|Додаток)\.\s*)?(.*)$/); return (m[1] || "") + m[2].split(/[.:]\s/)[0]; };
+const wide = document.getElementById("nav-wide"), narrow = document.getElementById("nav-narrow");
+if (prev && prev.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}" title="${short(prev.title)}">‹</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}"><small>‹ Попередній</small>${short(prev.title)}</a>`);
+} else narrow.insertAdjacentHTML("beforeend", "<span></span>");
+if (next && next.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}" title="${short(next.title)}">›</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}"><small>Наступний ›</small>${short(next.title)}</a>`);
+}
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowLeft" && prev?.href) location.href = prev.href;
+  if (e.key === "ArrowRight" && next?.href) location.href = next.href;
+});
+
+// прогрес читання, тінь панелі, активний підрозділ
+const menubar = document.getElementById("menubar");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  menubar.classList.toggle("scrolled", scrollY > 4);
+  let cur = -1;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+  sectionLinks.forEach((a, i) => a.classList.toggle("active", i === cur));
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// бічна панель
+const narrowScreen = () => innerWidth <= 900;
+if (localStorage.getItem("ptp:side") === "closed") document.body.classList.add("side-closed");
+document.getElementById("btn-side").onclick = () => {
+  if (narrowScreen()) { document.body.classList.toggle("side-open"); return; }
+  const closed = document.body.classList.toggle("side-closed");
+  localStorage.setItem("ptp:side", closed ? "closed" : "open");
+};
+document.getElementById("sidebar").addEventListener("click", e => {
+  if (narrowScreen() && e.target.closest("a")) document.body.classList.remove("side-open");
+});
+
+// пошук у розділі
+const searchBox = document.getElementById("search"), q = document.getElementById("q");
+let hits = [], hitIdx = -1;
+function clearHits() { root.querySelectorAll("mark.hit").forEach(m => m.replaceWith(m.textContent)); root.normalize(); hits = []; hitIdx = -1; }
+function find(text) {
+  clearHits();
+  if (text.length < 2) return;
+  const low = text.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    let i, node = n;
+    while ((i = node.textContent.toLowerCase().indexOf(low)) >= 0) {
+      const hit = node.splitText(i);
+      node = hit.splitText(text.length);
+      const mk = document.createElement("mark");
+      mk.className = "hit";
+      hit.replaceWith(mk);
+      mk.appendChild(hit);
+      hits.push(mk);
+    }
+  });
+}
+function jump() {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + 1) % hits.length;
+  const d = hits[hitIdx].closest("details");
+  if (d) d.open = true;
+  hits[hitIdx].scrollIntoView({ block: "center" });
+}
+q.addEventListener("input", () => { find(q.value.trim()); jump(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") jump(); if (e.key === "Escape") toggleSearch(false); });
+function toggleSearch(on) {
+  searchBox.classList.toggle("open", on);
+  if (on) { scrollTo({ top: 0 }); q.focus(); } else { q.value = ""; clearHits(); }
+}
+document.getElementById("btn-search").onclick = () => toggleSearch(!searchBox.classList.contains("open"));
+addEventListener("keydown", e => { if (e.key === "s" && !e.target.closest("input, textarea")) { e.preventDefault(); toggleSearch(true); } });
+
+document.getElementById("btn-print").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = true); print(); };
+
+
+
+// тема
+const pop = document.getElementById("theme-pop");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("hl-light").disabled = t === "dark";
+  document.getElementById("hl-dark").disabled = t !== "dark";
+  localStorage.setItem("ptp:theme", t);
+}
+setTheme(localStorage.getItem("ptp:theme") || "light");
+document.getElementById("btn-theme").onclick = e => { e.stopPropagation(); pop.classList.toggle("open"); };
+pop.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const had = document.querySelector(".mermaid") && b.dataset.t !== document.documentElement.dataset.theme;
+  setTheme(b.dataset.t);
+  pop.classList.remove("open");
+  if (had) location.reload();   // mermaid перемальовує схеми лише при завантаженні
+});
+addEventListener("click", () => pop.classList.remove("open"));
+
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "neutral",
+    themeVariables: { fontFamily: "PT Sans, sans-serif" } });
+  mermaid.run({ querySelector: ".mermaid" });
+}
+</script>
+</body>
+</html>

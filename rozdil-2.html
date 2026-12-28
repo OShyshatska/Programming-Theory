@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку · Парадигми та технології програмування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<style>
+/* Розкладка в дусі mdBook / Rust Book (Brown); світла палітра «сіро-синя» */
+:root {
+  --bg: #ffffff; --side-bg: #f5f6f8; --text: #222733; --muted: #6b7280; --line: #e4e6eb;
+  --accent: #34405a; --link: #3b63b8; --mark: #8fa3c7; --hover: #eceef3;
+  --code-bg: #f6f7f9; --inline-bg: #eef0f3;
+  --c-abstract: #5b6b8c; --c-question: #5b6b8c; --c-success: #5b6b8c; --c-warning: #b0731c;
+  --c-tip: #5b6b8c; --c-example: #5b6b8c; --c-note: #5b6b8c;
+  --haskell: #7a68a8; --prolog: #c45f2c; --java: #3471b8;
+  --side-w: 300px;
+}
+[data-theme="dark"] {
+  --bg: #1f2430; --side-bg: #1a1f29; --text: #dfe3ea; --muted: #9aa3b5; --line: #323a4a;
+  --accent: #b9c6e0; --link: #8fb0f5; --mark: #7f93b8; --hover: #283041;
+  --code-bg: #262c39; --inline-bg: #2b3240;
+  --c-abstract: #a3b3d1; --c-question: #a3b3d1; --c-success: #a3b3d1; --c-warning: #e0b35a;
+  --c-tip: #a3b3d1; --c-example: #a3b3d1; --c-note: #a3b3d1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "PT Sans", "Open Sans", system-ui, sans-serif; }
+
+/* бічна панель зі змістом книги */
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--side-w); overflow-y: auto;
+  background: var(--side-bg); border-right: 1px solid var(--line); padding: 20px 0 40px; font-size: 14.5px; line-height: 1.45;
+  transition: transform .25s; z-index: 20; }
+.sidebar .book { padding: 0 22px 14px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a { display: flex; gap: 8px; padding: 6px 22px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a .num { color: var(--muted); min-width: 1.6em; }
+.sidebar a.current { color: var(--accent); font-weight: 700; border-left-color: var(--mark); background: var(--hover); }
+.sidebar ol.sections a { padding: 4px 22px 4px 50px; font-size: 13.5px; color: var(--muted); }
+.sidebar ol.sections a.h3 { padding-left: 64px; font-size: 13px; }
+.sidebar ol.sections a.active { color: var(--accent); font-weight: 700; }
+body.side-closed .sidebar { transform: translateX(-100%); }
+
+/* верхня панель */
+.page { margin-left: var(--side-w); transition: margin-left .25s; min-height: 100vh; }
+body.side-closed .page { margin-left: 0; }
+.menubar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px;
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.menubar.scrolled { border-bottom-color: var(--line); }
+.menubar button { width: 38px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; font-size: 18px; display: grid; place-items: center; }
+.menubar button:hover { background: var(--hover); color: var(--text); }
+.menubar .title { flex: 1; text-align: center; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--mark); width: 0; }
+.menu-pop { position: absolute; top: 46px; left: 96px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(20,30,60,.1); padding: 4px; display: none; }
+.menu-pop.open { display: block; }
+.menu-pop button { width: auto; height: auto; padding: 6px 16px; font-size: 14px; display: block; text-align: left; width: 100%; color: var(--text); }
+.search { display: none; padding: 8px 0 0; }
+.search.open { display: block; }
+.search input { width: 100%; font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); }
+mark.hit { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 2px; }
+
+/* основний текст */
+main { max-width: 750px; margin: 0 auto; padding: 12px 24px 80px; }
+main h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 24px; color: var(--accent); }
+main h2 { font-size: 1.5rem; line-height: 1.3; margin: 52px 0 14px; color: var(--accent); }
+main h3 { font-size: 1.18rem; margin: 34px 0 10px; color: var(--accent); }
+main h2 a.anchor, main h3 a.anchor { color: inherit; text-decoration: none; }
+main h2 a.anchor:hover::after, main h3 a.anchor:hover::after { content: " #"; color: var(--muted); }
+main hr { display: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.wikilink { border-bottom: 1px dashed var(--link); }
+a.wikilink:hover { text-decoration: none; }
+.wikilink-off { font-style: italic; }
+strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; display: block; overflow-x: auto; }
+th, td { padding: 7px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side-bg); font-weight: 700; }
+code { font-family: "PT Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  font-size: .87em; background: var(--inline-bg); padding: 1px 5px; border-radius: 4px; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* код */
+.code { position: relative; margin: 18px 0; background: var(--code-bg); border-radius: 6px; }
+.code pre { margin: 0; padding: 14px 18px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 14.5px; line-height: 1.6; }
+.code pre code.hljs { background: none; padding: 0; }
+.code .tools { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .15s; }
+.code:hover .tools { opacity: 1; }
+.code .lang { font-size: 12px; color: #fff; padding: 0 8px; border-radius: 999px; background: var(--muted); }
+.code .lang.haskell { background: var(--haskell); } .code .lang.prolog { background: var(--prolog); } .code .lang.java { background: var(--java); }
+.code .tools button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 5px; cursor: pointer;
+  font: 12px "PT Sans", sans-serif; padding: 2px 8px; }
+
+/* callout-и: тонка рамка, світлий фон */
+.callout { --c: var(--c-note); margin: 22px 0; border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line));
+  border-radius: 6px; background: color-mix(in srgb, var(--c) 4%, var(--bg)); }
+.callout > summary, .callout > .callout-title { list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; font-weight: 700; color: var(--c); font-size: 15.5px; }
+.callout > summary { cursor: pointer; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::after { content: "›"; margin-left: auto; font-size: 20px; line-height: 1; transition: transform .2s; }
+.callout[open] > summary::after { transform: rotate(90deg); }
+.callout[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--line)); }
+.callout .callout-body { padding: 4px 16px 6px; }
+.callout .callout-body > :first-child { margin-top: 8px; }
+.callout.abstract { --c: var(--c-abstract); } .callout.question { --c: var(--c-question); }
+.callout.success { --c: var(--c-success); } .callout.warning { --c: var(--c-warning); }
+.callout.tip { --c: var(--c-tip); } .callout.example { --c: var(--c-example); } .callout.note { --c: var(--c-note); }
+.callout.question > summary .badge { margin-left: 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* чекліст */
+li:has(> input[type=checkbox]) { list-style: none; margin-left: -20px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--c-success); vertical-align: -3px; margin-right: 8px; cursor: pointer; }
+li.done { color: var(--muted); text-decoration: line-through; }
+.mermaid { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 18px 0; text-align: center; }
+
+/* попередній / наступний розділ */
+.nav-wide a { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+  font-size: 42px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-wide a:hover { color: var(--accent); background: var(--hover); text-decoration: none; }
+.nav-wide .prev { left: calc(var(--side-w) + 8px); } body.side-closed .nav-wide .prev { left: 8px; }
+.nav-wide .next { right: 16px; }
+.nav-narrow { display: none; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.nav-narrow a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+.nav-narrow a.next { text-align: right; }
+.nav-narrow small { display: block; color: var(--muted); }
+@media (max-width: 1200px) { .nav-wide { display: none; } .nav-narrow { display: flex; } }
+@media (max-width: 900px) {
+  .page { margin-left: 0; }
+  body:not(.side-open) .sidebar { transform: translateX(-100%); }
+  body.side-open .sidebar { box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+@media print { .sidebar, .menubar, .nav-wide, .nav-narrow { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+  <div class="book"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+  <ol id="chapters"></ol>
+</nav>
+<div class="page">
+  <header class="menubar" id="menubar">
+    <button id="btn-side" title="Зміст книги">☰</button>
+    <button id="btn-theme" title="Тема">◐</button>
+    <button id="btn-search" title="Пошук у розділі">⌕</button>
+    <div class="menu-pop" id="theme-pop">
+      <button data-t="light">Світла</button>
+      <button data-t="dark">Темна</button>
+    </div>
+    <div class="title"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+    <button id="btn-print" title="Друк">⎙</button>
+    <div class="progress" id="progress"></div>
+  </header>
+  <main>
+    <div class="search" id="search"><input id="q" type="search" placeholder="Пошук у розділі… (Enter — наступний збіг)"></div>
+    <article id="content"></article>
+    <div class="nav-narrow" id="nav-narrow"></div>
+  </main>
+  <div class="nav-wide" id="nav-wide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/haskell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/prolog.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+const MD = "\n# Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку\n\n> [!abstract] Про цей розділ\n> **Після розділу ви зможете:**\n> - визначати функцію кількома рівняннями і пояснювати, як Haskell вибирає потрібне;\n> - записувати зразки для чисел, кортежів і списків, зокрема `[]`, `(x:xs)`, `_` і `ім'я@зразок`;\n> - бачити помилки порядку рівнянь і неповних зразків за попередженнями GHC;\n> - писати рекурсивні функції над числами й списками та обчислювати їх «вручну» переписуванням;\n> - використовувати акумулятор і лічильник позиції як додатковий аргумент;\n> - пояснювати, що таке нерухома точка функції, і програмувати ітерацію до стабілізації.\n>\n> **Час:** ≈ 5 годин самостійної роботи.\n> **Тема програми:** Тема 2. **Екзаменаційні питання:** 5, 6.\n> **Практикум:** **ЛП1** (списки), обчислення варіанту **ЛП5**; ідея нерухомої точки — для **ЛП3–ЛП4**.\n\n> [!question]- Вхідний міні-тест\n> 1. Як у математиці визначають факторіал «за випадками»?\n> 2. Що поверне `head []` у GHCi?\n> 3. Як у Java пройти список без циклу?\n> 4. Яким буде `[1, 2] ++ [3]`? А `1 : [2, 3]`?\n>\n> > [!success]- Відповіді\n> > 1. 0! = 1; n! = n · (n − 1)! для n > 0. Це вже майже програма на Haskell — див. 2.1.\n> > 2. Помилку виконання `Prelude.head: empty list` (розділ 1).\n> > 3. Рекурсією: метод викликає сам себе для «решти» списку. У Haskell це основний спосіб обробки списків.\n> > 4. `[1,2,3]` в обох випадках. `++` з'єднує два списки, `:` додає один елемент на початок.\n\n---\n\n## 2.1. Функція кількома рівняннями\n\nУ розділі 1 функція мала одне рівняння, а розбір випадків робився всередині — через `if`, охоронні вирази або `case`. Haskell дозволяє інакше: записати **кілька рівнянь**, кожне для свого випадку. Ліва частина рівняння містить **зразок** (pattern) — опис того, яким має бути аргумент.\n\n```haskell\nisZero :: Int -> Bool\nisZero 0 = True\nisZero _ = False\n\ndayName :: Int -> String\ndayName 1 = \"понеділок\"\ndayName 6 = \"субота\"\ndayName 7 = \"неділя\"\ndayName _ = \"інший день\"\n```\n\nПрямо як у математиці — факторіал визначається двома рівняннями:\n\n```haskell\nfact :: Integer -> Integer\nfact 0 = 1\nfact n = n * fact (n - 1)\n```\n\n### Як Haskell вибирає рівняння\n\nПід час виклику Haskell **перебирає рівняння згори вниз** і виконує перше, зразок якого **зіставляється** з аргументом:\n\n| Зразок | З чим зіставляється | Що відбувається |\n|---|---|---|\n| Константа: `0`, `'a'`, `True`, `\"abc\"` | Лише з рівним значенням | Нічого не зв'язує |\n| Змінна: `n`, `x`, `xs` | З будь-яким значенням | Ім'я зв'язується зі значенням аргументу |\n| Підстановочний символ `_` (wildcard) | З будь-яким значенням | Значення ігнорується |\n\nДля `fact 3` зразок `0` не підходить (3 ≠ 0), а зразок `n` підходить і зв'язує `n = 3`. Отже, виконується друге рівняння: `3 * fact 2`.\n\n> [!note] Рівняння й охоронні вирази можна поєднувати\n> Кожне рівняння може мати власні охоронні вирази. Якщо жоден охоронний вираз рівняння не спрацював, Haskell переходить до **наступного рівняння**:\n> ```haskell\n> classify :: Int -> String\n> classify 0 = \"нуль\"\n> classify n\n>   | n < 0     = \"від'ємне\"\n>   | even n    = \"парне додатне\"\n>   | otherwise = \"непарне додатне\"\n> ```\n\n### Порядок рівнянь має значення\n\nПереставимо рівняння факторіала.\n\n```haskell\nfact2 :: Integer -> Integer\nfact2 n = n * fact2 (n - 1)\nfact2 0 = 1\n```\n\nЗразок `n` зіставляється з **будь-яким** числом, тож друге рівняння ніколи не виконається, а `fact2 3` обчислюватиметься нескінченно (до вичерпання пам'яті). Компілятор не вважає це помилкою — лише попереджає:\n\n```\nOrder.hs:3:1: warning: [GHC-53633] [-Woverlapping-patterns]\n    Pattern match is redundant\n    In an equation for ‘fact2’: fact2 0 = ...\n```\n\n> [!tip] Правило\n> Спершу — **окремі випадки** (константи, порожній список), потім — **загальні** (змінні, `_`). Попередження `Pattern match is redundant` майже завжди означає помилку в порядку рівнянь.\n\n### Неповні зразки\n\nЯкщо жоден зразок не підійшов, обчислення аварійно зупиняється:\n\n```haskell\nfirstBad :: [a] -> a\nfirstBad (x:_) = x\n```\n\n```\nghci> firstBad \"\"\n*** Exception: Order.hs:10:1-18: Non-exhaustive patterns in function firstBad\n```\n\nТаку функцію називають **частковою** (як `head` з розділу 1). GHC може попередити про це ще до запуску — якщо ввімкнути всі попередження:\n\n```\nghci> :set -Wall\nghci> :load Order.hs\nOrder.hs:10:1: warning: [GHC-62161] [-Wincomplete-patterns]\n    Pattern match(es) are non-exhaustive\n    In an equation for ‘firstBad’:\n        Patterns of type ‘[a]’ not matched: []\n```\n\n> [!warning] Порада для практикуму\n> Працюйте з `:set -Wall` (або запускайте `ghci -Wall`). У звіті з ЛП1–ЛП5 не має бути попереджень про неповні й надлишкові зразки — це один із критеріїв якості коду. Якщо випадок справді неможливий, опишіть його явно через `error` з поясненням.\n\n> [!example] Вправа 2.1. Перепишіть рівняннями\n> 1. `isVowel :: Char -> Bool` — чи є літера голосною латинською (`a e i o u`).\n> 2. `xor :: Bool -> Bool -> Bool` — «виключне або» чотирма рівняннями, потім двома.\n> 3. Знайдіть помилку:\n> ```haskell\n> sign :: Int -> Int\n> sign _ = 1\n> sign 0 = 0\n> ```\n>\n> > [!success]- Відповіді\n> > 1. ```haskell\n> >    isVowel 'a' = True\n> >    isVowel 'e' = True\n> >    isVowel 'i' = True\n> >    isVowel 'o' = True\n> >    isVowel 'u' = True\n> >    isVowel _   = False\n> >    ```\n> >    Коротше — ``isVowel c = c `elem` \"aeiou\"``.\n> > 2. ```haskell\n> >    xor True  True  = False\n> >    xor True  False = True\n> >    xor False True  = True\n> >    xor False False = False\n> >    -- або двома рівняннями:\n> >    xor True  b = not b\n> >    xor False b = b\n> >    ```\n> > 3. Рівняння `sign _ = 1` перехоплює всі виклики, тож `sign 0 = 1`, а від'ємні числа теж дають 1. GHC попередить `Pattern match is redundant`. Правильно: спершу `sign 0 = 0`, далі охоронні вирази для `n > 0` і `n < 0`.\n\n---\n\n## 2.2. Зразки для кортежів і списків\n\n### Кортежі\n\nЗразок кортежу одразу «розбирає» його на компоненти — без функцій `fst` і `snd`:\n\n```haskell\nswap :: (a, b) -> (b, a)\nswap (x, y) = (y, x)\n\naddPairs :: (Int, Int) -> (Int, Int) -> (Int, Int)\naddPairs (a, b) (c, d) = (a + c, b + d)\n```\n\n```\nghci> addPairs (1, 2) (10, 20)\n(11,22)\n```\n\nЗразки працюють і в локальних визначеннях: ``(q, r) = n `divMod` 10`` в `where` зв'язує одразу два імені.\n\n### Списки: два конструктори\n\nБудь-який список у Haskell — це або **порожній список** `[]`, або **голова, приєднана до хвоста**: `x : xs`. Запис `[1, 2, 3]` — лише скорочення для `1 : (2 : (3 : []))`.\n\n```\n  1 : 2 : 3 : []\n  │   └───────┴── хвіст xs = [2, 3]\n  └── голова x = 1\n```\n\nТому кожна функція над списком розглядає (щонайменше) ці два випадки:\n\n```haskell\nisEmpty :: [a] -> Bool\nisEmpty [] = True\nisEmpty _  = False\n\nfirst :: [a] -> a\nfirst (x:_) = x\nfirst []    = error \"first: порожній список\"\n```\n\n> [!warning] Пастка: дужки в зразку\n> `first x:_ = x` — синтаксична помилка: застосування функції зв'язує сильніше, ніж `:`, тож це читається як `(first x) : _`. Зразок зі списковим конструктором **завжди** беруть у дужки: `first (x:_)`.\n\nЗразки можна вкладати й комбінувати:\n\n| Зразок | Зіставляється зі списками | Приклад зв'язування для `[1, 2, 3]` |\n|---|---|---|\n| `[]` | лише порожнім | — |\n| `[x]` | рівно з одним елементом | не зіставляється |\n| `[x, y]` | рівно з двома елементами | не зіставляється |\n| `(x:xs)` | непорожніми | `x = 1`, `xs = [2, 3]` |\n| `(x:y:rest)` | щонайменше з двома елементами | `x = 1`, `y = 2`, `rest = [3]` |\n| `(_:xs)` | непорожніми; голова не потрібна | `xs = [2, 3]` |\n\n```haskell\ndescribe :: [Int] -> String\ndescribe []      = \"порожній\"\ndescribe [_]     = \"один елемент\"\ndescribe [x, y]  = \"два елементи, сума \" ++ show (x + y)\ndescribe (x:y:_) = \"багато; перші два: \" ++ show x ++ \", \" ++ show y\n```\n\n```\nghci> putStrLn (describe [1, 2, 3])\nбагато; перші два: 1, 2\n```\n\n### Іменований зразок `ім'я@зразок`\n\nІноді потрібні і частини списку, і весь список. Щоб не будувати його заново (`x : xs`), дайте зразку ім'я:\n\n```haskell\ndupFirst :: [a] -> [a]\ndupFirst []           = []\ndupFirst whole@(x:_)  = x : whole\n```\n\n```\nghci> dupFirst \"abc\"\n\"aabc\"\n```\n\n### Зразки в `case`\n\n`case` з розділу 1 приймає ті самі зразки. Це зручно, коли розбирати треба не аргумент, а проміжний результат:\n\n```haskell\nfirstOrZero :: [Int] -> Int\nfirstOrZero xs = case xs of\n  []    -> 0\n  (y:_) -> y\n```\n\n> [!example] Вправа 2.2. Зразки\n> Для кожного зразка вкажіть, чи зіставляється він зі списком `\"ab\"`, і які імена зв'язуються:\n> 1. `(x:xs)`  2. `[x]`  3. `(x:y:zs)`  4. `[_, c]`  5. `(_:_:_:_)`\n>\n> > [!success]- Відповіді\n> > 1. Так: `x = 'a'`, `xs = \"b\"`.\n> > 2. Ні: у списку два елементи.\n> > 3. Так: `x = 'a'`, `y = 'b'`, `zs = \"\"`.\n> > 4. Так: `c = 'b'`.\n> > 5. Ні: потрібно щонайменше три елементи.\n\n---\n\n## 2.3. Рекурсія\n\n**Рекурсивна функція** визначається через саму себе. Щоб обчислення завершилося, потрібні:\n\n1. **Базовий випадок** — рівняння без рекурсивного виклику (`fact 0 = 1`).\n2. **Крок рекурсії** — виклик для «меншого» аргументу, який наближає до базового випадку (`fact (n - 1)`).\n\nУ функціональному програмуванні рекурсія замінює цикли: немає змінної-лічильника, яку можна збільшувати, — зате є новий виклик з новим значенням аргументу.\n\n### Обчислення як переписування\n\nЯк Haskell обчислює `fact 3`? Він **зіставляє** аргумент зі зразками і **замінює** виклик правою частиною відповідного рівняння (так званий крок **редукції**). Повторює, доки не залишиться значення:\n\n```\nfact 3\n= 3 * fact 2               -- друге рівняння, n = 3\n= 3 * (2 * fact 1)         -- друге рівняння, n = 2\n= 3 * (2 * (1 * fact 0))   -- друге рівняння, n = 1\n= 3 * (2 * (1 * 1))        -- перше рівняння\n= 6\n```\n\nТака операційна семантика — це зіставлення зі зразком плюс редукція. Такий запис ще називають **рівняннєвими міркуваннями** (equational reasoning): з програмою можна працювати як з математичними рівностями — підставляти, спрощувати, доводити властивості.\n\n> [!warning] Пастка: базовий випадок недосяжний\n> `fact (-1)` = `-1 * fact (-2)` = … — аргумент віддаляється від нуля, тож обчислення ніколи не завершиться. Захистіться охоронним виразом:\n> ```haskell\n> fact n\n>   | n < 0     = error \"fact: від'ємний аргумент\"\n>   | n == 0    = 1\n>   | otherwise = n * fact (n - 1)\n> ```\n\n> [!note] Зв'язок з «Теорією програмування»\n> Обчислення переписуванням — це операційний погляд на рекурсію. [Факторіал двома очима](https://oshyshatska.github.io/Programming-Theory/rekursiia.html#s2) показує поруч і другий, денотаційний: рівняння, розв'язком якого є функція. До нього ми повернемося в 2.6.\n\n### Ще приклади над числами\n\n```haskell\npower :: Integer -> Int -> Integer\npower _ 0 = 1\npower x n = x * power x (n - 1)\n\nfib :: Int -> Integer\nfib 0 = 0\nfib 1 = 1\nfib n = fib (n - 1) + fib (n - 2)\n```\n\n```\nghci> power 2 10\n1024\nghci> fib 10\n55\n```\n\n> [!note] Не кожна рекурсія ефективна\n> `fib` викликає себе **двічі**, тож для `fib 30` відбувається понад мільйон викликів: ті самі значення обчислюються знову й знову. Як рахувати числа Фібоначчі швидко — у розділі 6 (нескінченні списки).\n\n> [!example] Вправа 2.3. Обчисліть «вручну», а потім перевірте в GHCi\n> 1. Розпишіть кроки редукції `power 3 2`.\n> 2. Напишіть `sumTo :: Int -> Int` — суму 1 + 2 + … + n.\n> 3. Напишіть `digits :: Int -> Int` — кількість цифр невід'ємного числа (`digits 0 = 1`).\n>\n> > [!success]- Відповіді\n> > 1. `power 3 2 = 3 * power 3 1 = 3 * (3 * power 3 0) = 3 * (3 * 1) = 9`.\n> > 2. ```haskell\n> >    sumTo 0 = 0\n> >    sumTo n = n + sumTo (n - 1)\n> >    ```\n> > 3. ```haskell\n> >    digits n\n> >      | n < 10    = 1\n> >      | otherwise = 1 + digits (n `div` 10)\n> >    ```\n\n---\n\n## 2.4. Рекурсія по списках\n\nДля списків схема рекурсії підказана двома конструкторами:\n\n- **базовий випадок** — `[]`;\n- **крок** — `(x:xs)`: обробити голову `x` і рекурсивно — хвіст `xs`.\n\nТакий спосіб називають **структурною рекурсією**: функція повторює будову даних. Кожен виклик отримує коротший список, тож обчислення гарантовано завершується.\n\n```haskell\nlen :: [a] -> Int\nlen []     = 0\nlen (_:xs) = 1 + len xs\n\nsumList :: [Int] -> Int\nsumList []     = 0\nsumList (x:xs) = x + sumList xs\n\nmember :: Int -> [Int] -> Bool\nmember _ []     = False\nmember e (x:xs) = e == x || member e xs\n```\n\n```\nlen \"abc\"\n= 1 + len \"bc\"\n= 1 + (1 + len \"c\")\n= 1 + (1 + (1 + len \"\"))\n= 1 + (1 + (1 + 0))\n= 3\n```\n\nФункції, що **будують** список, приєднують елементи конструктором `:`:\n\n```haskell\nappend :: [a] -> [a] -> [a]\nappend []     ys = ys\nappend (x:xs) ys = x : append xs ys\n\nduplicateElems :: [a] -> [a]\nduplicateElems []     = []\nduplicateElems (x:xs) = x : x : duplicateElems xs\n\nevens :: [Int] -> [Int]\nevens [] = []\nevens (x:xs)\n  | even x    = x : evens xs\n  | otherwise = evens xs\n```\n\n```\nghci> append [1, 2] [3, 4]\n[1,2,3,4]\nghci> duplicateElems [1, 2, 3]\n[1,1,2,2,3,3]\nghci> evens [1..10]\n[2,4,6,8,10]\n```\n\n### «Змінити» список означає побудувати новий\n\nЧому функції над списками в Haskell завжди **будують** новий список, а не змінюють старий? Ось датчик, що записує температуру щогодини. Знайдемо медіану — середній елемент упорядкованого ряду. Перша спроба на Java:\n\n```java\nstatic int median(List<Integer> xs) {\n    Collections.sort(xs);\n    return xs.get(xs.size() / 2);\n}\n\nList<Integer> temps = new ArrayList<>(List.of(21, 17, 25, 19, 18));\nSystem.out.println(temps.get(0));    // 21 — перше вимірювання\nSystem.out.println(median(temps));   // 19\nSystem.out.println(temps.get(0));    // 17 — ?!\n```\n\nМедіана правильна, але після її обчислення «перше вимірювання» стало іншим. Метод упорядкував **сам список** того, хто його викликав, і хронологію втрачено. Помилка проявиться не в `median`, а деінде — там, де будують графік за годинами. Причина — **спільний змінний стан**: на один список посилаються дві частини програми, і одна з них його змінює. У Java рятує копія (`new ArrayList<>(xs)` перед сортуванням), але про неї треба пам'ятати щоразу.\n\nУ Haskell такої помилки зробити не можна: операції, що змінює список, просто немає. Сортування повертає **інший** список. Напишемо його вставками:\n\n```haskell\ninsertSorted :: Int -> [Int] -> [Int]\ninsertSorted x [] = [x]\ninsertSorted x (y:ys)\n  | x <= y    = x : y : ys\n  | otherwise = y : insertSorted x ys\n\nsorted :: [Int] -> [Int]\nsorted []     = []\nsorted (x:xs) = insertSorted x (sorted xs)\n\nmedian :: [Int] -> Int\nmedian xs = sorted xs !! (length xs `div` 2)\n\ntemps :: [Int]\ntemps = [21, 17, 25, 19, 18]\n```\n\n```\nghci> median temps\n19\nghci> temps\n[21,17,25,19,18]\nghci> insertSorted 20 [17, 18, 25]\n[17,18,20,25]\n```\n\nЧи не марнотратно щоразу будувати новий список? Менше, ніж здається. `insertSorted 20 [17, 18, 25]` створює нові комірки `:` лише для 17, 18 і 20, а хвіст `[25]` — **спільний** для старого й нового списків. Ділити його безпечно саме тому, що змінити його ніхто не може.\n\n### Кілька списків одночасно\n\nФункція `zip` (так вона визначена в `Prelude`) розбирає два списки паралельно:\n\n```haskell\nzip' :: [a] -> [b] -> [(a, b)]\nzip' (x:xs) (y:ys) = (x, y) : zip' xs ys\nzip' _      _      = []\n```\n\n```\nghci> zip' [1, 2, 3] \"ab\"\n[(1,'a'),(2,'b')]\n```\n\nДруге рівняння охоплює всі випадки, коли хоча б один список порожній. Якщо поставити його **першим**, `zip'` завжди повертатиме `[]`, а GHC попередить `Pattern match is redundant`.\n\nАналогічно з числом і списком:\n\n```haskell\ntakeN :: Int -> [a] -> [a]\ntakeN 0 _      = []\ntakeN _ []     = []\ntakeN n (x:xs) = x : takeN (n - 1) xs\n```\n\n### Перевертання списку\n\n```haskell\nrev :: [a] -> [a]\nrev []     = []\nrev (x:xs) = rev xs ++ [x]\n```\n\nКод правильний, але повільний: `++` проходить весь лівий список, тож для списку з n елементів виконується близько n²/2 кроків. Як зробити це за n кроків — у наступному підрозділі.\n\n> [!tip] Як думати рекурсивно\n> Не намагайтеся простежити всі виклики в голові. Достатньо трьох питань:\n> 1. Що повернути для `[]`?\n> 2. **Припустімо**, що рекурсивний виклик для `xs` уже дав правильний результат. Як отримати з нього відповідь для `x : xs`?\n> 3. Чи стає аргумент меншим з кожним викликом?\n>\n> Це той самий принцип, що й математична індукція.\n\n> [!example] Вправа 2.4. Рекурсія по списках\n> Не використовуючи стандартних функцій з такою самою дією, напишіть:\n> 1. `productList :: [Int] -> Int` — добуток елементів (для `[]` — 1).\n> 2. `count :: Int -> [Int] -> Int` — скільки разів число входить у список.\n> 3. `removeAll :: Int -> [Int] -> [Int]` — вилучити всі входження числа.\n> 4. `lastElem :: [a] -> a` — останній елемент (зразок `[x]`!).\n> 5. `maxList :: [Int] -> Int` — найбільший елемент непорожнього списку.\n>\n> > [!success]- Відповіді\n> > ```haskell\n> > productList []     = 1\n> > productList (x:xs) = x * productList xs\n> >\n> > count _ [] = 0\n> > count e (x:xs)\n> >   | e == x    = 1 + count e xs\n> >   | otherwise = count e xs\n> >\n> > removeAll _ [] = []\n> > removeAll e (x:xs)\n> >   | e == x    = removeAll e xs\n> >   | otherwise = x : removeAll e xs\n> >\n> > lastElem [x]    = x\n> > lastElem (_:xs) = lastElem xs\n> > lastElem []     = error \"lastElem: порожній список\"\n> >\n> > maxList [x]    = x\n> > maxList (x:xs) = max x (maxList xs)\n> > maxList []     = error \"maxList: порожній список\"\n> > ```\n> > Зверніть увагу на порядок у `lastElem`: зразок `[x]` стоїть перед `(_:xs)`, бо список з одного елемента підходить під обидва.\n\n---\n\n## 2.5. Додатковий аргумент: акумулятор і лічильник\n\n### Акумулятор\n\nДодамо до функції аргумент, у якому **накопичується** результат. Тоді `rev` стає лінійним:\n\n```haskell\nrevAcc :: [a] -> [a]\nrevAcc xs = go xs []\n  where\n    go []     acc = acc\n    go (y:ys) acc = go ys (y : acc)\n```\n\n```\nrevAcc [1, 2, 3]\n= go [1, 2, 3] []\n= go [2, 3]    [1]\n= go [3]       [2, 1]\n= go []        [3, 2, 1]\n= [3, 2, 1]\n```\n\nДопоміжну функцію за традицією називають `go` і ховають у `where`: користувачеві не треба знати про акумулятор.\n\nУ `go` рекурсивний виклик — **останнє**, що робить функція: після нього нічого не множиться й не додається. Така рекурсія називається **хвостовою**; вона не накопичує «відкладених» операцій, як `fact` у 2.3, і відповідає звичайному циклу. (У Haskell через лінивість обчислень є нюанси — про них у розділі 6.)\n\n> [!note] Порівняйте з Java\n> ```java\n> List<Integer> acc = new ArrayList<>();\n> for (int i = xs.size() - 1; i >= 0; i--) acc.add(xs.get(i));\n> ```\n> Змінна `acc` змінюється на кожному кроці циклу. У Haskell «наступне значення» `acc` просто передається в новий виклик — нічого не змінюється.\n\n### Лічильник позиції\n\nЗадачі ЛП1 часто говорять про **позиції** елементів (з одиниці!). Є два підходи:\n\n1. додати до рекурсивної функції **аргумент-лічильник**: f(x:xs, …, n) = F(…, f(xs, …, n + 1));\n2. попарно об'єднати позиції з елементами: `zip [1..] xs` (розділи 4 і 6).\n\nПерший підхід — це вже знайомий акумулятор, лише він рахує позицію:\n\n```haskell\npositions :: Int -> [Int] -> [Int]\npositions e xs = go 1 xs\n  where\n    go _ [] = []\n    go i (y:ys)\n      | y == e    = i : go (i + 1) ys\n      | otherwise = go (i + 1) ys\n```\n\n```\nghci> positions 1 [3, 1, 4, 1, 5]\n[2,4]\n```\n\nПриклад: сума елементів у позиціях, що є **трикутними числами** (1, 3, 6, 10, 15, …: k-те дорівнює 1 + 2 + … + k).\n\n```haskell\nisTriangular :: Int -> Bool\nisTriangular n = check 1\n  where\n    check k\n      | t == n    = True\n      | t > n     = False\n      | otherwise = check (k + 1)\n      where t = k * (k + 1) `div` 2\n\nsumAtTriangular :: [Int] -> Int\nsumAtTriangular xs = go 1 xs\n  where\n    go _ [] = 0\n    go i (y:ys)\n      | isTriangular i = y + go (i + 1) ys\n      | otherwise      = go (i + 1) ys\n```\n\n```\nghci> sumAtTriangular [1..30]\n84\n```\n\n(1 + 3 + 6 + 10 + 15 + 21 + 28 = 84.) Зверніть увагу: `check` — теж рекурсія з лічильником, лише рахує вона не позицію, а кандидата `k`.\n\n> [!example]- Погляд наперед: те саме через `zip`\n> ```haskell\n> sum [x | (i, x) <- zip [1..] xs, isTriangular i]\n> ```\n> Тут `zip [1..] xs` будує пари (позиція, елемент), а генератор списку відбирає потрібні. Генератори списків і нескінченний список `[1..]` — тема розділу 6. Обидва підходи прийнятні у звіті з ЛП1; порівняти їх — гарна ідея для висновків.\n\n> [!example] Вправа 2.5. Акумулятори й лічильники\n> 1. Перепишіть `sumList` з акумулятором.\n> 2. `oddPositions :: [a] -> [a]` — елементи на непарних позиціях (1, 3, 5, …).\n> 3. `indexOfFirst :: Int -> [Int] -> Int` — позиція першого входження числа або 0, якщо його немає.\n>\n> > [!success]- Відповіді\n> > ```haskell\n> > sumAcc :: [Int] -> Int\n> > sumAcc = go 0\n> >   where\n> >     go acc []     = acc\n> >     go acc (x:xs) = go (acc + x) xs\n> >\n> > oddPositions :: [a] -> [a]\n> > oddPositions xs = go 1 xs\n> >   where\n> >     go _ [] = []\n> >     go i (y:ys)\n> >       | odd i     = y : go (i + 1) ys\n> >       | otherwise = go (i + 1) ys\n> >\n> > indexOfFirst :: Int -> [Int] -> Int\n> > indexOfFirst e xs = go 1 xs\n> >   where\n> >     go _ [] = 0\n> >     go i (y:ys)\n> >       | y == e    = i\n> >       | otherwise = go (i + 1) ys\n> > ```\n> > У `oddPositions` можна обійтися без лічильника — зразком: `oddPositions (x:_:rest) = x : oddPositions rest`, плюс рівняння для `[]` і `[x]`.\n\n---\n\n## 2.6. Нерухома точка\n\n**Нерухома точка** функції f — значення x, для якого f(x) = x. Наприклад, 0 і 1 — нерухомі точки функції x², а для cos x нерухома точка ≈ 0,739. У цьому курсі ідея з'являється двічі: як теоретичне обґрунтування рекурсії і як практичний прийом обчислень.\n\n### Теорема про нерухому точку: чому рекурсивне рівняння визначає функцію\n\nРівняння `fact n = if n == 0 then 1 else n * fact (n - 1)` визначає `fact` через саму себе. Чому це коректне визначення, а не порочне коло? Перепишемо його як рівняння **на функцію**. Введемо функціонал — функцію, що з функції `f` робить нову функцію:\n\n```haskell\nfactF :: (Integer -> Integer) -> (Integer -> Integer)\nfactF f n = if n == 0 then 1 else n * f (n - 1)\n```\n\nТоді рекурсивне визначення говорить: **`fact = factF fact`** — тобто `fact` є **нерухомою точкою** функціоналу `factF`. Теорема про нерухому точку (Кліні) гарантує, що така точка існує, і дає спосіб її побудувати — послідовністю наближень. Почнемо з «нічого не знаємо» (`undefined`, у теорії позначають ⊥) і будемо застосовувати `factF`:\n\n| Наближення | Визначено для | Значення |\n|---|---|---|\n| f₀ = ⊥ | жодного n | — |\n| f₁ = factF f₀ | n = 0 | 1 |\n| f₂ = factF f₁ | n ≤ 1 | 1, 1 |\n| f₃ = factF f₂ | n ≤ 2 | 1, 1, 2 |\n| … | … | … |\n\nКожне наступне наближення «знає» на одне значення більше; їхня границя — і є `fact`. Найменша нерухома точка — це те, що Haskell насправді обчислює для рекурсивного визначення.\n\n```\nghci> map (iterate factF undefined !! 3) [0, 1, 2]\n[1,1,2]\nghci> (iterate factF undefined !! 3) 3\n*** Exception: Prelude.undefined\n```\n\nТретє наближення справді знає факторіали лише для 0, 1, 2. А стандартна функція `fix` з модуля `Data.Function` повертає саму нерухому точку:\n\n```haskell\nimport Data.Function (fix)\n\nfact' :: Integer -> Integer\nfact' = fix factF\n```\n\n```\nghci> fact' 10\n3628800\n```\n\n> [!info]- Для допитливих: що робить `fix`\n> `fix f = f (fix f)` — буквально «нерухома точка f». Завдяки лінивості `fix factF` розгортається рівно на стільки кроків, скільки потрібно для конкретного аргументу. Це прямий зв'язок з λ-численням (розділ 1): у ньому рекурсію виражають через комбінатор нерухомої точки.\n\n> [!note] Зв'язок з «Теорією програмування»\n> Там ту саму теорему доведено: [метод послідовних наближень](https://oshyshatska.github.io/Programming-Theory/rekursiia.html#s5), [теорема Кнастера–Тарського–Кліні](https://oshyshatska.github.io/Programming-Theory/rekursiia.html#s11), [наближення функцій](https://oshyshatska.github.io/Programming-Theory/rekursiia.html#s12). Наближення f₀, f₁, f₂ ви будували вручну в [практичній роботі 7](https://oshyshatska.github.io/Programming-Theory/pr7-rekursiia.html#s4), а тут їх обчислює `iterate factF undefined`.\n\n### Ітерація до стабілізації\n\nПрактичний бік ідеї: якщо значення можна **покращувати** кроком `step`, застосовуємо крок, доки результат не перестане змінюватися — тобто доки не досягнемо нерухомої точки `step`:\n\n```haskell\nuntilStable :: Eq a => (a -> a) -> a -> a\nuntilStable f x\n  | y == x    = x\n  | otherwise = untilStable f y\n  where y = f x\n```\n\n(Запис `Eq a =>` означає «для будь-якого типу `a`, значення якого можна порівнювати на рівність» — докладно в розділі 3.)\n\n**Приклад: варіант для ЛП5.** Згадаймо правило з розділу 0: у трійці останніх цифр числа 421 · n пізніше входження цифри, що повторюється, замінюємо наступною цифрою по колу, доки повтори не зникнуть. Один крок заміни:\n\n```haskell\nnext :: Int -> Int\nnext d = (d + 1) `mod` 10\n\nstep :: (Int, Int, Int) -> (Int, Int, Int)\nstep (k, l, m)\n  | l == k           = (k, next l, m)\n  | m == k || m == l = (k, l, next m)\n  | otherwise        = (k, l, m)\n```\n\nТрійка без повторів — нерухома точка `step`. Отже, варіант — це ітерація до стабілізації, а `lastDigits` ми написали в розділі 1:\n\n```haskell\nvariant :: Int -> (Int, Int, Int)\nvariant n = untilStable step (lastDigits n)\n```\n\n```\nghci> map variant [1, 3, 4, 19, 22, 25]\n[(4,2,1),(2,6,3),(6,8,4),(9,0,1),(2,6,3),(5,2,6)]\n```\n\nВідповіді збігаються з вправою 0.4. Щоб побачити проміжні кроки, збережемо всю послідовність:\n\n```haskell\ntrace3 :: (Int, Int, Int) -> [(Int, Int, Int)]\ntrace3 t\n  | step t == t = [t]\n  | otherwise   = t : trace3 (step t)\n```\n\n```\nghci> trace3 (9, 9, 9)\n[(9,9,9),(9,0,9),(9,0,0),(9,0,1)]\nghci> trace3 (5, 5, 6)\n[(5,5,6),(5,6,6),(5,6,7)]\n```\n\n> [!important] Чому це важливо для ЛП3–ЛП4\n> Багато алгоритмів над автоматами й граматиками — «ітерація до нерухомої точки»: множина досяжних станів, множина ε-нетерміналів, продуктивні нетермінали. Наприклад, саме так обчислюють множину ε-нетерміналів граматики: початкова множина (нетермінали з ε-правилами) і крок, що додає нові нетермінали, доки множина не перестане рости. У звіті з ЛП3–ЛП4 для таких алгоритмів треба описати **ініціалізацію, загальний крок, умову припинення й оцінку кількості кроків** (див. шаблон звіту в розділі 0) — це рівно частини `untilStable`.\n\n> [!example] Вправа 2.6. Нерухома точка\n> 1. Чому `untilStable step` для трійок завжди завершується? Скільки кроків щонайбільше може знадобитися?\n> 2. Напишіть `collatzSteps :: Int -> Int` — скільки кроків n → (n/2 для парних, 3n+1 для непарних) потрібно, щоб дійти до 1. Чи це ітерація до нерухомої точки?\n> 3. Напишіть `digitSum` (сума цифр) і `digitalRoot n = untilStable digitSum n`. Чому `digitalRoot 99999 = 9`?\n>\n> > [!success]- Відповіді\n> > 1. Кожен крок змінює лише `l` або `m`, тож `k` фіксоване. `l` змінюється, лише якщо `l == k`, — щонайбільше один раз (після цього `l ≠ k`, і далі `l` не змінюється). `m` змінюється, поки збігається з `k` або `l`; оскільки це лише дві заборонені цифри, щонайбільше два кроки поспіль. Разом — не більше 3 кроків (приклад (9, 9, 9) показує, що 3 досягається).\n> > 2. ```haskell\n> >    collatzSteps 1 = 0\n> >    collatzSteps n\n> >      | even n    = 1 + collatzSteps (n `div` 2)\n> >      | otherwise = 1 + collatzSteps (3 * n + 1)\n> >    ```\n> >    Ні: 1 не є нерухомою точкою кроку (1 → 4), ми просто зупиняємося на ній. Чи завершується ця функція для всіх n — відома нерозв'язана проблема (гіпотеза Коллатца).\n> > 3. ```haskell\n> >    digitSum 0 = 0\n> >    digitSum n = n `mod` 10 + digitSum (n `div` 10)\n> >    ```\n> >    99999 → 45 → 9 → 9: для однозначних чисел `digitSum n = n`, тож вони — нерухомі точки.\n\n---\n\n## 2.7. Тестування рекурсивних функцій\n\nТести для рекурсивних функцій обов'язково охоплюють **крайові випадки**: порожній список, список з одного елемента, повтори, від'ємні числа. Саме на них найчастіше «ламаються» рівняння.\n\nВластивості (розділ 1.9) для рекурсії особливо корисні: дві різні реалізації мають давати однаковий результат, а деякі функції є оберненими самі до себе.\n\n```haskell\nprop_revRev :: [Int] -> Bool\nprop_revRev xs = rev (rev xs) == xs\n\nprop_revAcc :: [Int] -> Bool\nprop_revAcc xs = revAcc xs == rev xs\n```\n\n```\nghci> all prop_revRev [[], [1], [1,2,3], [5,4,4,1]]\nTrue\nghci> all prop_revAcc [[], [1], [1,2,3], [5,4,4,1]]\nTrue\n```\n\n> [!tip] Повільна, але очевидно правильна версія — найкращий тест\n> `rev` повільний, зате його правильність видно з рівнянь. Перевіряйте ним швидкий `revAcc`. Так само у ЛП1: просте (навіть неефективне) розв'язання — еталон для перевірки оптимізованого.\n\n> [!note] Зв'язок з «Теорією програмування»\n> Тести перевіряють скінченну кількість аргументів. Для всіх одразу правильність доводять за індукцією. Для циклів ви робили це [за кількістю ітерацій](https://oshyshatska.github.io/Programming-Theory/korektnist.html#s6), а для рекурсії по списку індукція йде за його довжиною: окремо `[]`, окремо `(x:xs)`.\n\n---\n\n## 2.8. До практикуму: як розв'язувати задачу ЛП1\n\nПройдемо весь шлях на задачі, якої в практикумі немає: **знайти найдовший спільний початок двох списків та його довжину.**\n\n**Крок 1. Розбити на підзадачі.** (а) знайти спільний початок; (б) порахувати його елементи — функція `len` з 2.4 вже є.\n\n**Крок 2. Спільний початок — рекурсія по двох списках одразу:**\n\n```haskell\ncommonPrefix :: [Int] -> [Int] -> [Int]\ncommonPrefix (x:xs) (y:ys)\n  | x == y       = x : commonPrefix xs ys\ncommonPrefix _ _ = []\n```\n\nДруге рівняння спрацьовує у двох випадках: коли якийсь список закінчився або коли голови різні. В останньому випадку охорона першого рівняння хибна, і Haskell переходить до наступного рівняння.\n\n**Крок 3. Скласти результат:**\n\n```haskell\nprefixAndLength :: [Int] -> [Int] -> ([Int], Int)\nprefixAndLength xs ys = (p, len p)\n  where p = commonPrefix xs ys\n```\n\n**Крок 4. Тести з крайовими випадками:**\n\n```haskell\ntests :: [Bool]\ntests =\n  [ prefixAndLength [1, 2, 3, 4] [1, 2, 5] == ([1, 2], 2)  -- звичайний випадок\n  , prefixAndLength [1, 2] [3, 2]          == ([], 0)      -- різні вже перші елементи\n  , prefixAndLength [7, 8] [7, 8, 9]       == ([7, 8], 2)  -- один список — початок іншого\n  , prefixAndLength [] [1]                 == ([], 0)      -- порожній список\n  ]\n```\n\n```\nghci> and tests\nTrue\n```\n\n> [!warning] Типові помилки в задачах ЛП1\n> - Позиції з нуля замість одиниці (лічильник починають з 0 або використовують `!!`).\n> - Немає рівняння для `[]` — функція часткова без пояснення; або є, але повертає «магічне» значення (наприклад, 0 як мінімум порожнього списку).\n> - Неправильний порядок рівнянь: загальне `(x:xs)` перед окремим випадком `[x]`. До `[x]` черга тоді ніколи не дійде.\n> - Список проходять багато разів там, де вистачить одного (наприклад, мінімум або довжину заново обчислюють для кожної позиції).\n> - Немає тестів на крайові випадки.\n\n> [!example] Вправа 2.7. Ваша задача ЛП1\n> Розв'яжіть свою задачу ЛП1 на Haskell лише засобами цього розділу: рівняння, зразки, рекурсія, акумулятор, лічильник. Бібліотек не підключайте: у ЛП1 і ЛП2 дозволено лише `Prelude`. Оформіть тести, як у кроці 4. У розділі 4 ви перепишете її функціями вищих порядків і порівняєте два розв'язання — це гарний матеріал для висновків у звіті.\n\n---\n\n## Підсумок\n\n- Функцію можна визначити **кількома рівняннями**; Haskell перебирає їх **згори вниз** і виконує перше, зразок якого зіставився з аргументами.\n- **Зразки:** константи, змінні, `_`, кортежі `(x, y)`, списки `[]`, `(x:xs)`, `[x]`, `(x:y:rest)`, іменовані `ім'я@зразок`. Списковий зразок — у дужках.\n- Окремі випадки — **перед** загальними. `Pattern match is redundant` — сигнал про неправильний порядок; `-Wincomplete-patterns` (`:set -Wall`) — про пропущені випадки.\n- **Рекурсія** = базовий випадок + крок, що наближає до нього. Для списків — **структурна рекурсія** за конструкторами `[]` і `:`.\n- Списки **незмінні**: «змінити» список означає побудувати новий; незмінні хвости безпечно спільні для старого й нового списку.\n- Обчислення — **переписування** за рівняннями (редукція); тому з програмою можна міркувати як з рівностями.\n- **Акумулятор** накопичує результат і дає хвостову рекурсію; **лічильник позиції** — стандартний прийом для задач ЛП1.\n- Рекурсивне визначення — **нерухома точка** функціоналу (`fact = factF fact`); **ітерація до стабілізації** (`untilStable`) — практичний інструмент для ЛП5 і ЛП3–ЛП4.\n\n> [!question]- Самоперевірка (у форматі екзаменаційних питань)\n> 1. *(Пит. 5)* Що таке визначення функції рівняннями і зіставлення зі зразком? Які бувають зразки? Наведіть приклади для чисел, кортежів і списків.\n> 2. *(Пит. 5)* Чому важливий порядок рівнянь? Що станеться, якщо в `zip` переставити рівняння?\n> 3. *(Пит. 6)* Що таке рекурсивна функція? З яких частин вона складається? Розпишіть обчислення `len \"ab\"`.\n> 4. *(Пит. 6)* Що таке хвостова рекурсія й акумулятор? Чому `revAcc` швидший за `rev`?\n> 5. *(Тема 2)* Як теорема про нерухому точку пояснює рекурсивні визначення?\n> 6. Що зв'язує зразок `all@(x:y:_)` для списку `[1, 2]`?\n>\n> > [!success]- Короткі відповіді\n> > 1. Функція задається кількома рівняннями з різними зразками в лівій частині; під час виклику береться перше рівняння, зразок якого зіставився з аргументом, і змінні зразка зв'язуються з частинами аргументу. Зразки: константи (`0`), змінні (`n`), `_`, кортежі (`(x, y)`), списки (`[]`, `(x:xs)`, `[x]`), іменовані (`xs@(x:_)`). Приклади: `fact`, `swap`, `len`.\n> > 2. Рівняння перебираються згори вниз, тож загальний зразок, поставлений першим, «перехоплює» окремі випадки. `zip _ _ = []` першим робить `zip` завжди порожнім, а друге рівняння — недосяжним (попередження `Pattern match is redundant`).\n> > 3. Функція, визначена через саму себе; базовий випадок + крок рекурсії, що наближає до базового. `len \"ab\" = 1 + len \"b\" = 1 + (1 + len \"\") = 1 + (1 + 0) = 2`.\n> > 4. Хвостова — рекурсивний виклик є останньою дією функції. Акумулятор — додатковий аргумент, у якому накопичується результат. `rev` для кожного елемента виконує `++`, що проходить увесь список (≈ n²/2 кроків); `revAcc` додає кожен елемент один раз конструктором `:` (n кроків).\n> > 5. Рекурсивне рівняння `f = F f` описує функцію як нерухому точку функціонала `F`. Теорема стверджує, що найменша нерухома точка існує і є границею наближень ⊥, F ⊥, F (F ⊥), …; вона й обчислюється програмою.\n> > 6. `all = [1, 2]`, `x = 1`, `y = 2`.\n\n> [!example]- Картки для повторення\n> - **Зразок `_`** — зіставляється з будь-чим, нічого не зв'язує.\n> - **`(x:xs)`** — непорожній список: голова `x`, хвіст `xs`.\n> - **`[x]`** — список рівно з одного елемента.\n> - **Структурна рекурсія** — рівняння для `[]` і для `(x:xs)`.\n> - **Акумулятор** — аргумент, де накопичується результат; зазвичай у допоміжній `go`.\n> - **Нерухома точка** — x, для якого f x = x.\n> - **`fix f = f (fix f)`** — нерухома точка як функція.\n\n---\n\n## Що далі\n\nУ **розділі 3** ви побачите, що `len`, `append`, `rev` і `zip'` працюють зі списками **будь-яких** типів. Це параметричний поліморфізм: розберемося з типами на зразок `[a] -> Int` і `Eq a => …`, з класами типів `Eq`, `Ord`, `Show` і з тим, як GHC сам виводить типи.\n\n## Література до розділу\n\n**Основна**\n\n- Hutton G. *Programming in Haskell.* 2nd ed. — Розділи 4.4 («Pattern matching»), 6 («Recursive functions»).\n- Lipovača M. *Learn You a Haskell for Great Good!* — Розділи «Syntax in Functions» (pattern matching, guards, where) і «Recursion».\n\n**Додаткова**\n\n- Bird R. *Thinking Functionally with Haskell.* — Cambridge University Press, 2014. — Розділ 6 («Proofs»): рівняннєві міркування й індукція.\n\nПопередній розділ: <a class=\"wikilink\" href=\"rozdil-1.html\">Розділ 1. Основи функціональної парадигми<\/a> · Наступний розділ: <a class=\"wikilink\" href=\"rozdil-3.html\">Розділ 3. Поліморфізм у Haskell<\/a>\n";
+const BOOK = {"chapters": [{"title": "Розділ 0. Вступ: парадигми, інструменти, правила гри", "href": "rozdil-0.html"}, {"title": "Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу", "href": "rozdil-1.html"}, {"title": "Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку", "href": "rozdil-2.html"}, {"title": "Розділ 3. Поліморфізм у Haskell. Поліморфні типи та функції, параметричний поліморфізм, автоматичне виведення типів", "href": "rozdil-3.html"}, {"title": "Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry", "href": "rozdil-4.html"}, {"title": "Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів", "href": "rozdil-5.html"}, {"title": "Розділ 6. Ефективна обробка даних. Ліниві обчислення, нескінченні списки та List comprehension", "href": "rozdil-6.html"}, {"title": "Розділ 7. Монадні обчислення. Введення-виведення та обробка виключень (Maybe)", "href": "rozdil-7.html"}, {"title": "Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація", "href": "rozdil-8.html"}, {"title": "Розділ 9. «Чистий» (недетермінований) Пролог. Синтаксис, логічна (декларативна) семантика, факти, правила та запити", "href": "rozdil-9.html"}, {"title": "Розділ 10. Операційна семантика Пролог-програм. Алгоритм уніфікації, стратегія пошуку та дерево виводу", "href": "rozdil-10.html"}, {"title": "Розділ 11. Пролог-процесори. Особливості обчислень, механізм відкатів (backtracking), керування відкатами", "href": "rozdil-11.html"}, {"title": "Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги", "href": "rozdil-12.html"}, {"title": "Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра", "href": "rozdil-13.html"}, {"title": "Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність", "href": "rozdil-14.html"}, {"title": "Практикум. Лабораторні роботи ЛП1–ЛП9", "href": "zadachi.html"}, {"title": "Практикум. ЛП1 — Списки", "href": "lp1.html"}, {"title": "Практикум. ЛП2 — Додаткові задачі про списки", "href": "lp2.html"}, {"title": "Практикум. ЛП3 — Скінченні автомати", "href": "lp3.html"}, {"title": "Практикум. ЛП4 — Контекстно-вільні граматики", "href": "lp4.html"}, {"title": "Практикум. ЛП5 — Maybe-функції", "href": "lp5.html"}, {"title": "Практикум. ЛП6 — Експертна система", "href": "lp6.html"}, {"title": "Практикум. ЛП7 — Власна анотація", "href": "lp7.html"}, {"title": "Практикум. ЛП8 — IoC-контейнер", "href": "lp8.html"}, {"title": "Практикум. ЛП9 — Сервіс за специфікацією OpenAPI", "href": "lp9.html"}, {"title": "Практикум. Той самий алгоритм у трьох парадигмах", "href": "praktykum.html"}, {"title": "Розділ 15. Метадані та анотації. Рефлексія об'єктів, декларативний стиль у Java, створення та використання власних анотацій", "href": "rozdil-15.html"}, {"title": "Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах", "href": "rozdil-16.html"}, {"title": "Розділ 17. Веб-сервіси та SOA. Декларативний опис сервісів (SOAP/REST), стандарти документування (WSDL/OpenAPI)", "href": "rozdil-17.html"}, {"title": "Екзамен. Задачі, критерії й тренувальні білети", "href": "ekzamen.html"}, {"title": "Додаток. Одна задача — 41 стиль", "href": "dodatok.html"}], "current": 2};   // [{file, title, href}], поточний розділ — BOOK.current
+const LANG_NAMES = { haskell: "Haskell", prolog: "Prolog", c: "C", java: "Java", markdown: "Markdown" };
+
+const root = document.getElementById("content");
+root.innerHTML = marked.parse(MD, { gfm: true });
+
+// callout-и Obsidian: > [!type]± Заголовок
+root.querySelectorAll("blockquote").forEach(bq => {
+  const p = bq.firstElementChild;
+  if (!p || p.tagName !== "P") return;
+  const m = p.innerHTML.match(/^\[!(\w+)\]([+-]?)\s*([^\n]*)\n?/);
+  if (!m) return;
+  const [whole, type, fold, title] = m;
+  const collapsible = fold !== "";
+  const box = document.createElement(collapsible ? "details" : "div");
+  box.className = "callout " + type.toLowerCase();
+  if (fold === "+") box.open = true;
+  const head = document.createElement(collapsible ? "summary" : "div");
+  if (!collapsible) head.className = "callout-title";
+  head.innerHTML = `<span>${title}</span>`;
+  const body = document.createElement("div");
+  body.className = "callout-body";
+  p.innerHTML = p.innerHTML.slice(whole.length);
+  if (!p.innerHTML.trim()) p.remove();
+  while (bq.firstChild) body.appendChild(bq.firstChild);
+  box.append(head, body);
+  bq.replaceWith(box);
+});
+
+// код: підсвітка, мітка мови, копіювання (з'являються при наведенні); mermaid
+root.querySelectorAll("pre > code").forEach(code => {
+  const pre = code.parentElement;
+  const lang = (code.className.match(/language-(\w+)/) || [])[1] || "";
+  if (lang === "mermaid") {
+    const div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent;
+    pre.replaceWith(div);
+    return;
+  }
+  if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  const tools = document.createElement("div");
+  tools.className = "tools";
+  tools.innerHTML = (lang ? `<span class="lang ${lang}">${LANG_NAMES[lang] || lang}</span>` : "")
+    + `<button title="Скопіювати">Скопіювати</button>`;
+  tools.querySelector("button").onclick = e => {
+    navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = "Скопійовано ✓";
+    setTimeout(() => e.target.textContent = "Скопіювати", 1500);
+  };
+  pre.replaceWith(wrap);
+  wrap.append(pre, tools);
+});
+
+// чекліст із збереженням стану
+root.querySelectorAll('input[type=checkbox]').forEach((cb, i) => {
+  const key = "ptp:" + document.title + ":cb" + i;
+  cb.disabled = false;
+  cb.checked = localStorage.getItem(key) === "1";
+  const li = cb.closest("li");
+  const sync = () => li && li.classList.toggle("done", cb.checked);
+  sync();
+  cb.onchange = () => { localStorage.setItem(key, cb.checked ? "1" : "0"); sync(); };
+});
+
+// бічний зміст: усі розділи книги, у поточному — його підрозділи
+const heads = [...root.querySelectorAll("h2, h3")];
+// сталий якір із назви; те саме правило — у build.py (slug)
+const headSlug = t => { const m = t.match(/^ЛП(\d)\. /); return m ? "lp" + m[1] : t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, ""); };
+heads.forEach((h, i) => {
+  const slug = headSlug(h.textContent.trim());
+  h.id = "s" + i;
+  h.innerHTML = `<span id="${slug}"></span><a class="anchor" href="#s${i}">${h.innerHTML}</a>`;
+});
+// текст малює скрипт, тож до якоря з адреси прокручуємо вже після цього
+// (і ще раз, коли довантажаться шрифти й сторінка, якщо читач сам не почав гортати)
+if (location.hash) {
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => addEventListener(e, () => touched = true, { once: true, passive: true }));
+  const go = () => touched || document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  setTimeout(go, 0);
+  document.fonts.ready.then(go);
+  addEventListener("load", () => document.fonts.ready.then(() => setTimeout(go, 50)));
+}
+const chapters = document.getElementById("chapters");
+let sectionLinks = [];
+BOOK.chapters.forEach((ch, i) => {
+  const li = document.createElement("li");
+  const m = ch.title.match(/^(Розділ\s+(\d+)|Практикум|Екзамен|Додаток)\.?\s*(.*)$/);
+  const num = m ? (m[2] !== undefined ? m[2] + "." : m[1][0] + ".") : "";
+  const name = m ? m[3].split(/[.:]\s/)[0] : ch.title;
+  const a = document.createElement(ch.href ? "a" : "span");
+  if (ch.href) a.href = i === BOOK.current ? "#" : ch.href;
+  a.innerHTML = `<span class="num">${num}</span><span>${name || ch.title}</span>`;
+  if (!ch.href) a.style.cssText = "display:flex;gap:8px;padding:6px 22px;color:var(--muted)";
+  li.appendChild(a);
+  if (i === BOOK.current) {
+    a.classList.add("current");
+    a.onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+    const ol = document.createElement("ol");
+    ol.className = "sections";
+    heads.forEach(h => {
+      const s = document.createElement("a");
+      s.href = "#" + h.id;
+      s.textContent = h.textContent;
+      s.className = h.tagName.toLowerCase();
+      ol.appendChild(document.createElement("li")).appendChild(s);
+      sectionLinks.push(s);
+    });
+    li.appendChild(ol);
+  }
+  chapters.appendChild(li);
+});
+setTimeout(() => document.querySelector(".sidebar a.current")?.scrollIntoView({ block: "center" }), 0);
+
+// попередній / наступний
+const prev = BOOK.chapters[BOOK.current - 1], next = BOOK.chapters[BOOK.current + 1];
+const short = t => { const m = t.match(/^((?:Розділ\s+\d+|Практикум|Екзамен|Додаток)\.\s*)?(.*)$/); return (m[1] || "") + m[2].split(/[.:]\s/)[0]; };
+const wide = document.getElementById("nav-wide"), narrow = document.getElementById("nav-narrow");
+if (prev && prev.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}" title="${short(prev.title)}">‹</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}"><small>‹ Попередній</small>${short(prev.title)}</a>`);
+} else narrow.insertAdjacentHTML("beforeend", "<span></span>");
+if (next && next.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}" title="${short(next.title)}">›</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}"><small>Наступний ›</small>${short(next.title)}</a>`);
+}
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowLeft" && prev?.href) location.href = prev.href;
+  if (e.key === "ArrowRight" && next?.href) location.href = next.href;
+});
+
+// прогрес читання, тінь панелі, активний підрозділ
+const menubar = document.getElementById("menubar");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  menubar.classList.toggle("scrolled", scrollY > 4);
+  let cur = -1;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+  sectionLinks.forEach((a, i) => a.classList.toggle("active", i === cur));
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// бічна панель
+const narrowScreen = () => innerWidth <= 900;
+if (localStorage.getItem("ptp:side") === "closed") document.body.classList.add("side-closed");
+document.getElementById("btn-side").onclick = () => {
+  if (narrowScreen()) { document.body.classList.toggle("side-open"); return; }
+  const closed = document.body.classList.toggle("side-closed");
+  localStorage.setItem("ptp:side", closed ? "closed" : "open");
+};
+document.getElementById("sidebar").addEventListener("click", e => {
+  if (narrowScreen() && e.target.closest("a")) document.body.classList.remove("side-open");
+});
+
+// пошук у розділі
+const searchBox = document.getElementById("search"), q = document.getElementById("q");
+let hits = [], hitIdx = -1;
+function clearHits() { root.querySelectorAll("mark.hit").forEach(m => m.replaceWith(m.textContent)); root.normalize(); hits = []; hitIdx = -1; }
+function find(text) {
+  clearHits();
+  if (text.length < 2) return;
+  const low = text.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    let i, node = n;
+    while ((i = node.textContent.toLowerCase().indexOf(low)) >= 0) {
+      const hit = node.splitText(i);
+      node = hit.splitText(text.length);
+      const mk = document.createElement("mark");
+      mk.className = "hit";
+      hit.replaceWith(mk);
+      mk.appendChild(hit);
+      hits.push(mk);
+    }
+  });
+}
+function jump() {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + 1) % hits.length;
+  const d = hits[hitIdx].closest("details");
+  if (d) d.open = true;
+  hits[hitIdx].scrollIntoView({ block: "center" });
+}
+q.addEventListener("input", () => { find(q.value.trim()); jump(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") jump(); if (e.key === "Escape") toggleSearch(false); });
+function toggleSearch(on) {
+  searchBox.classList.toggle("open", on);
+  if (on) { scrollTo({ top: 0 }); q.focus(); } else { q.value = ""; clearHits(); }
+}
+document.getElementById("btn-search").onclick = () => toggleSearch(!searchBox.classList.contains("open"));
+addEventListener("keydown", e => { if (e.key === "s" && !e.target.closest("input, textarea")) { e.preventDefault(); toggleSearch(true); } });
+
+document.getElementById("btn-print").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = true); print(); };
+
+
+
+// тема
+const pop = document.getElementById("theme-pop");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("hl-light").disabled = t === "dark";
+  document.getElementById("hl-dark").disabled = t !== "dark";
+  localStorage.setItem("ptp:theme", t);
+}
+setTheme(localStorage.getItem("ptp:theme") || "light");
+document.getElementById("btn-theme").onclick = e => { e.stopPropagation(); pop.classList.toggle("open"); };
+pop.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const had = document.querySelector(".mermaid") && b.dataset.t !== document.documentElement.dataset.theme;
+  setTheme(b.dataset.t);
+  pop.classList.remove("open");
+  if (had) location.reload();   // mermaid перемальовує схеми лише при завантаженні
+});
+addEventListener("click", () => pop.classList.remove("open"));
+
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "neutral",
+    themeVariables: { fontFamily: "PT Sans, sans-serif" } });
+  mermaid.run({ querySelector: ".mermaid" });
+}
+</script>
+</body>
+</html>

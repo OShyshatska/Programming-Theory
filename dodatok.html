@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Додаток. Одна задача — 41 стиль (за Lopes, «Exercises in Programming Style») · Парадигми та технології програмування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<style>
+/* Розкладка в дусі mdBook / Rust Book (Brown); світла палітра «сіро-синя» */
+:root {
+  --bg: #ffffff; --side-bg: #f5f6f8; --text: #222733; --muted: #6b7280; --line: #e4e6eb;
+  --accent: #34405a; --link: #3b63b8; --mark: #8fa3c7; --hover: #eceef3;
+  --code-bg: #f6f7f9; --inline-bg: #eef0f3;
+  --c-abstract: #5b6b8c; --c-question: #5b6b8c; --c-success: #5b6b8c; --c-warning: #b0731c;
+  --c-tip: #5b6b8c; --c-example: #5b6b8c; --c-note: #5b6b8c;
+  --haskell: #7a68a8; --prolog: #c45f2c; --java: #3471b8;
+  --side-w: 300px;
+}
+[data-theme="dark"] {
+  --bg: #1f2430; --side-bg: #1a1f29; --text: #dfe3ea; --muted: #9aa3b5; --line: #323a4a;
+  --accent: #b9c6e0; --link: #8fb0f5; --mark: #7f93b8; --hover: #283041;
+  --code-bg: #262c39; --inline-bg: #2b3240;
+  --c-abstract: #a3b3d1; --c-question: #a3b3d1; --c-success: #a3b3d1; --c-warning: #e0b35a;
+  --c-tip: #a3b3d1; --c-example: #a3b3d1; --c-note: #a3b3d1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "PT Sans", "Open Sans", system-ui, sans-serif; }
+
+/* бічна панель зі змістом книги */
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--side-w); overflow-y: auto;
+  background: var(--side-bg); border-right: 1px solid var(--line); padding: 20px 0 40px; font-size: 14.5px; line-height: 1.45;
+  transition: transform .25s; z-index: 20; }
+.sidebar .book { padding: 0 22px 14px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a { display: flex; gap: 8px; padding: 6px 22px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a .num { color: var(--muted); min-width: 1.6em; }
+.sidebar a.current { color: var(--accent); font-weight: 700; border-left-color: var(--mark); background: var(--hover); }
+.sidebar ol.sections a { padding: 4px 22px 4px 50px; font-size: 13.5px; color: var(--muted); }
+.sidebar ol.sections a.h3 { padding-left: 64px; font-size: 13px; }
+.sidebar ol.sections a.active { color: var(--accent); font-weight: 700; }
+body.side-closed .sidebar { transform: translateX(-100%); }
+
+/* верхня панель */
+.page { margin-left: var(--side-w); transition: margin-left .25s; min-height: 100vh; }
+body.side-closed .page { margin-left: 0; }
+.menubar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px;
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.menubar.scrolled { border-bottom-color: var(--line); }
+.menubar button { width: 38px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; font-size: 18px; display: grid; place-items: center; }
+.menubar button:hover { background: var(--hover); color: var(--text); }
+.menubar .title { flex: 1; text-align: center; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--mark); width: 0; }
+.menu-pop { position: absolute; top: 46px; left: 96px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(20,30,60,.1); padding: 4px; display: none; }
+.menu-pop.open { display: block; }
+.menu-pop button { width: auto; height: auto; padding: 6px 16px; font-size: 14px; display: block; text-align: left; width: 100%; color: var(--text); }
+.search { display: none; padding: 8px 0 0; }
+.search.open { display: block; }
+.search input { width: 100%; font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); }
+mark.hit { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 2px; }
+
+/* основний текст */
+main { max-width: 750px; margin: 0 auto; padding: 12px 24px 80px; }
+main h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 24px; color: var(--accent); }
+main h2 { font-size: 1.5rem; line-height: 1.3; margin: 52px 0 14px; color: var(--accent); }
+main h3 { font-size: 1.18rem; margin: 34px 0 10px; color: var(--accent); }
+main h2 a.anchor, main h3 a.anchor { color: inherit; text-decoration: none; }
+main h2 a.anchor:hover::after, main h3 a.anchor:hover::after { content: " #"; color: var(--muted); }
+main hr { display: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.wikilink { border-bottom: 1px dashed var(--link); }
+a.wikilink:hover { text-decoration: none; }
+.wikilink-off { font-style: italic; }
+strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; display: block; overflow-x: auto; }
+th, td { padding: 7px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side-bg); font-weight: 700; }
+code { font-family: "PT Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  font-size: .87em; background: var(--inline-bg); padding: 1px 5px; border-radius: 4px; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* код */
+.code { position: relative; margin: 18px 0; background: var(--code-bg); border-radius: 6px; }
+.code pre { margin: 0; padding: 14px 18px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 14.5px; line-height: 1.6; }
+.code pre code.hljs { background: none; padding: 0; }
+.code .tools { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .15s; }
+.code:hover .tools { opacity: 1; }
+.code .lang { font-size: 12px; color: #fff; padding: 0 8px; border-radius: 999px; background: var(--muted); }
+.code .lang.haskell { background: var(--haskell); } .code .lang.prolog { background: var(--prolog); } .code .lang.java { background: var(--java); }
+.code .tools button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 5px; cursor: pointer;
+  font: 12px "PT Sans", sans-serif; padding: 2px 8px; }
+
+/* callout-и: тонка рамка, світлий фон */
+.callout { --c: var(--c-note); margin: 22px 0; border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line));
+  border-radius: 6px; background: color-mix(in srgb, var(--c) 4%, var(--bg)); }
+.callout > summary, .callout > .callout-title { list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; font-weight: 700; color: var(--c); font-size: 15.5px; }
+.callout > summary { cursor: pointer; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::after { content: "›"; margin-left: auto; font-size: 20px; line-height: 1; transition: transform .2s; }
+.callout[open] > summary::after { transform: rotate(90deg); }
+.callout[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--line)); }
+.callout .callout-body { padding: 4px 16px 6px; }
+.callout .callout-body > :first-child { margin-top: 8px; }
+.callout.abstract { --c: var(--c-abstract); } .callout.question { --c: var(--c-question); }
+.callout.success { --c: var(--c-success); } .callout.warning { --c: var(--c-warning); }
+.callout.tip { --c: var(--c-tip); } .callout.example { --c: var(--c-example); } .callout.note { --c: var(--c-note); }
+.callout.question > summary .badge { margin-left: 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* чекліст */
+li:has(> input[type=checkbox]) { list-style: none; margin-left: -20px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--c-success); vertical-align: -3px; margin-right: 8px; cursor: pointer; }
+li.done { color: var(--muted); text-decoration: line-through; }
+.mermaid { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 18px 0; text-align: center; }
+
+/* попередній / наступний розділ */
+.nav-wide a { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+  font-size: 42px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-wide a:hover { color: var(--accent); background: var(--hover); text-decoration: none; }
+.nav-wide .prev { left: calc(var(--side-w) + 8px); } body.side-closed .nav-wide .prev { left: 8px; }
+.nav-wide .next { right: 16px; }
+.nav-narrow { display: none; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.nav-narrow a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+.nav-narrow a.next { text-align: right; }
+.nav-narrow small { display: block; color: var(--muted); }
+@media (max-width: 1200px) { .nav-wide { display: none; } .nav-narrow { display: flex; } }
+@media (max-width: 900px) {
+  .page { margin-left: 0; }
+  body:not(.side-open) .sidebar { transform: translateX(-100%); }
+  body.side-open .sidebar { box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+@media print { .sidebar, .menubar, .nav-wide, .nav-narrow { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+  <div class="book"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+  <ol id="chapters"></ol>
+</nav>
+<div class="page">
+  <header class="menubar" id="menubar">
+    <button id="btn-side" title="Зміст книги">☰</button>
+    <button id="btn-theme" title="Тема">◐</button>
+    <button id="btn-search" title="Пошук у розділі">⌕</button>
+    <div class="menu-pop" id="theme-pop">
+      <button data-t="light">Світла</button>
+      <button data-t="dark">Темна</button>
+    </div>
+    <div class="title"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+    <button id="btn-print" title="Друк">⎙</button>
+    <div class="progress" id="progress"></div>
+  </header>
+  <main>
+    <div class="search" id="search"><input id="q" type="search" placeholder="Пошук у розділі… (Enter — наступний збіг)"></div>
+    <article id="content"></article>
+    <div class="nav-narrow" id="nav-narrow"></div>
+  </main>
+  <div class="nav-wide" id="nav-wide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/haskell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/prolog.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+const MD = "\n# Додаток. Одна задача — 41 стиль\n\n> [!abstract] Про цей додаток\n> **Що тут:** короткий путівник стилями з книги Lopes C. V. *Exercises in Programming Style* (2nd ed., CRC Press, 2020) і супровідного репозиторію з кодом [github.com/crista/exercises-in-programming-style](https://github.com/crista/exercises-in-programming-style).\n> **Навіщо:** у <a class=\"wikilink\" href=\"rozdil-0.html\">розділі 0<\/a> ми розв'язали одну задачу чотирма способами. Лопес розв'язує одну задачу 41 способом і показує, що стиль — це не мова, а **набір обмежень**, які програміст на себе накладає.\n> **Як користуватися:** таблиці можна читати незалежно від розділів. Колонка «Де в підручнику» показує, з яким розділом стиль пов'язаний.\n\n---\n\n## Д.1. Задача і правила гри\n\n**Задача term frequency.** Прочитати текстовий файл (у репозиторії — роман *Pride and Prejudice*), перевести слова в нижній регістр, відкинути стоп-слова (`the`, `and`, `of`, …) і вивести 25 найчастіших слів із кількістю входжень.\n\nЗадача навмисно проста: що в ній треба зробити, зрозуміло з першого речення. Тому вся увага йде на те, **як** це зроблено. Кожен стиль задає свої обмеження: «жодних змінних», «лише функції», «усе через повідомлення», «дані в таблицях» тощо. Те саме ви робите в практикумі: переносите знайомий алгоритм в іншу парадигму й дивитеся, що змінюється в мисленні.\n\nКод у репозиторії написано на Python 3. Кожен стиль лежить в окремій теці `NN-назва/` у файлі `tf-NN.py`. Запуск:\n\n```\npython tf-NN.py ../pride-and-prejudice.txt\n```\n\n> [!note] Чому в репозиторії лише Python\n> Авторка свідомо не приймає до репозиторію переклади наявних стилів іншими мовами. Перекласти стиль — перша вправа, яку виконують студенти її курсу, і готові розв'язки зіпсували б цю вправу. Вправи в Д.4 побудовано за тим самим принципом.\n\n---\n\n## Д.2. Каталог стилів\n\nОписи — короткий переказ обмежень із файлів README репозиторію. Для стилів 3 і 35–41 README немає, їх описано за кодом. Групування відповідає частинам книги.\n\n### I. Історичні стилі\n\n| № | Стиль | Інші назви | Суть обмежень | Де в підручнику |\n|---|---|---|---|---|\n| 1 | Good Old Times | Стиль 1950-х | Пам'яті набагато менше, ніж даних (у прикладі 1024 комірки). Немає імен змінних — лише комірки з числовими адресами. Проміжні дані — у тимчасовому файлі. | Розд. 0: звідки взялося імперативне мислення |\n| 2 | Go Forth | Стекова машина | Усі операції — над головним стеком даних. Іменовані дані лежать у купі, але для обробки їх треба переносити на стек. Абстракції — іменовані послідовності інструкцій, як «слова» мови Forth. | — |\n| 3 | Arrays | Векторний стиль (як APL) | Немає циклів по елементах: текст — масив символів, обробка — операції над цілими масивами (маски, індекси, зміна форми). | Розд. 4: `map`/`filter` над усім списком |\n\n### II. Базові стилі\n\n| № | Стиль | Інші назви | Суть обмежень | Де в підручнику |\n|---|---|---|---|---|\n| 4 | Monolith | Лабіринт | Немає абстракцій (функцій, класів) і бібліотечних функцій — один суцільний блок коду. | Розд. 0: антиприклад |\n| 5 | Cookbook | Процедурний | Задачу поділено на процедури. Розв'язок — послідовність викликів, що змінюють спільний глобальний стан. | Розд. 0: імперативний стиль |\n| 6 | Pipeline | Фабрика цукерок, функціональний | Задачу поділено на функції в математичному сенсі: вхід → вихід, без побічних ефектів. Розв'язок — конвеєр функцій. | Розд. 1, 4: композиція `.` |\n| 7 | Code Golf | — | Якомога менше рядків коду. | — |\n\n### III. Композиція функцій\n\n| № | Стиль | Інші назви | Суть обмежень | Де в підручнику |\n|---|---|---|---|---|\n| 8 | Infinite Mirror | Індуктивний, рекурсивний | Задачу (або її значну частину) описано індукцією: базовий випадок і правило переходу n → n+1. | Розд. 2: рекурсія |\n| 9 | Kick Forward | Continuation-passing style | Варіант Pipeline. Кожна функція отримує ще один параметр — наступну функцію — і в кінці викликає її зі своїм результатом. | Розд. 4: функції як аргументи |\n| 10 | The One | Монада Identity | Є обгортка з трьома операціями: загорнути значення, прив'язати функцію (bind), розгорнути результат. Розв'язок — ланцюжок bind. | Розд. 7: `return`, `>>=` |\n\n### IV. Об'єкти та їхня взаємодія\n\n| № | Стиль | Інші назви | Суть обмежень | Де в підручнику |\n|---|---|---|---|---|\n| 11 | Things | ООП, «королівство іменників» | Задачу поділено на «речі» предметної області. Кожна — капсула даних із процедурами. Прямого доступу до даних немає, повторне використання — через наслідування. | Порівняння ООП ↔ ФП у частині «Той самий алгоритм» |\n| 12 | Letterbox | Обмін повідомленнями | Кожна капсула має одну процедуру — прийняти повідомлення й обробити (dispatch). Варіант 12.2: повторне використання через делегування замість наслідування. | — |\n| 13 | Closed Maps | Прототипи | Кожна «річ» — словник «ключ → значення», де частина значень — функції (як об'єкти в JavaScript). | — |\n| 14 | Abstract Things | Абстрактні типи даних | Абстракції описують, *що* речі вміють робити (інтерфейс). Конкретні реалізації прив'язуються до них, решта програми працює лише через інтерфейс. | Розд. 3, 5: класи типів |\n| 15 | Hollywood | Інверсія керування | Сутності не викликають напряму. Вони приймають колбеки й самі викликають їх у потрібний момент («не дзвоніть нам — ми вам подзвонимо»). | Розд. 16: IoC |\n| 16 | Bulletin Board | Publish-Subscribe | Є інфраструктура подій — «дошка оголошень». Сутності підписуються на події й публікують їх, а розсилку бере на себе дошка. | — |\n\n### V. Рефлексія та метапрограмування\n\n| № | Стиль | Інші назви | Суть обмежень | Де в підручнику |\n|---|---|---|---|---|\n| 17 | Introspective | Інтроспекція | Абстракції можуть читати інформацію про себе (стек викликів, імена, типи), але не змінювати її. | Розд. 15: рефлексія |\n| 18 | Reflective | Метапрограмування | Програма не лише бачить себе, а й змінює себе під час виконання: додає функції, змінні, код. | Розд. 15 |\n| 19 | Aspects | Аспектно-орієнтований | Додаткова поведінка (наприклад, профілювання) «чіпляється» до наявних функцій за їхніми іменами без редагування їхнього коду. | Розд. 15–16: анотації, проксі Spring |\n| 20 | Plugins | Впровадження залежностей | Частини програми — окремі пакети, що завантажуються динамічно. Головна програма не знає конкретної реалізації, вибір задається ззовні (конфігураційним файлом). | Розд. 16: DI |\n\n### VI. Помилки та несприятливі умови\n\n| № | Стиль | Інші назви | Суть обмежень | Де в підручнику |\n|---|---|---|---|---|\n| 21 | Constructivist | Захисне програмування | Функції перевіряють аргументи й підставляють розумні значення замість поганих. Помилка в блоці не зупиняє програму — стан відновлюється до прийнятного. | Розд. 7: `Maybe` зі значенням за замовчуванням |\n| 22 | Tantrum | Design by contract | Функції відмовляються працювати з поганими аргументами. Помилки перевіряються всюди, доповнюються контекстом і передаються вгору ланцюжком викликів. | — |\n| 23 | Passive Aggressive | Винятки | Функції так само відмовляються від поганих аргументів (кидають виняток), але обробляють помилки лише там, де можуть осмислено відреагувати, — зазвичай на верхніх рівнях. | Розд. 7: `Maybe` замість винятків |\n| 24 | Declared Intentions | «Вас попереджали!» | Перевірка типів під час виконання: функції оголошують очікувані типи аргументів і не виконуються, якщо типи не збігаються. | Розд. 1, 3: статична типізація Haskell робить це під час компіляції |\n| 25 | Quarantine | Монада IO | Варіант The One. Ядро — чисті функції без побічних ефектів, увесь ввід-вивід ізольовано в окремих обчисленнях, які запускає лише головна програма. | Розд. 7.8: `IO` |\n\n### VII. Дані на першому місці\n\n| № | Стиль | Інші назви | Суть обмежень | Де в підручнику |\n|---|---|---|---|---|\n| 26 | Persistent Tables | Реляційний | Дані — сутності зі зв'язками, збережені в таблицях бази даних. Задачу розв'язують запитами до цих таблиць. | Розд. 9: факти Prolog — це теж таблиці відношень |\n| 27 | Spreadsheet | Dataflow, активні дані | Модель — як електронна таблиця: колонки даних і формули. Зміна даних автоматично перераховує залежні колонки. | — |\n| 28 | Lazy Rivers | Потоки, генератори | Дані надходять потоком, а не цілком. Функції — фільтри й перетворювачі потоків. | Розд. 6: ліниві списки |\n\n### VIII. Паралелізм\n\n| № | Стиль | Інші назви | Суть обмежень | Де в підручнику |\n|---|---|---|---|---|\n| 29 | Actors | Активна поштова скринька | Як Letterbox, але кожна «річ» має власний потік виконання і чергу повідомлень. | — |\n| 30 | Dataspaces | Linda | Паралельні виконавці обмінюються даними лише через спільні простори даних, без прямих зв'язків. | — |\n| 31 | Map-Reduce | — | Вхід ділиться на частини. Map обробляє кожну частину (можливо паралельно), reduce зводить результати. | Розд. 4: `map` і згортки |\n| 32 | Double Map-Reduce | Стиль Hadoop | Як Map-Reduce, але проміжні результати перегруповуються (shuffle), щоб розпаралелити й крок reduce. | — |\n\n### IX. Інтерактивність\n\n| № | Стиль | Інші назви | Суть обмежень | Де в підручнику |\n|---|---|---|---|---|\n| 33 | Trinity | MVC | Застосунок поділено на модель (дані), представлення (відображення) і контролер (ввід, оновлення моделі, вибір представлення). | — |\n| 34 | RESTful | «Пінг-понг без стану» | Клієнт і сервер розділені. Сервер не зберігає стан сесії — кожен запит містить усе потрібне. Єдиний інтерфейс: ресурси, ідентифікатори, гіпермедіа. | Розд. 17: REST |\n\n### X. Нейронні мережі\n\nСтилі 35–41 додано в другому виданні. Усі приклади використовують Keras. Мережа виконує частину задачі (нормалізацію символів, пошук меж слів, підрахунок), а її ваги або задано вручну, або навчено на прикладах.\n\n| № | Стиль | Суть (за кодом) |\n|---|---|---|\n| 35 | Dense, Shallow, Under Control | Один щільний шар з **вручну заданими** вагами. Символи кодуються one-hot, мережа перетворює великі літери на малі, а неалфавітні символи — на пробіли. |\n| 36 | Dense, Shallow, Out of Control | Та сама мережа, але ваги **навчаються** на прикладах. |\n| 37 | Bow Tie | Вузький прихований шар («метелик»): вхід стискається до малої розмірності й розгортається назад. |\n| 38 | Neuro-Monolithic | Увесь рядок (80 символів) подається одним вектором в одну щільну мережу — «моноліт» у світі нейромереж. |\n| 39 | Sliding Window | Мережа бачить вікно з трьох сусідніх символів, тож враховує контекст, наприклад межі слів. |\n| 40 | Recurrent | Рекурентна мережа обробляє символи крок за кроком, зберігаючи прихований стан. |\n| 41 | Convolutions | Слова кодуються двійковими векторами, а згорткові шари з ручними вагами підраховують частоти. |\n\n---\n\n## Д.3. Стиль Pipeline на Haskell\n\nУ Python стиль Pipeline — це дисципліна, яку програміст тримає сам. У Haskell це звичайний спосіб писати код: функції чисті, а `.` складає їх у конвеєр (розділ 4). Ось уся логіка задачі — без вводу-виводу, тобто водночас і в стилі Quarantine (25):\n\n```haskell\nimport Data.Char (isAlpha, toLower)\nimport Data.List (sortBy)\nimport Data.Ord (comparing, Down (..))\nimport qualified Data.Map.Strict as M\n\ntermFrequency :: [String] -> String -> [(String, Int)]\ntermFrequency stopWords =\n    take 25                                     -- 6. перші 25\n  . sortBy (comparing (Down . snd))             -- 5. за спаданням частоти\n  . M.toList                                    -- 4. словник → список пар\n  . M.fromListWith (+)                          -- 3. підрахунок\n  . map (\\w -> (w, 1))\n  . filter (\\w -> length w > 1 && w `notElem` stopWords)  -- 2. без стоп-слів\n  . words\n  . map (\\c -> if isAlpha c then toLower c else ' ')       -- 1. нормалізація\n```\n\nКонвеєр читається знизу вгору, у порядку застосування. Перевірка в GHCi:\n\n```haskell\nghci> termFrequency [\"the\", \"a\", \"of\"] \"The cat, the dog; a CAT of cats! Dog-cat x\"\n[(\"cat\",3),(\"dog\",2),(\"cats\",1)]\n```\n\n> [!tip] Зверніть увагу\n> - Немає жодної змінної, яка змінюється: кожен крок створює нове значення.\n> - Функцію легко тестувати — вона не читає файлів. Читання файлу й друк результату додаються окремо в `main` (розділ 7.8).\n> - Порівняйте з Cookbook (5): там ті самі шість кроків, але кожен змінює спільний глобальний стан.\n\n---\n\n## Д.4. Вправи\n\nВправи розташовано від простих до складних. Для кожної беріть код відповідного стилю з репозиторію як зразок обмежень, а не як готовий розв'язок.\n\n1. **Три стилі поруч (розділ 0).** Прочитайте `tf-04.py`, `tf-05.py` і `tf-06.py`. Для кожного дайте відповідь: де зберігається стан програми? Як протестувати окремий крок? Що доведеться змінити, щоб виводити 10 слів замість 25?\n2. **Infinite Mirror на Haskell (розділ 2).** Реалізуйте підрахунок частот рекурсивною функцією з накопичувачем, без `Map` і без функцій вищих порядків. Сформулюйте базовий випадок і крок.\n3. **Lazy Rivers на Haskell (розділ 6).** Перепишіть Д.3 так, щоб файл оброблявся порядково (`lines`), і поясніть, чому лінивість Haskell дає стиль 28 «безкоштовно».\n4. **The One і Quarantine (розділ 7).** Визначте власну обгортку `newtype TFTheOne a = TFTheOne a` з функціями `bind` і `unwrap` і перепишіть Д.3 як ланцюжок `bind`. Потім поясніть, чим ваша обгортка відрізняється від справжньої монади `IO`.\n5. **Persistent Tables на Prolog (розділи 9–12).** Подайте текст фактами `word(Pos, W)`, а стоп-слова — фактами `stop(W)`. Напишіть предикат, що повертає список пар `W-Count` для слів, які не є стоп-словами, відсортований за спаданням частоти. Порівняйте з SQL-запитом у `tf-26.py`: що в Prolog відповідає `SELECT`, `WHERE` і `GROUP BY`?\n6. **Обробка помилок (розділ 7).** Візьміть стилі 21, 22 і 23 і для кожного запропонуйте Haskell-аналог на `Maybe` або `Either`. Який стиль Haskell підтримує найприродніше?\n7. **Декларативні засоби ООП (розділи 15–16).** Реалізуйте стиль 24 (Declared Intentions) або 19 (Aspects) на Java за допомогою власної анотації та рефлексії.\n\n> [!question]- Самоперевірка\n> 1. Чому Лопес описує стилі через **обмеження**, а не через мову чи набір конструкцій?\n> 2. Які два стилі з каталогу найближчі до того, як пише програми Haskell? А Prolog?\n> 3. Стилі 15 (Hollywood) і 20 (Plugins) — у чому різниця між інверсією керування і впровадженням залежностей?\n>\n> > [!success]- Відповіді\n> > 1. Одну мову можна використати в багатьох стилях (усі 41 приклад написано на Python). Стиль визначає не те, що мова *дозволяє*, а те, від чого програміст *відмовляється*.\n> > 2. Haskell: Pipeline (6) і Quarantine (25); також The One (10) і Lazy Rivers (28). Prolog: Persistent Tables (26) — програма як набір відношень і запитів до них.\n> > 3. Інверсія керування — загальний принцип: не ви викликаєте компонент, а він (чи фреймворк) викликає ваш код. Впровадження залежностей — окремий випадок: конкретну реалізацію залежності обирає і передає компоненту хтось ззовні (конфігурація, контейнер).\n\n---\n\n## Джерела\n\n**Основна**\n\n- Lopes C. V. *Exercises in Programming Style.* 2nd ed. — CRC Press, 2020. Повний текст доступний через видавця (Taylor & Francis eBooks) або O'Reilly Learning — перевірте підписку університетської бібліотеки.\n- Репозиторій з кодом усіх стилів: [github.com/crista/exercises-in-programming-style](https://github.com/crista/exercises-in-programming-style).\n\n**Додаткова**\n\n- Queneau R. *Exercises in Style* / transl. by B. Wright. — New Directions, 1981. Книга (перше видання — 1947 р.), що надихнула Лопес: одна коротка історія, переказана 99 способами.\n";
+const BOOK = {"chapters": [{"title": "Розділ 0. Вступ: парадигми, інструменти, правила гри", "href": "rozdil-0.html"}, {"title": "Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу", "href": "rozdil-1.html"}, {"title": "Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку", "href": "rozdil-2.html"}, {"title": "Розділ 3. Поліморфізм у Haskell. Поліморфні типи та функції, параметричний поліморфізм, автоматичне виведення типів", "href": "rozdil-3.html"}, {"title": "Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry", "href": "rozdil-4.html"}, {"title": "Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів", "href": "rozdil-5.html"}, {"title": "Розділ 6. Ефективна обробка даних. Ліниві обчислення, нескінченні списки та List comprehension", "href": "rozdil-6.html"}, {"title": "Розділ 7. Монадні обчислення. Введення-виведення та обробка виключень (Maybe)", "href": "rozdil-7.html"}, {"title": "Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація", "href": "rozdil-8.html"}, {"title": "Розділ 9. «Чистий» (недетермінований) Пролог. Синтаксис, логічна (декларативна) семантика, факти, правила та запити", "href": "rozdil-9.html"}, {"title": "Розділ 10. Операційна семантика Пролог-програм. Алгоритм уніфікації, стратегія пошуку та дерево виводу", "href": "rozdil-10.html"}, {"title": "Розділ 11. Пролог-процесори. Особливості обчислень, механізм відкатів (backtracking), керування відкатами", "href": "rozdil-11.html"}, {"title": "Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги", "href": "rozdil-12.html"}, {"title": "Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра", "href": "rozdil-13.html"}, {"title": "Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність", "href": "rozdil-14.html"}, {"title": "Практикум. Лабораторні роботи ЛП1–ЛП9", "href": "zadachi.html"}, {"title": "Практикум. ЛП1 — Списки", "href": "lp1.html"}, {"title": "Практикум. ЛП2 — Додаткові задачі про списки", "href": "lp2.html"}, {"title": "Практикум. ЛП3 — Скінченні автомати", "href": "lp3.html"}, {"title": "Практикум. ЛП4 — Контекстно-вільні граматики", "href": "lp4.html"}, {"title": "Практикум. ЛП5 — Maybe-функції", "href": "lp5.html"}, {"title": "Практикум. ЛП6 — Експертна система", "href": "lp6.html"}, {"title": "Практикум. ЛП7 — Власна анотація", "href": "lp7.html"}, {"title": "Практикум. ЛП8 — IoC-контейнер", "href": "lp8.html"}, {"title": "Практикум. ЛП9 — Сервіс за специфікацією OpenAPI", "href": "lp9.html"}, {"title": "Практикум. Той самий алгоритм у трьох парадигмах", "href": "praktykum.html"}, {"title": "Розділ 15. Метадані та анотації. Рефлексія об'єктів, декларативний стиль у Java, створення та використання власних анотацій", "href": "rozdil-15.html"}, {"title": "Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах", "href": "rozdil-16.html"}, {"title": "Розділ 17. Веб-сервіси та SOA. Декларативний опис сервісів (SOAP/REST), стандарти документування (WSDL/OpenAPI)", "href": "rozdil-17.html"}, {"title": "Екзамен. Задачі, критерії й тренувальні білети", "href": "ekzamen.html"}, {"title": "Додаток. Одна задача — 41 стиль", "href": "dodatok.html"}], "current": 30};   // [{file, title, href}], поточний розділ — BOOK.current
+const LANG_NAMES = { haskell: "Haskell", prolog: "Prolog", c: "C", java: "Java", markdown: "Markdown" };
+
+const root = document.getElementById("content");
+root.innerHTML = marked.parse(MD, { gfm: true });
+
+// callout-и Obsidian: > [!type]± Заголовок
+root.querySelectorAll("blockquote").forEach(bq => {
+  const p = bq.firstElementChild;
+  if (!p || p.tagName !== "P") return;
+  const m = p.innerHTML.match(/^\[!(\w+)\]([+-]?)\s*([^\n]*)\n?/);
+  if (!m) return;
+  const [whole, type, fold, title] = m;
+  const collapsible = fold !== "";
+  const box = document.createElement(collapsible ? "details" : "div");
+  box.className = "callout " + type.toLowerCase();
+  if (fold === "+") box.open = true;
+  const head = document.createElement(collapsible ? "summary" : "div");
+  if (!collapsible) head.className = "callout-title";
+  head.innerHTML = `<span>${title}</span>`;
+  const body = document.createElement("div");
+  body.className = "callout-body";
+  p.innerHTML = p.innerHTML.slice(whole.length);
+  if (!p.innerHTML.trim()) p.remove();
+  while (bq.firstChild) body.appendChild(bq.firstChild);
+  box.append(head, body);
+  bq.replaceWith(box);
+});
+
+// код: підсвітка, мітка мови, копіювання (з'являються при наведенні); mermaid
+root.querySelectorAll("pre > code").forEach(code => {
+  const pre = code.parentElement;
+  const lang = (code.className.match(/language-(\w+)/) || [])[1] || "";
+  if (lang === "mermaid") {
+    const div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent;
+    pre.replaceWith(div);
+    return;
+  }
+  if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  const tools = document.createElement("div");
+  tools.className = "tools";
+  tools.innerHTML = (lang ? `<span class="lang ${lang}">${LANG_NAMES[lang] || lang}</span>` : "")
+    + `<button title="Скопіювати">Скопіювати</button>`;
+  tools.querySelector("button").onclick = e => {
+    navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = "Скопійовано ✓";
+    setTimeout(() => e.target.textContent = "Скопіювати", 1500);
+  };
+  pre.replaceWith(wrap);
+  wrap.append(pre, tools);
+});
+
+// чекліст із збереженням стану
+root.querySelectorAll('input[type=checkbox]').forEach((cb, i) => {
+  const key = "ptp:" + document.title + ":cb" + i;
+  cb.disabled = false;
+  cb.checked = localStorage.getItem(key) === "1";
+  const li = cb.closest("li");
+  const sync = () => li && li.classList.toggle("done", cb.checked);
+  sync();
+  cb.onchange = () => { localStorage.setItem(key, cb.checked ? "1" : "0"); sync(); };
+});
+
+// бічний зміст: усі розділи книги, у поточному — його підрозділи
+const heads = [...root.querySelectorAll("h2, h3")];
+// сталий якір із назви; те саме правило — у build.py (slug)
+const headSlug = t => { const m = t.match(/^ЛП(\d)\. /); return m ? "lp" + m[1] : t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, ""); };
+heads.forEach((h, i) => {
+  const slug = headSlug(h.textContent.trim());
+  h.id = "s" + i;
+  h.innerHTML = `<span id="${slug}"></span><a class="anchor" href="#s${i}">${h.innerHTML}</a>`;
+});
+// текст малює скрипт, тож до якоря з адреси прокручуємо вже після цього
+// (і ще раз, коли довантажаться шрифти й сторінка, якщо читач сам не почав гортати)
+if (location.hash) {
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => addEventListener(e, () => touched = true, { once: true, passive: true }));
+  const go = () => touched || document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  setTimeout(go, 0);
+  document.fonts.ready.then(go);
+  addEventListener("load", () => document.fonts.ready.then(() => setTimeout(go, 50)));
+}
+const chapters = document.getElementById("chapters");
+let sectionLinks = [];
+BOOK.chapters.forEach((ch, i) => {
+  const li = document.createElement("li");
+  const m = ch.title.match(/^(Розділ\s+(\d+)|Практикум|Екзамен|Додаток)\.?\s*(.*)$/);
+  const num = m ? (m[2] !== undefined ? m[2] + "." : m[1][0] + ".") : "";
+  const name = m ? m[3].split(/[.:]\s/)[0] : ch.title;
+  const a = document.createElement(ch.href ? "a" : "span");
+  if (ch.href) a.href = i === BOOK.current ? "#" : ch.href;
+  a.innerHTML = `<span class="num">${num}</span><span>${name || ch.title}</span>`;
+  if (!ch.href) a.style.cssText = "display:flex;gap:8px;padding:6px 22px;color:var(--muted)";
+  li.appendChild(a);
+  if (i === BOOK.current) {
+    a.classList.add("current");
+    a.onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+    const ol = document.createElement("ol");
+    ol.className = "sections";
+    heads.forEach(h => {
+      const s = document.createElement("a");
+      s.href = "#" + h.id;
+      s.textContent = h.textContent;
+      s.className = h.tagName.toLowerCase();
+      ol.appendChild(document.createElement("li")).appendChild(s);
+      sectionLinks.push(s);
+    });
+    li.appendChild(ol);
+  }
+  chapters.appendChild(li);
+});
+setTimeout(() => document.querySelector(".sidebar a.current")?.scrollIntoView({ block: "center" }), 0);
+
+// попередній / наступний
+const prev = BOOK.chapters[BOOK.current - 1], next = BOOK.chapters[BOOK.current + 1];
+const short = t => { const m = t.match(/^((?:Розділ\s+\d+|Практикум|Екзамен|Додаток)\.\s*)?(.*)$/); return (m[1] || "") + m[2].split(/[.:]\s/)[0]; };
+const wide = document.getElementById("nav-wide"), narrow = document.getElementById("nav-narrow");
+if (prev && prev.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}" title="${short(prev.title)}">‹</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}"><small>‹ Попередній</small>${short(prev.title)}</a>`);
+} else narrow.insertAdjacentHTML("beforeend", "<span></span>");
+if (next && next.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}" title="${short(next.title)}">›</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}"><small>Наступний ›</small>${short(next.title)}</a>`);
+}
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowLeft" && prev?.href) location.href = prev.href;
+  if (e.key === "ArrowRight" && next?.href) location.href = next.href;
+});
+
+// прогрес читання, тінь панелі, активний підрозділ
+const menubar = document.getElementById("menubar");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  menubar.classList.toggle("scrolled", scrollY > 4);
+  let cur = -1;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+  sectionLinks.forEach((a, i) => a.classList.toggle("active", i === cur));
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// бічна панель
+const narrowScreen = () => innerWidth <= 900;
+if (localStorage.getItem("ptp:side") === "closed") document.body.classList.add("side-closed");
+document.getElementById("btn-side").onclick = () => {
+  if (narrowScreen()) { document.body.classList.toggle("side-open"); return; }
+  const closed = document.body.classList.toggle("side-closed");
+  localStorage.setItem("ptp:side", closed ? "closed" : "open");
+};
+document.getElementById("sidebar").addEventListener("click", e => {
+  if (narrowScreen() && e.target.closest("a")) document.body.classList.remove("side-open");
+});
+
+// пошук у розділі
+const searchBox = document.getElementById("search"), q = document.getElementById("q");
+let hits = [], hitIdx = -1;
+function clearHits() { root.querySelectorAll("mark.hit").forEach(m => m.replaceWith(m.textContent)); root.normalize(); hits = []; hitIdx = -1; }
+function find(text) {
+  clearHits();
+  if (text.length < 2) return;
+  const low = text.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    let i, node = n;
+    while ((i = node.textContent.toLowerCase().indexOf(low)) >= 0) {
+      const hit = node.splitText(i);
+      node = hit.splitText(text.length);
+      const mk = document.createElement("mark");
+      mk.className = "hit";
+      hit.replaceWith(mk);
+      mk.appendChild(hit);
+      hits.push(mk);
+    }
+  });
+}
+function jump() {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + 1) % hits.length;
+  const d = hits[hitIdx].closest("details");
+  if (d) d.open = true;
+  hits[hitIdx].scrollIntoView({ block: "center" });
+}
+q.addEventListener("input", () => { find(q.value.trim()); jump(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") jump(); if (e.key === "Escape") toggleSearch(false); });
+function toggleSearch(on) {
+  searchBox.classList.toggle("open", on);
+  if (on) { scrollTo({ top: 0 }); q.focus(); } else { q.value = ""; clearHits(); }
+}
+document.getElementById("btn-search").onclick = () => toggleSearch(!searchBox.classList.contains("open"));
+addEventListener("keydown", e => { if (e.key === "s" && !e.target.closest("input, textarea")) { e.preventDefault(); toggleSearch(true); } });
+
+document.getElementById("btn-print").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = true); print(); };
+
+
+
+// тема
+const pop = document.getElementById("theme-pop");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("hl-light").disabled = t === "dark";
+  document.getElementById("hl-dark").disabled = t !== "dark";
+  localStorage.setItem("ptp:theme", t);
+}
+setTheme(localStorage.getItem("ptp:theme") || "light");
+document.getElementById("btn-theme").onclick = e => { e.stopPropagation(); pop.classList.toggle("open"); };
+pop.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const had = document.querySelector(".mermaid") && b.dataset.t !== document.documentElement.dataset.theme;
+  setTheme(b.dataset.t);
+  pop.classList.remove("open");
+  if (had) location.reload();   // mermaid перемальовує схеми лише при завантаженні
+});
+addEventListener("click", () => pop.classList.remove("open"));
+
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "neutral",
+    themeVariables: { fontFamily: "PT Sans, sans-serif" } });
+  mermaid.run({ querySelector: ".mermaid" });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація · Парадигми та технології програмування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<style>
+/* Розкладка в дусі mdBook / Rust Book (Brown); світла палітра «сіро-синя» */
+:root {
+  --bg: #ffffff; --side-bg: #f5f6f8; --text: #222733; --muted: #6b7280; --line: #e4e6eb;
+  --accent: #34405a; --link: #3b63b8; --mark: #8fa3c7; --hover: #eceef3;
+  --code-bg: #f6f7f9; --inline-bg: #eef0f3;
+  --c-abstract: #5b6b8c; --c-question: #5b6b8c; --c-success: #5b6b8c; --c-warning: #b0731c;
+  --c-tip: #5b6b8c; --c-example: #5b6b8c; --c-note: #5b6b8c;
+  --haskell: #7a68a8; --prolog: #c45f2c; --java: #3471b8;
+  --side-w: 300px;
+}
+[data-theme="dark"] {
+  --bg: #1f2430; --side-bg: #1a1f29; --text: #dfe3ea; --muted: #9aa3b5; --line: #323a4a;
+  --accent: #b9c6e0; --link: #8fb0f5; --mark: #7f93b8; --hover: #283041;
+  --code-bg: #262c39; --inline-bg: #2b3240;
+  --c-abstract: #a3b3d1; --c-question: #a3b3d1; --c-success: #a3b3d1; --c-warning: #e0b35a;
+  --c-tip: #a3b3d1; --c-example: #a3b3d1; --c-note: #a3b3d1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "PT Sans", "Open Sans", system-ui, sans-serif; }
+
+/* бічна панель зі змістом книги */
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--side-w); overflow-y: auto;
+  background: var(--side-bg); border-right: 1px solid var(--line); padding: 20px 0 40px; font-size: 14.5px; line-height: 1.45;
+  transition: transform .25s; z-index: 20; }
+.sidebar .book { padding: 0 22px 14px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a { display: flex; gap: 8px; padding: 6px 22px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a .num { color: var(--muted); min-width: 1.6em; }
+.sidebar a.current { color: var(--accent); font-weight: 700; border-left-color: var(--mark); background: var(--hover); }
+.sidebar ol.sections a { padding: 4px 22px 4px 50px; font-size: 13.5px; color: var(--muted); }
+.sidebar ol.sections a.h3 { padding-left: 64px; font-size: 13px; }
+.sidebar ol.sections a.active { color: var(--accent); font-weight: 700; }
+body.side-closed .sidebar { transform: translateX(-100%); }
+
+/* верхня панель */
+.page { margin-left: var(--side-w); transition: margin-left .25s; min-height: 100vh; }
+body.side-closed .page { margin-left: 0; }
+.menubar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px;
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.menubar.scrolled { border-bottom-color: var(--line); }
+.menubar button { width: 38px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; font-size: 18px; display: grid; place-items: center; }
+.menubar button:hover { background: var(--hover); color: var(--text); }
+.menubar .title { flex: 1; text-align: center; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--mark); width: 0; }
+.menu-pop { position: absolute; top: 46px; left: 96px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(20,30,60,.1); padding: 4px; display: none; }
+.menu-pop.open { display: block; }
+.menu-pop button { width: auto; height: auto; padding: 6px 16px; font-size: 14px; display: block; text-align: left; width: 100%; color: var(--text); }
+.search { display: none; padding: 8px 0 0; }
+.search.open { display: block; }
+.search input { width: 100%; font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); }
+mark.hit { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 2px; }
+
+/* основний текст */
+main { max-width: 750px; margin: 0 auto; padding: 12px 24px 80px; }
+main h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 24px; color: var(--accent); }
+main h2 { font-size: 1.5rem; line-height: 1.3; margin: 52px 0 14px; color: var(--accent); }
+main h3 { font-size: 1.18rem; margin: 34px 0 10px; color: var(--accent); }
+main h2 a.anchor, main h3 a.anchor { color: inherit; text-decoration: none; }
+main h2 a.anchor:hover::after, main h3 a.anchor:hover::after { content: " #"; color: var(--muted); }
+main hr { display: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.wikilink { border-bottom: 1px dashed var(--link); }
+a.wikilink:hover { text-decoration: none; }
+.wikilink-off { font-style: italic; }
+strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; display: block; overflow-x: auto; }
+th, td { padding: 7px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side-bg); font-weight: 700; }
+code { font-family: "PT Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  font-size: .87em; background: var(--inline-bg); padding: 1px 5px; border-radius: 4px; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* код */
+.code { position: relative; margin: 18px 0; background: var(--code-bg); border-radius: 6px; }
+.code pre { margin: 0; padding: 14px 18px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 14.5px; line-height: 1.6; }
+.code pre code.hljs { background: none; padding: 0; }
+.code .tools { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .15s; }
+.code:hover .tools { opacity: 1; }
+.code .lang { font-size: 12px; color: #fff; padding: 0 8px; border-radius: 999px; background: var(--muted); }
+.code .lang.haskell { background: var(--haskell); } .code .lang.prolog { background: var(--prolog); } .code .lang.java { background: var(--java); }
+.code .tools button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 5px; cursor: pointer;
+  font: 12px "PT Sans", sans-serif; padding: 2px 8px; }
+
+/* callout-и: тонка рамка, світлий фон */
+.callout { --c: var(--c-note); margin: 22px 0; border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line));
+  border-radius: 6px; background: color-mix(in srgb, var(--c) 4%, var(--bg)); }
+.callout > summary, .callout > .callout-title { list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; font-weight: 700; color: var(--c); font-size: 15.5px; }
+.callout > summary { cursor: pointer; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::after { content: "›"; margin-left: auto; font-size: 20px; line-height: 1; transition: transform .2s; }
+.callout[open] > summary::after { transform: rotate(90deg); }
+.callout[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--line)); }
+.callout .callout-body { padding: 4px 16px 6px; }
+.callout .callout-body > :first-child { margin-top: 8px; }
+.callout.abstract { --c: var(--c-abstract); } .callout.question { --c: var(--c-question); }
+.callout.success { --c: var(--c-success); } .callout.warning { --c: var(--c-warning); }
+.callout.tip { --c: var(--c-tip); } .callout.example { --c: var(--c-example); } .callout.note { --c: var(--c-note); }
+.callout.question > summary .badge { margin-left: 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* чекліст */
+li:has(> input[type=checkbox]) { list-style: none; margin-left: -20px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--c-success); vertical-align: -3px; margin-right: 8px; cursor: pointer; }
+li.done { color: var(--muted); text-decoration: line-through; }
+.mermaid { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 18px 0; text-align: center; }
+
+/* попередній / наступний розділ */
+.nav-wide a { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+  font-size: 42px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-wide a:hover { color: var(--accent); background: var(--hover); text-decoration: none; }
+.nav-wide .prev { left: calc(var(--side-w) + 8px); } body.side-closed .nav-wide .prev { left: 8px; }
+.nav-wide .next { right: 16px; }
+.nav-narrow { display: none; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.nav-narrow a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+.nav-narrow a.next { text-align: right; }
+.nav-narrow small { display: block; color: var(--muted); }
+@media (max-width: 1200px) { .nav-wide { display: none; } .nav-narrow { display: flex; } }
+@media (max-width: 900px) {
+  .page { margin-left: 0; }
+  body:not(.side-open) .sidebar { transform: translateX(-100%); }
+  body.side-open .sidebar { box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+@media print { .sidebar, .menubar, .nav-wide, .nav-narrow { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+  <div class="book"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+  <ol id="chapters"></ol>
+</nav>
+<div class="page">
+  <header class="menubar" id="menubar">
+    <button id="btn-side" title="Зміст книги">☰</button>
+    <button id="btn-theme" title="Тема">◐</button>
+    <button id="btn-search" title="Пошук у розділі">⌕</button>
+    <div class="menu-pop" id="theme-pop">
+      <button data-t="light">Світла</button>
+      <button data-t="dark">Темна</button>
+    </div>
+    <div class="title"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+    <button id="btn-print" title="Друк">⎙</button>
+    <div class="progress" id="progress"></div>
+  </header>
+  <main>
+    <div class="search" id="search"><input id="q" type="search" placeholder="Пошук у розділі… (Enter — наступний збіг)"></div>
+    <article id="content"></article>
+    <div class="nav-narrow" id="nav-narrow"></div>
+  </main>
+  <div class="nav-wide" id="nav-wide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/haskell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/prolog.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+const MD = "\n# Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація\n\n> [!abstract] Про цей розділ\n> **Після розділу ви зможете:**\n> - пояснити, що означає «формула Q є логічним наслідком формул P₁, …, Pₖ», і звести перевірку наслідку до перевірки суперечливості;\n> - перетворювати формули логіки висловлювань у кон'юнктивну нормальну форму й множину диз'юнктів;\n> - будувати пренексну й сколемівську нормальні форми формул логіки предикатів і отримувати з них множину диз'юнктів;\n> - застосовувати правило резолюції та будувати резолютивний вивід порожнього диз'юнкта для логіки висловлювань і логіки предикатів;\n> - записувати Prolog-програму і запит як множину диз'юнктів Хорна й бачити в кроці виконання програми бінарну резольвенту.\n>\n> **Час:** ≈ 5 год самостійної роботи; без додаткового — ≈ 4 год.\n> **Тема програми:** Теми 7–8 (логічна семантика, метод резолюцій). **Екзаменаційні питання:** 27, 28.\n> **Практикум:** окремої задачі немає; розділ — теоретична основа для всіх Prolog-задач.\n\n> [!question]- Вхідний міні-тест\n> 1. Коли імплікація A → B хибна?\n> 2. Запишіть заперечення ¬(A ∧ B) і ¬(A ∨ B) без зовнішнього заперечення.\n> 3. Як заперечити «кожен студент склав екзамен»? А «існує задача, яку ніхто не розв'язав»?\n> 4. Чим функція Haskell `grandparent :: String -> [String]` відрізнялася б від відношення «x — дід чи баба z»?\n>\n> > [!success]- Відповіді\n> > 1. Лише коли A істинне, а B хибне. Тому A → B ≡ ¬A ∨ B.\n> > 2. ¬A ∨ ¬B і ¬A ∧ ¬B (закони де Моргана).\n> > 3. «Існує студент, який не склав екзамен»: ¬∀x P(x) ≡ ∃x ¬P(x). Друге: ¬∃x ∀y ¬R(y, x) ≡ ∀x ∃y R(y, x) — «кожну задачу хтось розв'язав».\n> > 4. Функція має напрямок: з онука онуків не отримаєш. Відношення симетричне щодо «входу» й «виходу»: можна питати і «хто онуки Івана?», і «хто дід Олени?», і «чи є Іван дідом Олени?». Prolog працює саме з відношеннями (розділ 9), а цей розділ пояснює, на якій логіці це ґрунтується.\n\n---\n\n## 8.1. Від функцій до відношень і доведень\n\nУ частині 1 програма була набором **рівнянь**, а виконання — **редукцією**: переписуванням виразу за рівняннями, доки не залишиться значення. Логічне програмування пропонує інший погляд:\n\n| | Функціональне програмування | Логічне програмування |\n|---|---|---|\n| Програма | рівняння, що визначають функції | формули логіки: факти й правила про відношення |\n| Запит | вираз, який треба обчислити | твердження, яке треба **довести** |\n| Виконання | редукція виразу | пошук доведення |\n| Результат | значення виразу | «так» / «ні» і значення змінних, за яких твердження доводиться |\n\nЩоб зрозуміти, **як** Prolog шукає доведення, потрібні три речі з математичної логіки: поняття логічного наслідку, нормальні форми (зокрема диз'юнкти) і правило виведення — **резолюція**. Ви знайомі з ними з курсу дискретної математики; тут ми згадаємо їх рівно настільки, наскільки вони потрібні для Prolog.\n\n### Логічний наслідок\n\nФормула Q — **логічний наслідок** формул P₁, …, Pₖ (пишуть P₁, …, Pₖ ⊨ Q), якщо в **кожній** інтерпретації, де всі Pᵢ істинні, істинна й Q.\n\nПеревіряти «кожну інтерпретацію» безпосередньо неможливо: у логіці предикатів їх нескінченно багато. Тому користуються двома еквівалентними формулюваннями:\n\n1. P₁, …, Pₖ ⊨ Q тоді й лише тоді, коли формула (P₁ ∧ … ∧ Pₖ) → Q **загальнозначуща** (істинна в усіх інтерпретаціях);\n2. P₁, …, Pₖ ⊨ Q тоді й лише тоді, коли формула P₁ ∧ … ∧ Pₖ ∧ ¬Q **суперечлива** (хибна в усіх інтерпретаціях).\n\nДруге формулювання — це **доведення від супротивного**: припустимо, що Q хибне, і покажемо, що разом із P₁, …, Pₖ це приводить до суперечності. Перехід від першого до другого — звичайна рівносильність:\n\n¬((P₁ ∧ … ∧ Pₖ) → Q) ≡ ¬(¬(P₁ ∧ … ∧ Pₖ) ∨ Q) ≡ P₁ ∧ … ∧ Pₖ ∧ ¬Q.\n\nСаме так працює Prolog: програма — це P₁, …, Pₖ, запит — Q, а виконання — пошук суперечності в множині «програма + заперечення запиту». Решта розділу пояснює, як цей пошук зробити механічним.\n\n> [!example] Вправа 8.1. Наслідок чи ні?\n> Перевірте таблицею істинності:\n> 1. A → B, B → C ⊨ A → C?\n> 2. A → B, B ⊨ A?\n>\n> > [!success]- Відповіді\n> > 1. Так (транзитивність імплікації). Єдиний спосіб зробити A → C хибною — A = 1, C = 0; тоді з A → B маємо B = 1, і B → C хибна.\n> > 2. Ні. Контрприклад: A = 0, B = 1 — обидві посилки істинні, висновок хибний. Це типова логічна помилка «стверджування наслідку»: «якщо йде дощ, то мокро; мокро; отже, йде дощ».\n\n---\n\n## 8.2. Логіка висловлювань: КНФ і диз'юнкти\n\n### Літерали й диз'юнкти\n\n- **Літерал** — атом (пропозиційна змінна) або його заперечення: A, ¬A.\n- **Диз'юнкт** (clause) — диз'юнкція літералів: ¬A ∨ B ∨ C. Диз'юнкт без жодного літерала називають **порожнім** і позначають □. Порожня диз'юнкція хибна завжди: щоб диз'юнкт був істинним, має бути істинним хоча б один його літерал, а літералів немає.\n- **Кон'юнктивна нормальна форма** (КНФ) — кон'юнкція диз'юнктів.\n\nФормулу в КНФ записують як **множину диз'юнктів**, маючи на увазі їх кон'юнкцію: (¬A ∨ B) ∧ C ∧ (A ∨ ¬C) → {¬A ∨ B, C, A ∨ ¬C}. Множина суперечлива, якщо жодна інтерпретація не робить істинними всі її диз'юнкти одночасно. Множина, що містить □, суперечлива завжди.\n\n### Як отримати КНФ\n\nБудь-яку формулу можна перетворити в рівносильну їй КНФ за три кроки:\n\n| Крок | Рівносильності |\n|---|---|\n| 1. Позбутися → і ↔ | A → B ≡ ¬A ∨ B; A ↔ B ≡ (¬A ∨ B) ∧ (A ∨ ¬B) |\n| 2. Внести заперечення до атомів | ¬¬A ≡ A; ¬(A ∧ B) ≡ ¬A ∨ ¬B; ¬(A ∨ B) ≡ ¬A ∧ ¬B |\n| 3. Розкрити ∨ над ∧ (дистрибутивність) | A ∨ (B ∧ C) ≡ (A ∨ B) ∧ (A ∨ C) |\n\nПриклад: (A → B) → C.\n\n1. ¬(¬A ∨ B) ∨ C\n2. (A ∧ ¬B) ∨ C\n3. (A ∨ C) ∧ (¬B ∨ C)\n\nМножина диз'юнктів: {A ∨ C, ¬B ∨ C}.\n\n> [!warning] Пастка: дистрибутивність «не в той бік»\n> У КНФ розкривають **диз'юнкцію над кон'юнкцією**: A ∨ (B ∧ C) ≡ (A ∨ B) ∧ (A ∨ C). Рівносильність A ∧ (B ∨ C) ≡ (A ∧ B) ∨ (A ∧ C) теж правильна, але веде до **диз'юнктивної** нормальної форми — це не те, що потрібно.\n\n> [!example] Вправа 8.2. У множину диз'юнктів\n> 1. ¬(A ∧ (B ∨ ¬C))\n> 2. A ↔ B\n> 3. (A ∧ B) ∨ (C ∧ D)\n>\n> > [!success]- Відповіді\n> > 1. ¬A ∨ ¬(B ∨ ¬C) ≡ ¬A ∨ (¬B ∧ C) ≡ (¬A ∨ ¬B) ∧ (¬A ∨ C) → {¬A ∨ ¬B, ¬A ∨ C}.\n> > 2. {¬A ∨ B, A ∨ ¬B}.\n> > 3. Чотири диз'юнкти: {A ∨ C, A ∨ D, B ∨ C, B ∨ D}. Дистрибутивність може збільшувати формулу експоненційно — одна з причин, чому в Prolog правила записують одразу у «зручній» формі (8.6).\n\n---\n\n## 8.3. Логіка предикатів: пренексна та сколемівська нормальні форми\n\nУ логіці предикатів атоми мають аргументи — **терми**: змінні (x, y), константи (ivan, 0) і функціональні вирази (f(x), s(s(0))). До ∧, ∨, ¬, → додаються квантори ∀ і ∃. Щоб отримати множину диз'юнктів, кванторів треба позбутися. Це робиться у два етапи.\n\n### Пренексна нормальна форма\n\nФормула у **пренексній нормальній формі** (ПНФ) має вигляд Q₁x₁ Q₂x₂ … Qₙxₙ M, де Qᵢ — квантори, а M (**матриця**) — формула без кванторів. Усі квантори винесено «наперед».\n\nЯк отримати ПНФ:\n\n1. Позбутися → і ↔ (як у 8.2).\n2. Внести заперечення всередину, зокрема крізь квантори: ¬∀x P(x) ≡ ∃x ¬P(x), ¬∃x P(x) ≡ ∀x ¬P(x).\n3. **Перейменувати** зв'язані змінні так, щоб різні квантори зв'язували різні змінні.\n4. Винести квантори: якщо x не входить вільно в B, то (∀x A) ∨ B ≡ ∀x (A ∨ B), (∃x A) ∧ B ≡ ∃x (A ∧ B) тощо.\n\nПриклад: «у кожного студента є керівник, і цей керівник — викладач»:\n\nF = ∀x (Student(x) → ∃y (Supervisor(y, x) ∧ Teacher(y))).\n\n1. ∀x (¬Student(x) ∨ ∃y (Supervisor(y, x) ∧ Teacher(y)))\n2. Заперечення вже біля атома.\n3. Змінні вже різні.\n4. ∀x ∃y (¬Student(x) ∨ (Supervisor(y, x) ∧ Teacher(y))) — ПНФ.\n\n### Сколемізація\n\nТепер позбудемося квантора ∃. Формула ∀x ∃y (…) стверджує: **для кожного** x знайдеться y. Цей y залежить від x, тож можна вважати, що його повертає деяка функція: y = sv(x) («керівник студента x»). Ми не знаємо, що це за функція, але вводимо для неї **новий** функціональний символ:\n\n∀x (¬Student(x) ∨ (Supervisor(sv(x), x) ∧ Teacher(sv(x)))).\n\nНові символи називають **сколемівськими функціями** (на честь норвезького логіка Туральфа Сколема; в українській літературі трапляється і написання «Скулем»). Правило:\n\n> Квантор ∃y замінюють, підставляючи замість y терм f(x₁, …, xₙ), де f — **новий** функціональний символ, а x₁, …, xₙ — змінні всіх кванторів ∀, що стоять **лівіше** за ∃y. Якщо лівіше кванторів ∀ немає, f — нова **константа** (сколемівська константа).\n\n| Формула | Після сколемізації | Чому |\n|---|---|---|\n| ∃x P(x) | P(a) | «таке x є — назвемо його a» |\n| ∀x ∃y Loves(x, y) | ∀x Loves(x, f(x)) | у кожного свій y, залежний від x |\n| ∃y ∀x Loves(x, y) | ∀x Loves(x, a) | один y для всіх — константа |\n| ∀x ∀y ∃z Sum(x, y, z) | ∀x ∀y Sum(x, y, g(x, y)) | z залежить і від x, і від y |\n\nФормула в ПНФ, що містить лише квантори ∀, — **сколемівська нормальна форма** (СНФ). Квантори ∀ після цього просто відкидають: усі змінні диз'юнктів за домовленістю вважаються зв'язаними квантором загальності.\n\n> [!warning] Пастка: сколемізація не дає рівносильної формули\n> ∃x P(x) і P(a) не рівносильні: перша формула стверджує, що такий об'єкт існує, друга — що ним є саме a. Але вони **одночасно виконувані або одночасно суперечливі**. Для доведення від супротивного цього достатньо: нас цікавить лише, чи суперечлива множина диз'юнктів. Через це сколемізують **уже заперечений** запит разом із програмою, а не запит окремо.\n\n### Від СНФ до множини диз'юнктів\n\nМатрицю зводять до КНФ (8.2) і розбивають на диз'юнкти. Продовжимо приклад:\n\n¬Student(x) ∨ (Supervisor(sv(x), x) ∧ Teacher(sv(x)))\n≡ (¬Student(x) ∨ Supervisor(sv(x), x)) ∧ (¬Student(x) ∨ Teacher(sv(x))).\n\nМножина диз'юнктів:\n\n1. ¬Student(x₁) ∨ Supervisor(sv(x₁), x₁)\n2. ¬Student(x₂) ∨ Teacher(sv(x₂))\n\nЗмінні в різних диз'юнктах **перейменовано** (x₁, x₂). Це можна робити завжди, бо ∀x (A ∧ B) ≡ ∀x₁ A' ∧ ∀x₂ B'. Зверніть увагу, що Prolog робить те саме: змінна `X` у двох різних правилах — це дві різні змінні.\n\nПідсумуємо весь алгоритм (відповідь на екзаменаційне питання 27):\n\n| № | Крок | Результат |\n|---|---|---|\n| 1 | Усунути → і ↔ | лише ¬, ∧, ∨, квантори |\n| 2 | Внести ¬ до атомів | заперечення лише біля атомів |\n| 3 | Перейменувати зв'язані змінні | кожен квантор має свою змінну |\n| 4 | Винести квантори наперед | пренексна нормальна форма |\n| 5 | Замінити ∃ сколемівськими функціями й константами | сколемівська нормальна форма |\n| 6 | Відкинути ∀, звести матрицю до КНФ | кон'юнкція диз'юнктів |\n| 7 | Розбити на диз'юнкти, перейменувати змінні | множина диз'юнктів |\n\n> [!example] Вправа 8.3. Сколемізація\n> Побудуйте множину диз'юнктів:\n> 1. ∃x ∀y ∃z P(x, y, z)\n> 2. ¬∃x ∀y R(x, y)\n> 3. ∀x (P(x) → ∃y Q(x, y)) ∧ ∃z ¬P(z)\n>\n> > [!success]- Відповіді\n> > 1. x — константа a; z залежить від y: {P(a, y, f(y))}. Від x функція f не залежить, бо x вже замінено константою.\n> > 2. Спершу заперечення: ∀x ∃y ¬R(x, y). Тепер y = f(x): {¬R(x, f(x))}. Якби ми сколемізували до внесення заперечення, отримали б помилкове ¬∀y R(a, y).\n> > 3. ∀x ∃y (¬P(x) ∨ Q(x, y)) ∧ ∃z ¬P(z) → ∀x (¬P(x) ∨ Q(x, f(x))) ∧ ¬P(b): {¬P(x) ∨ Q(x, f(x)), ¬P(b)}. Різні ∃ дають **різні** нові символи (f і b). Тут ∃z винесено **перед** ∀x (ПНФ ∃z ∀x ∃y …), тому z — константа. Порядок ∀x ∃y ∃z дав би ¬P(g(x)) — теж правильна, але менш зручна відповідь: вигідно виносити ∃ якомога лівіше, коли це дозволено.\n\n---\n\n## 8.4. Метод резолюцій для логіки висловлювань\n\n### Правило резолюції\n\nНехай є два диз'юнкти, один з яких містить літерал L, а другий — ¬L:\n\n```\n   C₁ ∨ L        C₂ ∨ ¬L\n  ─────────────────────────\n          C₁ ∨ C₂\n```\n\nДиз'юнкт C₁ ∨ C₂ називають **резольвентою**, а пару L, ¬L — **контрарними** літералами. Правило коректне: якщо обидві посилки істинні, то або L хибне (тоді істинне C₁), або L істинне (тоді ¬L хибне, і істинне C₂). Отже, резольвента — логічний наслідок посилок, і її можна додати до множини, не змінюючи її виконуваності.\n\nОкремі випадки:\n\n| Посилки | Резольвента | Відоме правило |\n|---|---|---|\n| A, ¬A ∨ B | B | modus ponens: A, A → B ⊨ B |\n| ¬A ∨ B, ¬B ∨ C | ¬A ∨ C | транзитивність: A → B, B → C ⊨ A → C |\n| A, ¬A | □ | суперечність |\n\n### Резолютивний вивід\n\n**Метод резолюцій**: щоб довести P₁, …, Pₖ ⊨ Q,\n\n1. побудувати множину диз'юнктів S для P₁ ∧ … ∧ Pₖ ∧ ¬Q;\n2. додавати до S резольвенти її диз'юнктів, доки не з'явиться □.\n\nПоява □ означає, що S суперечлива, а отже, Q — наслідок. Метод **коректний** (□ виводиться лише з суперечливої множини) і **повний щодо спростування**: з будь-якої суперечливої множини диз'юнктів □ можна вивести.\n\nПриклад. Посилки: «якщо йде дощ (D), то мокро (M)», «якщо мокро, то слизько (S)», «йде дощ». Довести: «слизько».\n\n1. ¬D ∨ M\n2. ¬M ∨ S\n3. D\n4. ¬S (заперечення висновку)\n\nВивід:\n\n5. ¬D ∨ S — з 1 і 2 (по M)\n6. S — з 5 і 3 (по D)\n7. □ — з 6 і 4 (по S)\n\n```mermaid\ngraph TD\n  C1[\"¬D ∨ M\"] --> R5[\"¬D ∨ S\"]\n  C2[\"¬M ∨ S\"] --> R5\n  R5 --> R6[\"S\"]\n  C3[\"D\"] --> R6\n  R6 --> E[\"□\"]\n  C4[\"¬S\"] --> E\n```\n\nВивід зручно зображати деревом: листки — вихідні диз'юнкти, корінь — □.\n\n> [!warning] Пастка: дві пари контрарних літералів за один крок\n> Диз'юнкти A ∨ B і ¬A ∨ ¬B мають **дві** контрарні пари. Резольвента береться лише по **одній**: по A маємо B ∨ ¬B, по B — A ∨ ¬A. Обидві резольвенти — тавтології, і □ звідси не вивести. «Скоротити» обидві пари одразу й отримати □ — помилка: множина {A ∨ B, ¬A ∨ ¬B} виконувана (A = 1, B = 0).\n\n### Коли □ не виводиться\n\nЯкщо резольвент більше не з'являється, а □ серед них немає, множина **виконувана**. Наприклад, з {A ∨ B, ¬A} виводиться лише B, і на цьому все. Інтерпретація A = 0, B = 1 робить усі диз'юнкти істинними. Для логіки висловлювань процес завжди завершується: з n атомів можна скласти лише скінченну кількість різних диз'юнктів.\n\n> [!example] Вправа 8.4. Резолютивний вивід\n> 1. Виведіть □ з {A ∨ B, ¬A ∨ C, ¬B ∨ C, ¬C}. Яке твердження ви довели, якщо ¬C — заперечення висновку?\n> 2. Доведіть методом резолюцій, що A → B, ¬B ⊨ ¬A (modus tollens).\n> 3. *(Додатково)* Перевірте свої відповіді функцією `unsatisfiable` з наступного підрозділу.\n>\n> > [!success]- Відповіді\n> > 1. A ∨ B і ¬A ∨ C дають B ∨ C; з ¬B ∨ C — C ∨ C, тобто C; з ¬C — □. Доведено: A ∨ B, A → C, B → C ⊨ C («розбір випадків»).\n> > 2. Диз'юнкти: ¬A ∨ B, ¬B, і заперечення висновку ¬¬A, тобто A. З ¬A ∨ B і A маємо B; з B і ¬B — □.\n> > 3. `unsatisfiable [clause [Pos 'A', Pos 'B'], clause [Neg 'A', Pos 'C'], clause [Neg 'B', Pos 'C'], clause [Neg 'C']]` дає `True`.\n\n### Той самий метод на Haskell (додатково)\n\n*Додатковий матеріал: можна пропустити, в основному тексті далі він не потрібен.*\n\nМетод резолюцій для висловлювань — коротка функціональна програма. Вона поєднує все, що ви знаєте з частини 1: алгебраїчний тип (розділ 5), генератор списку (розділ 6) і ітерацію до нерухомої точки `limit . iterate`:\n\n```haskell\nimport qualified Data.Set as Set\nimport Data.Set (Set)\n\ndata Lit = Pos Char | Neg Char\n  deriving (Eq, Ord, Show)\n\ntype Clause = Set Lit\n\nneg :: Lit -> Lit\nneg (Pos p) = Neg p\nneg (Neg p) = Pos p\n\n-- усі резольвенти двох диз'юнктів (по одній контрарній парі за раз)\nresolvents :: Clause -> Clause -> [Clause]\nresolvents c1 c2 =\n  [ Set.union (Set.delete l c1) (Set.delete (neg l) c2)\n  | l <- Set.toList c1\n  , neg l `Set.member` c2 ]\n\ntautology :: Clause -> Bool\ntautology c = any (\\l -> neg l `Set.member` c) (Set.toList c)\n\n-- один крок: додати всі резольвенти, крім тавтологій\nstep :: Set Clause -> Set Clause\nstep cs = Set.union cs (Set.fromList new)\n  where\n    new = [ r | c1 <- Set.toList cs, c2 <- Set.toList cs\n              , r <- resolvents c1 c2, not (tautology r) ]\n\nunsatisfiable :: [Clause] -> Bool\nunsatisfiable cs = Set.empty `Set.member` limit (iterate step (Set.fromList cs))\n```\n\n(`limit` — з розділу 6: перший елемент, що збігся з наступним.) Диз'юнкт подано **множиною** літералів, тому однакові літерали зливаються автоматично: B ∨ B — це просто B.\n\n```haskell\nclause :: [Lit] -> Clause\nclause = Set.fromList\n\nrain = [ clause [Neg 'D', Pos 'M'], clause [Neg 'M', Pos 'S']\n       , clause [Pos 'D'], clause [Neg 'S'] ]\nsat  = [ clause [Pos 'A', Pos 'B'], clause [Neg 'A'] ]\ntrap = [ clause [Pos 'A', Pos 'B'], clause [Neg 'A', Neg 'B'] ]\n```\n\n```\nghci> resolvents (clause [Neg 'D', Pos 'M']) (clause [Neg 'M', Pos 'S'])\n[fromList [Pos 'S',Neg 'D']]\nghci> resolvents (clause [Pos 'A', Pos 'B']) (clause [Neg 'A', Neg 'B'])\n[fromList [Pos 'B',Neg 'B'],fromList [Pos 'A',Neg 'A']]\nghci> map unsatisfiable [rain, sat, trap]\n[True,False,False]\n```\n\nЦя програма перебирає **всі** пари диз'юнктів на кожному кроці. Це повний, але дуже неефективний пошук. Prolog діє цілеспрямовано: завжди резольвує **останню отриману** резольвенту з одним із вихідних диз'юнктів (8.6).\n\n---\n\n## 8.5. Метод резолюцій для логіки предикатів\n\nУ логіці предикатів контрарні літерали рідко збігаються дослівно. Розглянемо диз'юнкти Parent(ivan, petro) і ¬Parent(x, y) ∨ ¬Parent(y, z) ∨ Grandparent(x, z). Літерали Parent(ivan, petro) і ¬Parent(x, y) стануть контрарними, якщо підставити x = ivan, y = petro. Змінні диз'юнктів зв'язані квантором ∀, тож таку підстановку робити можна.\n\n### Підстановки й уніфікатори\n\n**Підстановка** σ = {x ← t₁, y ← t₂, …} замінює змінні термами. Результат застосування σ до формули A позначають σA. **Уніфікатор** двох атомів — підстановка, після якої вони збігаються. **Найбільш загальний уніфікатор** (НЗУ) — уніфікатор, що не робить жодних зайвих підстановок: будь-який інший уніфікатор отримується з нього додатковою підстановкою.\n\n| Атоми | НЗУ |\n|---|---|\n| Parent(ivan, petro) і Parent(x, y) | {x ← ivan, y ← petro} |\n| P(x, f(y)) і P(a, z) | {x ← a, z ← f(y)} |\n| P(x, x) і P(a, b) | не уніфікуються (x не може бути і a, і b) |\n| P(x) і P(f(x)) | не уніфікуються (x = f(x) не має скінченного розв'язку) |\n\nДля P(x, f(y)) і P(a, z) уніфікатором є і {x ← a, z ← f(b), y ← b}, але він «зайвий»: фіксує y без потреби. НЗУ залишає y вільною. Алгоритм пошуку НЗУ детально розглядається в розділі 10; поки досить знаходити його «на око».\n\n> [!note] Зв'язок з «Теорією програмування»\n> Уніфікатор уже траплявся вам у [правилах заміни](https://oshyshatska.github.io/Programming-Theory/pr2-semantyka.html#s2), коли ви будували семантичний терм. Там підстановку робили лише в загальне правило, а фрагмент програми не змінювався. Тут змінні можуть бути в обох атомах.\n\n### Бінарна резольвента\n\nНехай диз'юнкти C₁ ∨ L₁ і C₂ ∨ ¬L₂ не мають спільних змінних (інакше перейменуємо), а σ — НЗУ атомів L₁ і L₂. Тоді\n\n```\n   C₁ ∨ L₁        C₂ ∨ ¬L₂        σ = НЗУ(L₁, L₂)\n  ──────────────────────────────────────────────\n               σ(C₁ ∨ C₂)\n```\n\nσ(C₁ ∨ C₂) — **бінарна резольвента**. Застосувати σ треба до **всієї** резольвенти: змінні, що отримали значення, міняються скрізь.\n\n### Приклад: хто онуки Івана?\n\nФакти й правило:\n\n- Parent(ivan, petro), Parent(petro, olena)\n- ∀x ∀y ∀z (Parent(x, y) ∧ Parent(y, z) → Grandparent(x, z))\n\nЗапит: ∃w Grandparent(ivan, w) — «чи є в Івана онук, і хто це?».\n\nЗаперечення запиту: ¬∃w Grandparent(ivan, w) ≡ ∀w ¬Grandparent(ivan, w). Квантор ∃ запиту після заперечення став ∀, тож сколемівських функцій не з'явилося, а w залишилася **змінною**. Множина диз'юнктів:\n\n1. Parent(ivan, petro)\n2. Parent(petro, olena)\n3. ¬Parent(x, y) ∨ ¬Parent(y, z) ∨ Grandparent(x, z)\n4. ¬Grandparent(ivan, w)\n\nВивід:\n\n5. ¬Parent(ivan, y) ∨ ¬Parent(y, w) — з 4 і 3, σ₁ = {x ← ivan, z ← w}\n6. ¬Parent(petro, w) — з 5 і 1, σ₂ = {y ← petro}\n7. □ — з 6 і 2, σ₃ = {w ← olena}\n\n```mermaid\ngraph TD\n  Q[\"¬Grandparent(ivan, w)\"] --> R5[\"¬Parent(ivan, y) ∨ ¬Parent(y, w)\"]\n  P3[\"¬Parent(x, y) ∨ ¬Parent(y, z) ∨ Grandparent(x, z)\"] -->|\"x ← ivan, z ← w\"| R5\n  R5 --> R6[\"¬Parent(petro, w)\"]\n  P1[\"Parent(ivan, petro)\"] -->|\"y ← petro\"| R6\n  R6 --> E[\"□\"]\n  P2[\"Parent(petro, olena)\"] -->|\"w ← olena\"| E\n```\n\n□ виведено — отже, запит є наслідком. Але ми отримали й більше: композиція підстановок містить **w ← olena**. Це і є відповідь на питання «хто?». Саме так Prolog знаходить значення змінних запиту: вони накопичуються в уніфікаторах кроків виводу.\n\n> [!note] Відповіді з виводу\n> Ідея видобувати відповіді з резолютивного доведення належить К. Гріну (1969). Вона пояснює, чому в Prolog змінні запиту — це «питання», а не «невідомі», як у звичайному розв'язуванні рівнянь. Якщо в Петра двоє дітей, існує й **інший** вивід — на кроці 7 можна взяти інший факт Parent(petro, …). Пошук усіх таких виводів — тема розділів 10–11.\n\n> [!example] Вправа 8.5. Резольвенти з уніфікацією\n> 1. Знайдіть резольвенту P(x, f(y)) ∨ Q(x) і ¬P(a, z) ∨ R(z).\n> 2. Чи мають резольвенту P(x, x) і ¬P(a, b)? А P(x) ∨ Q(x) і ¬P(f(x))?\n> 3. Додайте факт Parent(petro, taras) і побудуйте другий вивід □ для запиту з прикладу. Яку відповідь він дає?\n>\n> > [!success]- Відповіді\n> > 1. σ = {x ← a, z ← f(y)}; резольвента Q(a) ∨ R(f(y)).\n> > 2. Перша пара — ні: P(x, x) не уніфікується з P(a, b). Друга пара — так, але спершу треба перейменувати змінну другого диз'юнкта: ¬P(f(x')). Тоді σ = {x ← f(x')}, і резольвента Q(f(x')). Без перейменування уніфікація P(x) з P(f(x)) неможлива — типова помилка.\n> > 3. Кроки 5 і 6 ті самі, а на кроці 7 диз'юнкт 6 резольвується з Parent(petro, taras), σ₃ = {w ← taras}. Відповідь: w = taras.\n\n---\n\n## 8.6. Диз'юнкти Хорна і Prolog\n\n### Правила, факти, запити як диз'юнкти\n\nПодивимося, які диз'юнкти виникли в прикладі з онуками. Правило Parent(x, y) ∧ Parent(y, z) → Grandparent(x, z) дало ¬Parent(x, y) ∨ ¬Parent(y, z) ∨ Grandparent(x, z) — **рівно один** позитивний літерал. Факти — один позитивний літерал без негативних. Заперечений запит — лише негативні літерали.\n\nДиз'юнкт, що містить **не більше одного** позитивного літерала, називають **диз'юнктом Хорна** (Альфред Горн, 1951). Мова Prolog — це мова диз'юнктів Хорна, записаних у зручному синтаксисі:\n\n| Prolog | Формула | Диз'юнкт Хорна |\n|---|---|---|\n| Правило `B0 :- B1, …, Bn.` | B₁ ∧ … ∧ Bₙ → B₀ | ¬B₁ ∨ … ∨ ¬Bₙ ∨ B₀ (один позитивний) |\n| Факт `B0.` | B₀ | B₀ (лише позитивний) |\n| Запит `?- C1, …, Cm.` | C₁ ∧ … ∧ Cₘ (його заперечують) | ¬C₁ ∨ … ∨ ¬Cₘ (лише негативні) |\n| Успіх виконання | суперечність | □ |\n\nОсь програма з 8.5 мовою Prolog (синтаксис детально — у розділі 9). Змінні пишуть з великої літери, константи — з малої, `:-` читається «якщо», кома — «і»:\n\n```prolog\nparent(ivan, petro).\nparent(petro, olena).\nparent(petro, taras).\n\ngrandparent(X, Z) :- parent(X, Y), parent(Y, Z).\n```\n\n```\n?- grandparent(ivan, W).\nW = olena ;\nW = taras.\n\n?- grandparent(olena, _).\nfalse.\n```\n\n`false` означає: □ вивести не вдалося, тобто запит **не випливає** з програми. Це не те саме, що «запит хибний» — Prolog знає лише те, що записано в програмі. До цього ми повернемося, коли говоритимемо про заперечення.\n\n### Крок виконання Prolog — бінарна резольвента\n\nЧому для диз'юнктів Хорна пошук □ простий? Подивимося на крок виконання Prolog-програми. Нехай поточний запит `:- C1, …, Cm`, а для деякого Cᵢ і голови B₀ деякого правила `B0 :- B1, …, Bn` існує НЗУ σ. Prolog замінює Cᵢ тілом правила й отримує новий запит\n\n`:- σ(C1, …, Ci-1, B1, …, Bn, Ci+1, …, Cm)`.\n\nПерепишемо те саме в диз'юнктах:\n\n1. ¬C₁ ∨ … ∨ ¬Cᵢ ∨ … ∨ ¬Cₘ — заперечення «старого» запиту;\n2. ¬B₁ ∨ … ∨ ¬Bₙ ∨ B₀ — правило;\n3. σ(¬C₁ ∨ … ∨ ¬Cᵢ₋₁ ∨ ¬B₁ ∨ … ∨ ¬Bₙ ∨ ¬Cᵢ₊₁ ∨ … ∨ ¬Cₘ) — заперечення «нового» запиту.\n\nДиз'юнкт 3 — **бінарна резольвента** диз'юнктів 1 і 2 по контрарній парі ¬Cᵢ, B₀. Позначивши U = ¬C₁ ∨ … (усе, крім ¬Cᵢ) і V = ¬B₁ ∨ … ∨ ¬Bₙ, бачимо звичайне правило резолюції:\n\n```\n   U ∨ ¬Cᵢ        V ∨ B₀        σ = НЗУ(Cᵢ, B₀)\n  ─────────────────────────────────────────────\n                 σ(U ∨ V)\n```\n\nОтже, **один крок виконання Prolog — один крок резолютивного виводу**, і кожен новий запит — заперечення нової резольвенти. Порожній запит — це порожній диз'юнкт □, тобто успіх. Така стратегія — резольвувати поточний «запитовий» диз'юнкт щоразу з одним із диз'юнктів програми — називається **SLD-резолюцією**. Для множин диз'юнктів Хорна вона повна: якщо □ виводиться взагалі, то виводиться й так.\n\n| Логічна семантика | Операційна семантика (Prolog) |\n|---|---|\n| Програма P₁, …, Pₖ — формули-імплікації | Правила й факти |\n| Запит Q — кон'юнкція атомів | Запит `?- C1, …, Cm.` |\n| Чи суперечлива P₁ ∧ … ∧ Pₖ ∧ ¬Q? | Чи можна дійти до порожнього запиту? |\n| Бінарна резольвента | Крок виконання: заміна Cᵢ тілом правила |\n| НЗУ | Уніфікація цілі з головою правила |\n| □ | Порожній запит — успіх |\n| Композиція підстановок | Значення змінних у відповіді |\n\n> [!example] Вправа 8.6. Програма як множина диз'юнктів\n> Програма:\n> ```prolog\n> human(socrates).\n> mortal(X) :- human(X).\n> ```\n> 1. Запишіть програму й запит `?- mortal(M).` як множину диз'юнктів.\n> 2. Побудуйте вивід □. Яку відповідь він дає?\n> 3. *(Додатково, після наступного прикладу)* Запишіть резолютивний вивід для `?- append([a,b], [c], Z).` і перевірте відповідь у SWI-Prolog.\n>\n> > [!success]- Відповіді\n> > 1. {Human(socrates), ¬Human(x) ∨ Mortal(x), ¬Mortal(m)}.\n> > 2. ¬Mortal(m) і ¬Human(x) ∨ Mortal(x), σ = {x ← m}: ¬Human(m). З Human(socrates), σ = {m ← socrates}: □. Відповідь M = socrates.\n> > 3. Три кроки: ¬append([b], [c], z₁) з z ← [a|z₁]; ¬append([], [c], z₂) з z₁ ← [b|z₂]; □ з z₂ ← [c]. Отже z = [a, b, c].\n\n> [!warning] Пастка: заперечення запиту і змінні\n> Змінні запиту за змістом зв'язані квантором ∃: «чи **існує** M, що…?». Після заперечення ∃ стає ∀, тож у диз'юнкті ¬Mortal(m) з вправи вище m — звичайна змінна, а не сколемівська константа. Якби ми помилково сколемізували запит до заперечення, отримали б константу — і жодної відповіді «M = …».\n\n### Приклад: конкатенація списків (додатково)\n\n*Додатковий матеріал: можна пропустити, в основному тексті далі він не потрібен.*\n\nЗгадаємо `++` з розділу 2. У Prolog це не функція, а відношення `append(L1, L2, L12)`: «L12 — це L1, до якого дописано L2». Запис `[H|T]` — список з головою H і хвостом T (як `h:t` у Haskell):\n\n```prolog\nappend([], U, U).                                  % правило 1\nappend([H|T], U, [H|V]) :- append(T, U, V).        % правило 2\n```\n\nПорівняйте з Haskell:\n\n```haskell\napp []    u = u\napp (h:t) u = h : app t u\n```\n\nРівняння функції стало відношенням з третім аргументом — «результатом». Виконаємо запит `?- append([a], [c], Z).` у диз'юнктах:\n\n1. append([], u, u)\n2. ¬append(t, u, v) ∨ append([h|t], u, [h|v])\n3. ¬append([a], [c], z) — заперечення запиту\n\nВивід:\n\n4. ¬append([], [c], v) — з 3 і 2, σ₁ = {h ← a, t ← [], u ← [c], z ← [a|v]}\n5. □ — з 4 і 1, σ₂ = {u′ ← [c], v ← [c]} (змінну правила 1 перейменовано в u′)\n\nКомпозиція підстановок: z ← [a|v], v ← [c], тобто **z = [a, c]**. Prolog дає той самий результат:\n\n```\n?- append([a], [c], Z).\nZ = [a, c].\n```\n\nА тепер те, чого функція `++` не вміє. Запит «на які два списки можна розбити [a, b]?»:\n\n```\n?- append(X, Y, [a,b]).\nX = [],\nY = [a, b] ;\nX = [a],\nY = [b] ;\nX = [a, b],\nY = [] ;\nfalse.\n```\n\nКожна відповідь — окремий вивід □: на кожному кроці можна резольвувати і з правилом 1, і з правилом 2. Резолюція не задає «напрямку» обчислення — це властивість **відношення**, а не функції. Як Prolog обирає між альтернативами і як повертається до них (відкат, backtracking), — розділи 10 і 11.\n\n---\n\n## Підсумок\n\n- Q — **логічний наслідок** P₁, …, Pₖ тоді й лише тоді, коли P₁ ∧ … ∧ Pₖ ∧ ¬Q **суперечлива**. Prolog перевіряє саме це: програма + заперечення запиту.\n- **Диз'юнкт** — диз'юнкція літералів; **□** — порожній диз'юнкт, завжди хибний. Формулу логіки висловлювань зводять до КНФ (усунути →, внести ¬, дистрибутивність) і записують множиною диз'юнктів.\n- У логіці предикатів: **ПНФ** (квантори наперед) → **сколемізація** (∃y замінюють на f(x₁, …, xₙ) за кванторами ∀ лівіше; без них — на константу) → **СНФ** → КНФ матриці → множина диз'юнктів. Сколемізація зберігає виконуваність, але не рівносильність.\n- **Резолюція**: з C₁ ∨ L і C₂ ∨ ¬L виводиться C₁ ∨ C₂; у логіці предикатів — σ(C₁ ∨ C₂), де σ — НЗУ. Метод резолюцій коректний і повний щодо спростування.\n- Резольвують по **одній** контрарній парі; змінні різних диз'юнктів перед резолюцією **перейменовують**.\n- **Диз'юнкти Хорна** — не більше одного позитивного літерала: правила, факти, заперечені запити Prolog. Крок виконання Prolog — бінарна резольвента (**SLD-резолюція**), порожній запит — □, значення змінних — композиція уніфікаторів.\n\n> [!question]- Самоперевірка (у форматі екзаменаційних питань)\n> 1. *(Пит. 27)* Що таке пренексна і сколемівська нормальні форми? Опишіть алгоритм побудови множини диз'юнктів для формули логіки предикатів. Побудуйте її для ∀x (P(x) → ∃y Q(x, y)).\n> 2. *(Пит. 27)* Чому сколемізована формула не рівносильна вихідній, і чому це не заважає методу резолюцій?\n> 3. *(Пит. 28)* Сформулюйте правило резолюції для логіки висловлювань. Доведіть методом резолюцій, що A → B, B → C, A ⊨ C.\n> 4. *(Пит. 28)* Що таке бінарна резольвента в логіці предикатів? Знайдіть резольвенту диз'юнктів ¬P(x) ∨ Q(f(x)) і P(a).\n> 5. *(Пит. 28)* Як пов'язані метод резолюцій і виконання Prolog-програми? Що відповідає порожньому диз'юнкту?\n>\n> > [!success]- Короткі відповіді\n> > 1. ПНФ — усі квантори наперед, матриця без кванторів; СНФ — ПНФ лише з кванторами ∀ (∃ замінено сколемівськими функціями й константами). Алгоритм — таблиця з 8.3. Відповідь: ∀x ∃y (¬P(x) ∨ Q(x, y)) → {¬P(x) ∨ Q(x, f(x))}.\n> > 2. ∃x P(x) стверджує існування, P(a) — властивість конкретного a. Але формули одночасно виконувані або одночасно суперечливі, а метод резолюцій перевіряє лише суперечливість.\n> > 3. З C₁ ∨ L і C₂ ∨ ¬L виводиться C₁ ∨ C₂. Диз'юнкти: ¬A ∨ B, ¬B ∨ C, A, ¬C. З A і ¬A ∨ B — B; з B і ¬B ∨ C — C; з C і ¬C — □.\n> > 4. σ(C₁ ∨ C₂), де σ — НЗУ контрарних атомів. Тут σ = {x ← a}, резольвента Q(f(a)).\n> > 5. Правила й факти — диз'юнкти Хорна з одним позитивним літералом, запит — заперечення (лише негативні літерали). Крок виконання — бінарна резольвента запиту з правилом; порожній запит — □, тобто успіх; значення змінних — з уніфікаторів.\n\n> [!example]- Картки для повторення\n> - **Логічний наслідок** ⇔ P₁ ∧ … ∧ Pₖ ∧ ¬Q суперечлива.\n> - **Літерал** — A або ¬A; **диз'юнкт** — їх диз'юнкція; **□** — порожній диз'юнкт.\n> - **КНФ** — кон'юнкція диз'юнктів; дистрибутивність ∨ над ∧.\n> - **ПНФ** — квантори наперед; **СНФ** — лише ∀.\n> - **Сколемізація** — ∃y → f(змінні ∀ лівіше) або константа.\n> - **Резолюція** — C₁ ∨ L, C₂ ∨ ¬L ⊢ C₁ ∨ C₂.\n> - **НЗУ** — найбільш загальний уніфікатор.\n> - **Бінарна резольвента** — σ(C₁ ∨ C₂).\n> - **Диз'юнкт Хорна** — не більше одного позитивного літерала.\n> - **SLD-резолюція** — запит резольвується з диз'юнктом програми; це крок Prolog.\n\n---\n\n## Що далі\n\nУ **розділі 9** ви почнете писати на Prolog: факти, правила, запити, синтаксис термів і списків, логічна (декларативна) семантика програм. Отримані тут знання знадобляться, щоб читати Prolog-програму як набір логічних тверджень. А в **розділі 10** ми детально розберемо алгоритм уніфікації й побудуємо дерево виводу — усі способи дійти до □.\n\n## Література до розділу\n\n**Основна**\n\n- Clocksin W. F., Mellish C. S. *Programming in Prolog.* 5th ed. — Springer, 2003. — Розділ 10 («The Relation of Prolog to Logic»).\n- Bratko I. *Prolog Programming for Artificial Intelligence.* 4th ed. — Pearson, 2011. — Розділ 2 («Syntax and Meaning of Prolog Programs»): декларативний і процедурний зміст.\n\n**Додаткова**\n\n- Russell S., Norvig P. *Artificial Intelligence: A Modern Approach.* 4th ed. — Pearson, 2020. — Розділи 7 (резолюція для висловлювань) і 9 («Inference in First-Order Logic»: уніфікація, сколемізація, резолюція).\n- Ben-Ari M. *Mathematical Logic for Computer Science.* 3rd ed. — Springer, 2012. — Розділи про резолюцію в логіці висловлювань і предикатів та про логічне програмування.\n- Robinson J. A. *A Machine-Oriented Logic Based on the Resolution Principle* // Journal of the ACM. — 1965. — Vol. 12, № 1. — P. 23–41.\n- Kowalski R. *Predicate Logic as Programming Language* // Proceedings of IFIP Congress 74. — North-Holland, 1974. — P. 569–574.\n\nПопередній розділ: <a class=\"wikilink\" href=\"rozdil-7.html\">Розділ 7. Монадні обчислення<\/a> · Наступний розділ: <a class=\"wikilink\" href=\"rozdil-9.html\">Розділ 9. «Чистий» (недетермінований) Пролог<\/a>\n";
+const BOOK = {"chapters": [{"title": "Розділ 0. Вступ: парадигми, інструменти, правила гри", "href": "rozdil-0.html"}, {"title": "Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу", "href": "rozdil-1.html"}, {"title": "Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку", "href": "rozdil-2.html"}, {"title": "Розділ 3. Поліморфізм у Haskell. Поліморфні типи та функції, параметричний поліморфізм, автоматичне виведення типів", "href": "rozdil-3.html"}, {"title": "Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry", "href": "rozdil-4.html"}, {"title": "Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів", "href": "rozdil-5.html"}, {"title": "Розділ 6. Ефективна обробка даних. Ліниві обчислення, нескінченні списки та List comprehension", "href": "rozdil-6.html"}, {"title": "Розділ 7. Монадні обчислення. Введення-виведення та обробка виключень (Maybe)", "href": "rozdil-7.html"}, {"title": "Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація", "href": "rozdil-8.html"}, {"title": "Розділ 9. «Чистий» (недетермінований) Пролог. Синтаксис, логічна (декларативна) семантика, факти, правила та запити", "href": "rozdil-9.html"}, {"title": "Розділ 10. Операційна семантика Пролог-програм. Алгоритм уніфікації, стратегія пошуку та дерево виводу", "href": "rozdil-10.html"}, {"title": "Розділ 11. Пролог-процесори. Особливості обчислень, механізм відкатів (backtracking), керування відкатами", "href": "rozdil-11.html"}, {"title": "Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги", "href": "rozdil-12.html"}, {"title": "Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра", "href": "rozdil-13.html"}, {"title": "Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність", "href": "rozdil-14.html"}, {"title": "Практикум. Лабораторні роботи ЛП1–ЛП9", "href": "zadachi.html"}, {"title": "Практикум. ЛП1 — Списки", "href": "lp1.html"}, {"title": "Практикум. ЛП2 — Додаткові задачі про списки", "href": "lp2.html"}, {"title": "Практикум. ЛП3 — Скінченні автомати", "href": "lp3.html"}, {"title": "Практикум. ЛП4 — Контекстно-вільні граматики", "href": "lp4.html"}, {"title": "Практикум. ЛП5 — Maybe-функції", "href": "lp5.html"}, {"title": "Практикум. ЛП6 — Експертна система", "href": "lp6.html"}, {"title": "Практикум. ЛП7 — Власна анотація", "href": "lp7.html"}, {"title": "Практикум. ЛП8 — IoC-контейнер", "href": "lp8.html"}, {"title": "Практикум. ЛП9 — Сервіс за специфікацією OpenAPI", "href": "lp9.html"}, {"title": "Практикум. Той самий алгоритм у трьох парадигмах", "href": "praktykum.html"}, {"title": "Розділ 15. Метадані та анотації. Рефлексія об'єктів, декларативний стиль у Java, створення та використання власних анотацій", "href": "rozdil-15.html"}, {"title": "Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах", "href": "rozdil-16.html"}, {"title": "Розділ 17. Веб-сервіси та SOA. Декларативний опис сервісів (SOAP/REST), стандарти документування (WSDL/OpenAPI)", "href": "rozdil-17.html"}, {"title": "Екзамен. Задачі, критерії й тренувальні білети", "href": "ekzamen.html"}, {"title": "Додаток. Одна задача — 41 стиль", "href": "dodatok.html"}], "current": 8};   // [{file, title, href}], поточний розділ — BOOK.current
+const LANG_NAMES = { haskell: "Haskell", prolog: "Prolog", c: "C", java: "Java", markdown: "Markdown" };
+
+const root = document.getElementById("content");
+root.innerHTML = marked.parse(MD, { gfm: true });
+
+// callout-и Obsidian: > [!type]± Заголовок
+root.querySelectorAll("blockquote").forEach(bq => {
+  const p = bq.firstElementChild;
+  if (!p || p.tagName !== "P") return;
+  const m = p.innerHTML.match(/^\[!(\w+)\]([+-]?)\s*([^\n]*)\n?/);
+  if (!m) return;
+  const [whole, type, fold, title] = m;
+  const collapsible = fold !== "";
+  const box = document.createElement(collapsible ? "details" : "div");
+  box.className = "callout " + type.toLowerCase();
+  if (fold === "+") box.open = true;
+  const head = document.createElement(collapsible ? "summary" : "div");
+  if (!collapsible) head.className = "callout-title";
+  head.innerHTML = `<span>${title}</span>`;
+  const body = document.createElement("div");
+  body.className = "callout-body";
+  p.innerHTML = p.innerHTML.slice(whole.length);
+  if (!p.innerHTML.trim()) p.remove();
+  while (bq.firstChild) body.appendChild(bq.firstChild);
+  box.append(head, body);
+  bq.replaceWith(box);
+});
+
+// код: підсвітка, мітка мови, копіювання (з'являються при наведенні); mermaid
+root.querySelectorAll("pre > code").forEach(code => {
+  const pre = code.parentElement;
+  const lang = (code.className.match(/language-(\w+)/) || [])[1] || "";
+  if (lang === "mermaid") {
+    const div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent;
+    pre.replaceWith(div);
+    return;
+  }
+  if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  const tools = document.createElement("div");
+  tools.className = "tools";
+  tools.innerHTML = (lang ? `<span class="lang ${lang}">${LANG_NAMES[lang] || lang}</span>` : "")
+    + `<button title="Скопіювати">Скопіювати</button>`;
+  tools.querySelector("button").onclick = e => {
+    navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = "Скопійовано ✓";
+    setTimeout(() => e.target.textContent = "Скопіювати", 1500);
+  };
+  pre.replaceWith(wrap);
+  wrap.append(pre, tools);
+});
+
+// чекліст із збереженням стану
+root.querySelectorAll('input[type=checkbox]').forEach((cb, i) => {
+  const key = "ptp:" + document.title + ":cb" + i;
+  cb.disabled = false;
+  cb.checked = localStorage.getItem(key) === "1";
+  const li = cb.closest("li");
+  const sync = () => li && li.classList.toggle("done", cb.checked);
+  sync();
+  cb.onchange = () => { localStorage.setItem(key, cb.checked ? "1" : "0"); sync(); };
+});
+
+// бічний зміст: усі розділи книги, у поточному — його підрозділи
+const heads = [...root.querySelectorAll("h2, h3")];
+// сталий якір із назви; те саме правило — у build.py (slug)
+const headSlug = t => { const m = t.match(/^ЛП(\d)\. /); return m ? "lp" + m[1] : t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, ""); };
+heads.forEach((h, i) => {
+  const slug = headSlug(h.textContent.trim());
+  h.id = "s" + i;
+  h.innerHTML = `<span id="${slug}"></span><a class="anchor" href="#s${i}">${h.innerHTML}</a>`;
+});
+// текст малює скрипт, тож до якоря з адреси прокручуємо вже після цього
+// (і ще раз, коли довантажаться шрифти й сторінка, якщо читач сам не почав гортати)
+if (location.hash) {
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => addEventListener(e, () => touched = true, { once: true, passive: true }));
+  const go = () => touched || document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  setTimeout(go, 0);
+  document.fonts.ready.then(go);
+  addEventListener("load", () => document.fonts.ready.then(() => setTimeout(go, 50)));
+}
+const chapters = document.getElementById("chapters");
+let sectionLinks = [];
+BOOK.chapters.forEach((ch, i) => {
+  const li = document.createElement("li");
+  const m = ch.title.match(/^(Розділ\s+(\d+)|Практикум|Екзамен|Додаток)\.?\s*(.*)$/);
+  const num = m ? (m[2] !== undefined ? m[2] + "." : m[1][0] + ".") : "";
+  const name = m ? m[3].split(/[.:]\s/)[0] : ch.title;
+  const a = document.createElement(ch.href ? "a" : "span");
+  if (ch.href) a.href = i === BOOK.current ? "#" : ch.href;
+  a.innerHTML = `<span class="num">${num}</span><span>${name || ch.title}</span>`;
+  if (!ch.href) a.style.cssText = "display:flex;gap:8px;padding:6px 22px;color:var(--muted)";
+  li.appendChild(a);
+  if (i === BOOK.current) {
+    a.classList.add("current");
+    a.onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+    const ol = document.createElement("ol");
+    ol.className = "sections";
+    heads.forEach(h => {
+      const s = document.createElement("a");
+      s.href = "#" + h.id;
+      s.textContent = h.textContent;
+      s.className = h.tagName.toLowerCase();
+      ol.appendChild(document.createElement("li")).appendChild(s);
+      sectionLinks.push(s);
+    });
+    li.appendChild(ol);
+  }
+  chapters.appendChild(li);
+});
+setTimeout(() => document.querySelector(".sidebar a.current")?.scrollIntoView({ block: "center" }), 0);
+
+// попередній / наступний
+const prev = BOOK.chapters[BOOK.current - 1], next = BOOK.chapters[BOOK.current + 1];
+const short = t => { const m = t.match(/^((?:Розділ\s+\d+|Практикум|Екзамен|Додаток)\.\s*)?(.*)$/); return (m[1] || "") + m[2].split(/[.:]\s/)[0]; };
+const wide = document.getElementById("nav-wide"), narrow = document.getElementById("nav-narrow");
+if (prev && prev.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}" title="${short(prev.title)}">‹</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}"><small>‹ Попередній</small>${short(prev.title)}</a>`);
+} else narrow.insertAdjacentHTML("beforeend", "<span></span>");
+if (next && next.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}" title="${short(next.title)}">›</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}"><small>Наступний ›</small>${short(next.title)}</a>`);
+}
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowLeft" && prev?.href) location.href = prev.href;
+  if (e.key === "ArrowRight" && next?.href) location.href = next.href;
+});
+
+// прогрес читання, тінь панелі, активний підрозділ
+const menubar = document.getElementById("menubar");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  menubar.classList.toggle("scrolled", scrollY > 4);
+  let cur = -1;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+  sectionLinks.forEach((a, i) => a.classList.toggle("active", i === cur));
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// бічна панель
+const narrowScreen = () => innerWidth <= 900;
+if (localStorage.getItem("ptp:side") === "closed") document.body.classList.add("side-closed");
+document.getElementById("btn-side").onclick = () => {
+  if (narrowScreen()) { document.body.classList.toggle("side-open"); return; }
+  const closed = document.body.classList.toggle("side-closed");
+  localStorage.setItem("ptp:side", closed ? "closed" : "open");
+};
+document.getElementById("sidebar").addEventListener("click", e => {
+  if (narrowScreen() && e.target.closest("a")) document.body.classList.remove("side-open");
+});
+
+// пошук у розділі
+const searchBox = document.getElementById("search"), q = document.getElementById("q");
+let hits = [], hitIdx = -1;
+function clearHits() { root.querySelectorAll("mark.hit").forEach(m => m.replaceWith(m.textContent)); root.normalize(); hits = []; hitIdx = -1; }
+function find(text) {
+  clearHits();
+  if (text.length < 2) return;
+  const low = text.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    let i, node = n;
+    while ((i = node.textContent.toLowerCase().indexOf(low)) >= 0) {
+      const hit = node.splitText(i);
+      node = hit.splitText(text.length);
+      const mk = document.createElement("mark");
+      mk.className = "hit";
+      hit.replaceWith(mk);
+      mk.appendChild(hit);
+      hits.push(mk);
+    }
+  });
+}
+function jump() {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + 1) % hits.length;
+  const d = hits[hitIdx].closest("details");
+  if (d) d.open = true;
+  hits[hitIdx].scrollIntoView({ block: "center" });
+}
+q.addEventListener("input", () => { find(q.value.trim()); jump(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") jump(); if (e.key === "Escape") toggleSearch(false); });
+function toggleSearch(on) {
+  searchBox.classList.toggle("open", on);
+  if (on) { scrollTo({ top: 0 }); q.focus(); } else { q.value = ""; clearHits(); }
+}
+document.getElementById("btn-search").onclick = () => toggleSearch(!searchBox.classList.contains("open"));
+addEventListener("keydown", e => { if (e.key === "s" && !e.target.closest("input, textarea")) { e.preventDefault(); toggleSearch(true); } });
+
+document.getElementById("btn-print").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = true); print(); };
+
+
+
+// тема
+const pop = document.getElementById("theme-pop");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("hl-light").disabled = t === "dark";
+  document.getElementById("hl-dark").disabled = t !== "dark";
+  localStorage.setItem("ptp:theme", t);
+}
+setTheme(localStorage.getItem("ptp:theme") || "light");
+document.getElementById("btn-theme").onclick = e => { e.stopPropagation(); pop.classList.toggle("open"); };
+pop.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const had = document.querySelector(".mermaid") && b.dataset.t !== document.documentElement.dataset.theme;
+  setTheme(b.dataset.t);
+  pop.classList.remove("open");
+  if (had) location.reload();   // mermaid перемальовує схеми лише при завантаженні
+});
+addEventListener("click", () => pop.classList.remove("open"));
+
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "neutral",
+    themeVariables: { fontFamily: "PT Sans, sans-serif" } });
+  mermaid.run({ querySelector: ".mermaid" });
+}
+</script>
+</body>
+</html>

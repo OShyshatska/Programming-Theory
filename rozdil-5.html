@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів · Парадигми та технології програмування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<style>
+/* Розкладка в дусі mdBook / Rust Book (Brown); світла палітра «сіро-синя» */
+:root {
+  --bg: #ffffff; --side-bg: #f5f6f8; --text: #222733; --muted: #6b7280; --line: #e4e6eb;
+  --accent: #34405a; --link: #3b63b8; --mark: #8fa3c7; --hover: #eceef3;
+  --code-bg: #f6f7f9; --inline-bg: #eef0f3;
+  --c-abstract: #5b6b8c; --c-question: #5b6b8c; --c-success: #5b6b8c; --c-warning: #b0731c;
+  --c-tip: #5b6b8c; --c-example: #5b6b8c; --c-note: #5b6b8c;
+  --haskell: #7a68a8; --prolog: #c45f2c; --java: #3471b8;
+  --side-w: 300px;
+}
+[data-theme="dark"] {
+  --bg: #1f2430; --side-bg: #1a1f29; --text: #dfe3ea; --muted: #9aa3b5; --line: #323a4a;
+  --accent: #b9c6e0; --link: #8fb0f5; --mark: #7f93b8; --hover: #283041;
+  --code-bg: #262c39; --inline-bg: #2b3240;
+  --c-abstract: #a3b3d1; --c-question: #a3b3d1; --c-success: #a3b3d1; --c-warning: #e0b35a;
+  --c-tip: #a3b3d1; --c-example: #a3b3d1; --c-note: #a3b3d1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "PT Sans", "Open Sans", system-ui, sans-serif; }
+
+/* бічна панель зі змістом книги */
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--side-w); overflow-y: auto;
+  background: var(--side-bg); border-right: 1px solid var(--line); padding: 20px 0 40px; font-size: 14.5px; line-height: 1.45;
+  transition: transform .25s; z-index: 20; }
+.sidebar .book { padding: 0 22px 14px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a { display: flex; gap: 8px; padding: 6px 22px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a .num { color: var(--muted); min-width: 1.6em; }
+.sidebar a.current { color: var(--accent); font-weight: 700; border-left-color: var(--mark); background: var(--hover); }
+.sidebar ol.sections a { padding: 4px 22px 4px 50px; font-size: 13.5px; color: var(--muted); }
+.sidebar ol.sections a.h3 { padding-left: 64px; font-size: 13px; }
+.sidebar ol.sections a.active { color: var(--accent); font-weight: 700; }
+body.side-closed .sidebar { transform: translateX(-100%); }
+
+/* верхня панель */
+.page { margin-left: var(--side-w); transition: margin-left .25s; min-height: 100vh; }
+body.side-closed .page { margin-left: 0; }
+.menubar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px;
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.menubar.scrolled { border-bottom-color: var(--line); }
+.menubar button { width: 38px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; font-size: 18px; display: grid; place-items: center; }
+.menubar button:hover { background: var(--hover); color: var(--text); }
+.menubar .title { flex: 1; text-align: center; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--mark); width: 0; }
+.menu-pop { position: absolute; top: 46px; left: 96px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(20,30,60,.1); padding: 4px; display: none; }
+.menu-pop.open { display: block; }
+.menu-pop button { width: auto; height: auto; padding: 6px 16px; font-size: 14px; display: block; text-align: left; width: 100%; color: var(--text); }
+.search { display: none; padding: 8px 0 0; }
+.search.open { display: block; }
+.search input { width: 100%; font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); }
+mark.hit { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 2px; }
+
+/* основний текст */
+main { max-width: 750px; margin: 0 auto; padding: 12px 24px 80px; }
+main h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 24px; color: var(--accent); }
+main h2 { font-size: 1.5rem; line-height: 1.3; margin: 52px 0 14px; color: var(--accent); }
+main h3 { font-size: 1.18rem; margin: 34px 0 10px; color: var(--accent); }
+main h2 a.anchor, main h3 a.anchor { color: inherit; text-decoration: none; }
+main h2 a.anchor:hover::after, main h3 a.anchor:hover::after { content: " #"; color: var(--muted); }
+main hr { display: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.wikilink { border-bottom: 1px dashed var(--link); }
+a.wikilink:hover { text-decoration: none; }
+.wikilink-off { font-style: italic; }
+strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; display: block; overflow-x: auto; }
+th, td { padding: 7px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side-bg); font-weight: 700; }
+code { font-family: "PT Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  font-size: .87em; background: var(--inline-bg); padding: 1px 5px; border-radius: 4px; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* код */
+.code { position: relative; margin: 18px 0; background: var(--code-bg); border-radius: 6px; }
+.code pre { margin: 0; padding: 14px 18px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 14.5px; line-height: 1.6; }
+.code pre code.hljs { background: none; padding: 0; }
+.code .tools { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .15s; }
+.code:hover .tools { opacity: 1; }
+.code .lang { font-size: 12px; color: #fff; padding: 0 8px; border-radius: 999px; background: var(--muted); }
+.code .lang.haskell { background: var(--haskell); } .code .lang.prolog { background: var(--prolog); } .code .lang.java { background: var(--java); }
+.code .tools button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 5px; cursor: pointer;
+  font: 12px "PT Sans", sans-serif; padding: 2px 8px; }
+
+/* callout-и: тонка рамка, світлий фон */
+.callout { --c: var(--c-note); margin: 22px 0; border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line));
+  border-radius: 6px; background: color-mix(in srgb, var(--c) 4%, var(--bg)); }
+.callout > summary, .callout > .callout-title { list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; font-weight: 700; color: var(--c); font-size: 15.5px; }
+.callout > summary { cursor: pointer; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::after { content: "›"; margin-left: auto; font-size: 20px; line-height: 1; transition: transform .2s; }
+.callout[open] > summary::after { transform: rotate(90deg); }
+.callout[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--line)); }
+.callout .callout-body { padding: 4px 16px 6px; }
+.callout .callout-body > :first-child { margin-top: 8px; }
+.callout.abstract { --c: var(--c-abstract); } .callout.question { --c: var(--c-question); }
+.callout.success { --c: var(--c-success); } .callout.warning { --c: var(--c-warning); }
+.callout.tip { --c: var(--c-tip); } .callout.example { --c: var(--c-example); } .callout.note { --c: var(--c-note); }
+.callout.question > summary .badge { margin-left: 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* чекліст */
+li:has(> input[type=checkbox]) { list-style: none; margin-left: -20px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--c-success); vertical-align: -3px; margin-right: 8px; cursor: pointer; }
+li.done { color: var(--muted); text-decoration: line-through; }
+.mermaid { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 18px 0; text-align: center; }
+
+/* попередній / наступний розділ */
+.nav-wide a { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+  font-size: 42px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-wide a:hover { color: var(--accent); background: var(--hover); text-decoration: none; }
+.nav-wide .prev { left: calc(var(--side-w) + 8px); } body.side-closed .nav-wide .prev { left: 8px; }
+.nav-wide .next { right: 16px; }
+.nav-narrow { display: none; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.nav-narrow a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+.nav-narrow a.next { text-align: right; }
+.nav-narrow small { display: block; color: var(--muted); }
+@media (max-width: 1200px) { .nav-wide { display: none; } .nav-narrow { display: flex; } }
+@media (max-width: 900px) {
+  .page { margin-left: 0; }
+  body:not(.side-open) .sidebar { transform: translateX(-100%); }
+  body.side-open .sidebar { box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+@media print { .sidebar, .menubar, .nav-wide, .nav-narrow { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+  <div class="book"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+  <ol id="chapters"></ol>
+</nav>
+<div class="page">
+  <header class="menubar" id="menubar">
+    <button id="btn-side" title="Зміст книги">☰</button>
+    <button id="btn-theme" title="Тема">◐</button>
+    <button id="btn-search" title="Пошук у розділі">⌕</button>
+    <div class="menu-pop" id="theme-pop">
+      <button data-t="light">Світла</button>
+      <button data-t="dark">Темна</button>
+    </div>
+    <div class="title"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+    <button id="btn-print" title="Друк">⎙</button>
+    <div class="progress" id="progress"></div>
+  </header>
+  <main>
+    <div class="search" id="search"><input id="q" type="search" placeholder="Пошук у розділі… (Enter — наступний збіг)"></div>
+    <article id="content"></article>
+    <div class="nav-narrow" id="nav-narrow"></div>
+  </main>
+  <div class="nav-wide" id="nav-wide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/haskell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/prolog.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+const MD = "\n# Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів\n\n> [!abstract] Про цей розділ\n> **Після розділу ви зможете:**\n> - давати типам змістовні імена (`type`) і відрізняти синонім від нового типу (`newtype`);\n> - оголошувати власні типи `data`: перелічення, типи з полями, поліморфні типи, записи з іменованими полями;\n> - писати функції над власними типами зіставленням зі зразками за конструкторами;\n> - оголошувати рекурсивні типи — власний список `MyList`, дерево `Tree`, вираз `Expr` — і рекурсивні функції над ними;\n> - переносити вимоги предметної галузі в типи, щоб недопустимі значення не можна було записати *(додатково)*;\n> - реалізовувати для власних типів класи `Eq`, `Ord`, `Show` вручну й через `deriving`, перевіряти закони класів;\n> - проєктувати типи для автоматів і граматик у задачах ЛП3–ЛП4.\n>\n> **Час:** ≈ 5 год самостійної роботи; без додаткового — ≈ 4,5 год.\n> **Тема програми:** Тема 3 (друга частина: типи користувача й класи типів). **Екзаменаційні питання:** 11, 12, 20.\n> **Практикум:** **ЛП3–ЛП4** — типи для автомата (`DFA`) і граматики (`SymbGram`, `Rule`, `Gram`).\n\n> [!question]- Вхідний міні-тест\n> 1. Що спільного між `True`, `False` і `Nothing`? Чим вони відрізняються від `not` і `head`?\n> 2. Як у Java описати «фігуру, яка є або колом з радіусом, або прямокутником зі сторонами»?\n> 3. Чому `String` і `[Char]` у Haskell взаємозамінні?\n> 4. Що надрукує GHCi для `Just 3`? А для `[Just 1, Nothing]`?\n>\n> > [!success]- Відповіді\n> > 1. Це **конструктори даних**: значення, що створюють дані певного типу (`Bool`, `Maybe a`). Вони пишуться з великої літери і, на відміну від функцій `not` чи `head`, нічого не обчислюють — за ними можна зіставляти зразки.\n> > 2. Абстрактний клас (або інтерфейс) `Shape` і два підкласи `Circle`, `Rect` з полями; у Java 17+ — `sealed interface Shape permits Circle, Rect` і `record`-и. У Haskell це один рядок: `data Shape = Circle Double | Rect Double Double` (5.3).\n> > 3. `String` — **синонім** типу: `type String = [Char]` (5.1).\n> > 4. `Just 3` і `[Just 1,Nothing]` — тип `Maybe` є втіленням класу `Show`, бо в `Prelude` його оголошено з `deriving Show` (5.6).\n\n---\n\n## 5.1. Синоніми типів: `type`\n\nКонструкція `type` дає **нове ім'я** вже наявному типу. Так визначено `String` у `Prelude`:\n\n```haskell\ntype String = [Char]\n```\n\nСиноніми роблять сигнатури зрозумілішими. Приклад — контакт як пара «ім'я, адреса»:\n\n```haskell\ntype Name    = String\ntype Address = String\ntype Contact = (Name, Address)\n\nhoma :: Name\nhoma = \"Homa\"\n\nkyiv :: Address\nkyiv = \"Kyiv\"\n\ncontact :: Contact\ncontact = (kyiv, homa)\n```\n\nПомітили помилку? Ім'я й адресу переплутано місцями, але код **компілюється**: для GHC `Name`, `Address` і `String` — один і той самий тип. Синонім — лише документація для людини, компілятор його не перевіряє.\n\n> [!note] Порівняйте з C і Java\n> `type` у Haskell — те саме, що `typedef` у C або `using` у C#: нове ім'я без нового типу. У Java прямого аналога немає — найближче «обгорнути» значення в клас, що й робить `newtype` (5.2).\n\n---\n\n## 5.2. Новий тип-обгортка: `newtype`\n\nЩоб компілятор розрізняв ім'я й адресу, потрібен справді **новий тип**. Конструкція `newtype` «загортає» наявний тип:\n\n```haskell\nnewtype Name    = Name String    deriving (Eq, Ord, Show)\nnewtype Address = Address String deriving (Eq, Ord, Show)\ntype Contact = (Name, Address)\n\nhoma :: Name\nhoma = Name \"Homa\"\n\nkyiv :: Address\nkyiv = Address \"Kyiv\"\n\ncontact0 :: Contact\ncontact0 = (homa, kyiv)\n```\n\nЛіворуч від `=` — ім'я **типу** `Name`, праворуч — **конструктор** `Name`, що перетворює `String` на `Name`. Імена збігаються, але живуть у різних просторах імен: типи — в сигнатурах, конструктори — у виразах і зразках.\n\nТепер переплутати поля не вийде:\n\n```haskell\ncontact1 :: Contact\ncontact1 = (kyiv, homa)\n```\n\n```\n• Couldn't match expected type ‘Name’ with actual type ‘Address’\n• In the expression: kyiv\n  In the expression: (kyiv, homa)\n```\n\nЩоб дістати рядок з обгортки, зіставляйте зразок з конструктором:\n\n```haskell\ngreet :: Name -> String\ngreet (Name n) = \"Привіт, \" ++ n\n```\n\n> [!info] Обмеження `newtype`\n> У `newtype` **рівно один конструктор з рівно одним полем**. Зате під час виконання обгортки не існує: `Name \"Homa\"` займає стільки ж пам'яті, скільки `\"Homa\"`. Тип перевіряється лише під час компіляції — безпека типів «безкоштовно».\n\n`deriving (Eq, Ord, Show)` наприкінці оголошення просить компілятор автоматично зробити тип втіленням класів (розділ 3, 5.6). Без `Show` значення типу `Name` не можна надрукувати в GHCi.\n\n---\n\n## 5.3. Алгебраїчні типи даних: `data`\n\n### Перелічення і конструктори з полями\n\nНайзагальніший спосіб оголосити тип — `data`:\n\n```haskell\ndata Color = Red | Green | Blue | RGB Int Int Int\n  deriving (Eq, Show)\n```\n\nТип `Color` має **чотири конструктори**, розділені `|` («або»). Три з них — без полів (як елементи `enum` у Java), а `RGB` має три поля типу `Int`. Значення типу `Color` — це `Red`, `Green`, `Blue` або `RGB r g b` для будь-яких цілих `r`, `g`, `b`.\n\nКонструктор з полями — звичайна **карірована функція**, що повертає значення типу:\n\n```\nghci> :t RGB\nRGB :: Int -> Int -> Int -> Color\nghci> :t RGB 255\nRGB 255 :: Int -> Int -> Color\nghci> map (RGB 0 0) [10, 128, 255]\n[RGB 0 0 10,RGB 0 0 128,RGB 0 0 255]\n```\n\nАле функцію, що **обчислює**, не можна використовувати у зразку, а конструктор — можна. У рівняннях зразки будуються з конструкторів:\n\n```haskell\nredComponent :: Color -> Int\nredComponent Red         = 255\nredComponent (RGB r _ _) = r\nredComponent _           = 0\n```\n\n```\nghci> redComponent (RGB 12 34 56)\n12\nghci> redComponent Blue\n0\n```\n\n> [!tip] Великі й малі літери\n> Імена **типів** і **конструкторів** починаються з великої літери (`Color`, `RGB`), імена **функцій** і **змінних** — з малої (`redComponent`, `r`). Тому у зразку `RGB r _ _` компілятор відразу бачить: `RGB` — конструктор, з яким треба зіставити, а `r` — змінна, яку треба зв'язати.\n\n### Поліморфні типи\n\nТип може мати **параметри** — змінні типу. Власна пара:\n\n```haskell\ndata Pair a b = Pair a b\n  deriving Show\n\npfst :: Pair a b -> a\npfst (Pair x _) = x\n```\n\n```\nghci> :t Pair\nPair :: a -> b -> Pair a b\nghci> :t Pair 'x' True\nPair 'x' True :: Pair Char Bool\n```\n\n`Pair` сам по собі — не тип, а **конструктор типу**: з типів `Char` і `Bool` він будує тип `Pair Char Bool`. Так само влаштовані `Maybe a`, `[a]`, `(a, b)` — лише з власним синтаксисом.\n\n### Типи `Bool` і `Maybe` — теж `data`\n\nВбудовані типи оголошено так само:\n\n```haskell\ndata Bool    = False | True     deriving (Eq, Ord, Enum, Read, Show, Bounded)\ndata Maybe a = Nothing | Just a\n```\n\n`Maybe a` — «значення типу `a` або нічого». Його повертають функції, які не завжди мають результат. Приклад — єдиний розв'язок рівняння a·x + b = 0:\n\n```haskell\nsolve :: Double -> Double -> Maybe Double\nsolve 0 _ = Nothing\nsolve a b = Just (-b / a)\n```\n\nРезультат розбирають зіставленням зі зразками — у рівняннях або у виразі `case`:\n\n```haskell\ndescribe :: Double -> Double -> String\ndescribe a b = case solve a b of\n  Nothing -> \"немає єдиного розв'язку\"\n  Just x  -> \"x = \" ++ show x\n```\n\n```\nghci> solve 2 (-6)\nJust 3.0\nghci> putStrLn (describe 0 5)\nнемає єдиного розв'язку\n```\n\n`Maybe` замінює `null` з Java: відсутність результату видно **в типі**, і компілятор не дасть забути цей випадок, якщо увімкнено попередження (див. пастку нижче). У розділі 7 `Maybe` стане монадою.\n\n### Сума добутків\n\nЧому «алгебраїчні»? Конструктори, розділені `|`, — це **сума** (значення є одним із варіантів), а поля конструктора — **добуток** (значення містить усі поля разом):\n\n```haskell\ndata Shape = Circle Double\n           | Rect Double Double\n  deriving Show\n\narea :: Shape -> Double\narea (Circle r) = pi * r * r\narea (Rect w h) = w * h\n```\n\n```\nghci> map area [Circle 1, Rect 2 3]\n[3.141592653589793,6.0]\n```\n\n> [!note] Той самий тип в ООП\n> ```java\n> sealed interface Shape permits Circle, Rect {}\n> record Circle(double r) implements Shape {}\n> record Rect(double w, double h) implements Shape {}\n>\n> static double area(Shape s) {\n>     return switch (s) {\n>         case Circle c -> Math.PI * c.r() * c.r();\n>         case Rect r   -> r.w() * r.h();\n>     };\n> }\n> ```\n> Java 21 прийшла до того самого: запечатаний інтерфейс — це сума, `record` — добуток, `switch` з шаблонами — зіставлення зі зразками. В ООП-стилі `area` була б методом кожного підкласу: **додати нову фігуру** легко (новий клас), а **додати нову операцію** важко (змінити всі класи). В алгебраїчних типах навпаки: нова функція — один новий фрагмент коду, новий конструктор — зміни в усіх функціях. Ця дилема відома як *expression problem*.\n\n> [!warning] Пастка: неповне зіставлення\n> ```haskell\n> isRed :: Color -> Bool\n> isRed Red         = True\n> isRed (RGB _ 0 0) = True\n> ```\n> Код компілюється, але на `Blue` впаде під час виконання:\n> ```\n> ghci> isRed Blue\n> *** Exception: C.hs:(34,1)-(35,24): Non-exhaustive patterns in function isRed\n> ```\n> Увімкніть попередження ключем `-Wall` (`ghc -Wall`, у GHCi — `:set -Wall`), і GHC сам перелічить пропущені випадки:\n> ```\n> warning: [-Wincomplete-patterns]\n>     Pattern match(es) are non-exhaustive\n>     In an equation for ‘isRed’:\n>         Patterns of type ‘Color’ not matched:\n>             Green\n>             Blue\n>             RGB _ p _ where p is not one of {0}\n>             RGB _ 0 p where p is not one of {0}\n> ```\n> Виправлення: останнє рівняння `isRed _ = False`. У звітах ЛП3–ЛП4 код має компілюватися з `-Wall` **без попереджень**.\n\n> [!example] Вправа 5.1. Тип і функції\n> 1. Оголосіть тип `Suit` (масті карт) і функцію `isRedSuit :: Suit -> Bool`.\n> 2. Додайте до `Shape` конструктор `Triangle Double Double Double` (три сторони). Що станеться з `area`? Допишіть рівняння за формулою Герона.\n> 3. Напишіть `safeDiv :: Int -> Int -> Maybe Int`, що повертає `Nothing` при діленні на 0.\n>\n> > [!success]- Відповіді\n> > 1. `data Suit = Hearts | Diamonds | Clubs | Spades deriving (Eq, Show)`; `isRedSuit s = s == Hearts || s == Diamonds` (потрібен `Eq`) або двома рівняннями зі зразками й `isRedSuit _ = False`.\n> > 2. З `-Wall` GHC попередить: у `area` не розглянуто `Triangle _ _ _`. Рівняння: `area (Triangle a b c) = sqrt (p * (p - a) * (p - b) * (p - c)) where p = (a + b + c) / 2`.\n> > 3. `safeDiv _ 0 = Nothing`; `safeDiv x y = Just (x `div` y)`.\n\n---\n\n## 5.4. Записи: типи з іменованими полями\n\nКоли полів багато, легко забути, яке з них що означає. **Запис** (record) дає полям імена:\n\n```haskell\ndata Contact = Contact\n  { name        :: String\n  , addr        :: String\n  , yearOfBirth :: Int\n  } deriving Show\n\ncontact0 :: Contact\ncontact0 = Contact { name = \"Homa\", addr = \"Kyiv\", yearOfBirth = 2001 }\n```\n\nКожне ім'я поля автоматично стає **функцією-селектором** («геттером»):\n\n```\nghci> :t name\nname :: Contact -> String\n```\n\n```haskell\nage :: Int -> Contact -> Int\nage currentYear c = currentYear - yearOfBirth c\n```\n\nСинтаксис **оновлення запису** створює *нове* значення, що відрізняється від старого кількома полями («сеттер» без зміни стану):\n\n```haskell\ncontact1 :: Contact\ncontact1 = contact0 { name = \"Luka\" }\n```\n\n```\nghci> contact1\nContact {name = \"Luka\", addr = \"Kyiv\", yearOfBirth = 2001}\nghci> name contact0\n\"Homa\"\nghci> age 2026 contact0\n25\n```\n\n`contact0` не змінився — у Haskell немає змінних, які можна перезаписати. Запис можна створювати й позиційно: `Contact \"Ivanna\" \"Lviv\" 2003`.\n\n> [!warning] Пастка: імена полів — глобальні функції\n> ```haskell\n> data Contact = Contact { name :: String, addr :: String }\n> data City    = City    { name :: String, population :: Int }\n> ```\n> ```\n> error:\n>     Multiple declarations of ‘name’\n> ```\n> Обидва типи хочуть оголосити функцію `name` в одному модулі. Давайте полям унікальні імена з префіксом типу: `contactName`, `cityName`.\n\n> [!warning] Пастка: селектори для кількох конструкторів\n> ```haskell\n> data Shape = Circle { radius :: Double }\n>            | Rect   { width :: Double, height :: Double }\n> ```\n> ```\n> ghci> radius (Rect 1 2)\n> *** Exception: No match in record selector radius\n> ```\n> Селектор `radius` визначено лише для кола. Для типів з кількома конструкторами надійніше зіставлення зі зразками.\n\n---\n\n## 5.5. Рекурсивні типи\n\nТип може посилатися **сам на себе**. Саме так влаштовані списки й дерева.\n\n### Власний список `MyList`\n\nЯк могли б бути визначені списки, якби їх не було вбудовано:\n\n```haskell\ndata MyList a = Nil | Cons a (MyList a)\n  deriving Show\n```\n\n- `Nil` — порожній список (аналог `[]`);\n- `Cons x xs` — список з головою `x` і хвостом `xs` (аналог `x : xs`).\n\n```\nghci> Cons 1 (Cons 2 (Cons 3 Nil))\nCons 1 (Cons 2 (Cons 3 Nil))\nghci> :t Cons\nCons :: a -> MyList a -> MyList a\n```\n\n| `MyList` | Вбудований список |\n|---|---|\n| `Nil` | `[]` |\n| `Cons 3 Nil` | `3 : []` = `[3]` |\n| `Cons 1 (Cons 2 (Cons 3 Nil))` | `1 : (2 : (3 : []))` = `[1, 2, 3]` |\n\nФункції над `MyList` пишуться **тими самими рівняннями**, що й над списками в розділі 2, — лише з іншими конструкторами:\n\n```haskell\nheadMyList :: MyList a -> a\nheadMyList (Cons x _) = x\nheadMyList Nil        = error \"List empty\"\n\nlastMyList :: MyList a -> a\nlastMyList (Cons x Nil) = x\nlastMyList (Cons _ xs)  = lastMyList xs\nlastMyList Nil          = error \"List empty\"\n\ntakeMyList :: Int -> MyList a -> MyList a\ntakeMyList 0 _           = Nil\ntakeMyList _ Nil         = Nil\ntakeMyList n (Cons x xs) = Cons x (takeMyList (n - 1) xs)\n```\n\nПорівняйте з `Prelude`:\n\n```haskell\ntake :: Int -> [a] -> [a]\ntake 0 _      = []\ntake _ []     = []\ntake n (x:xs) = x : take (n - 1) xs\n```\n\nПеретворення між `MyList` і звичайним списком — привід згадати згортку з розділу 4: `foldr f z` замінює `:` на `f` і `[]` на `z`. Якщо замінити їх на `Cons` і `Nil`, отримаємо `MyList`:\n\n```haskell\nfromList :: [a] -> MyList a\nfromList = foldr Cons Nil\n\ntoList :: MyList a -> [a]\ntoList Nil         = []\ntoList (Cons x xs) = x : toList xs\n```\n\n```\nghci> fromList [1, 2, 3]\nCons 1 (Cons 2 (Cons 3 Nil))\nghci> lastMyList (fromList \"abc\")\n'c'\n```\n\nЗавдяки лінивості (розділ 6) рекурсивні типи можуть бути **нескінченними**:\n\n```haskell\nonesMyList :: MyList Int\nonesMyList = Cons 1 onesMyList\n\nlistFrom :: Int -> MyList Int\nlistFrom n = Cons n (listFrom (n + 1))\n```\n\n```\nghci> takeMyList 3 onesMyList\nCons 1 (Cons 1 (Cons 1 Nil))\nghci> takeMyList 4 (listFrom 5)\nCons 5 (Cons 6 (Cons 7 (Cons 8 Nil)))\n```\n\n> [!warning] Пастка: дужки навколо рекурсивного виклику\n> ```haskell\n> listFrom n = Cons n listFrom (n + 1)\n> ```\n> Без дужок `Cons` отримує **три** аргументи: `n`, саму функцію `listFrom` і `n + 1`. GHC скаржиться на тип:\n> ```\n> • Couldn't match expected type: MyList t\n>               with actual type: t -> t0\n> ```\n> Застосування функції зв'язує найсильніше, тож рекурсивний виклик як аргумент конструктора треба брати в дужки: `Cons n (listFrom (n + 1))` — або `Cons n $ listFrom (n + 1)`.\n\n### Арифметичний вираз `Expr`\n\nРекурсивні типи природно описують **синтаксичні дерева**. Тип виразів:\n\n```haskell\ndata Expr = Const Integer\n          | Add  Expr Expr\n          | Mult Expr Expr\n  deriving Show\n\neval :: Expr -> Integer\neval (Const x)  = x\neval (Add x y)  = eval x + eval y\neval (Mult x y) = eval x * eval y\n```\n\nВираз 2 + 3 · 4 — це дерево:\n\n```mermaid\ngraph TD\n  A[\"Add\"] --> C2[\"Const 2\"]\n  A --> M[\"Mult\"]\n  M --> C3[\"Const 3\"]\n  M --> C4[\"Const 4\"]\n```\n\n```haskell\ne1 :: Expr\ne1 = Add (Const 2) (Mult (Const 3) (Const 4))\n```\n\n```\nghci> eval e1\n14\n```\n\nФункція `eval` — **інтерпретатор** маленької мови: по одному рівнянню на кожну конструкцію мови. Так само влаштовані інтерпретатори справжніх мов — і саме тому функціональні мови люблять автори компіляторів.\n\n> [!note] Зв'язок з «Теорією програмування»\n> Тип `Expr` відповідає [індуктивному визначенню синтаксичної категорії](https://oshyshatska.github.io/Programming-Theory/sipl-formalizatsiya.html#s7), а `eval` — це [композиційна семантика](https://oshyshatska.github.io/Programming-Theory/semantyky.html#s3): значення виразу складається зі значень його частин. Те, що там записували семантичним термом, тут виконує комп'ютер.\n\n> [!example] Вправа 5.2. Розширюємо мову виразів\n> 1. Напишіть `showExpr :: Expr -> String`, що друкує вираз в інфіксному записі з дужками навколо суми: `showExpr e1` = `\"(2 + 3 * 4)\"`.\n> 2. Додайте конструктор `Var String` (змінна) і напишіть `evalIn :: [(String, Integer)] -> Expr -> Maybe Integer`: значення змінних беруться зі списку пар (`lookup`), а невідома змінна дає `Nothing`.\n> 3. Скільки рівнянь треба дописати в `eval`, щоб додати віднімання `Sub`?\n>\n> > [!success]- Відповіді\n> > 1. ```haskell\n> >    showExpr (Const x)  = show x\n> >    showExpr (Add x y)  = \"(\" ++ showExpr x ++ \" + \" ++ showExpr y ++ \")\"\n> >    showExpr (Mult x y) = showExpr x ++ \" * \" ++ showExpr y\n> >    ```\n> > 2. Для `Add` і `Mult` треба перевірити, що обидва підвирази обчислилися:\n> >    ```haskell\n> >    evalIn _   (Const x) = Just x\n> >    evalIn env (Var v)   = lookup v env\n> >    evalIn env (Add x y) = case (evalIn env x, evalIn env y) of\n> >      (Just a, Just b) -> Just (a + b)\n> >      _                -> Nothing\n> >    ```\n> >    (`Mult` — аналогічно.) Повторювані `case` скоротить монада `Maybe` у розділі 7.\n> > 3. Одне: `eval (Sub x y) = eval x - eval y`. І по одному в кожну іншу функцію над `Expr` — `-Wall` підкаже, у які саме.\n\n### Дерево `Tree`\n\nТип дерева — двійкове дерево зі значеннями в **листках**:\n\n```haskell\ndata Tree a = Leaf a | Branch (Tree a) (Tree a)\n\nt1 :: Tree Int\nt1 = Branch (Branch (Leaf 1) (Leaf 2)) (Leaf 3)\n```\n\n```mermaid\ngraph TD\n  B1[\"Branch\"] --> B2[\"Branch\"]\n  B1 --> L3[\"Leaf 3\"]\n  B2 --> L1[\"Leaf 1\"]\n  B2 --> L2[\"Leaf 2\"]\n```\n\nКожна функція над деревом має рівняння для `Leaf` і для `Branch`, у якому рекурсивно обробляються обидва піддерева:\n\n```haskell\nsize :: Tree a -> Int                 -- кількість листків\nsize (Leaf _)     = 1\nsize (Branch l r) = size l + size r\n\ndepth :: Tree a -> Int                -- глибина\ndepth (Leaf _)     = 0\ndepth (Branch l r) = 1 + max (depth l) (depth r)\n\nleaves :: Tree a -> [a]               -- листки зліва направо\nleaves (Leaf x)     = [x]\nleaves (Branch l r) = leaves l ++ leaves r\n\nmapTree :: (a -> b) -> Tree a -> Tree b\nmapTree f (Leaf x)     = Leaf (f x)\nmapTree f (Branch l r) = Branch (mapTree f l) (mapTree f r)\n```\n\n```\nghci> size t1\n3\nghci> depth t1\n2\nghci> leaves t1\n[1,2,3]\n```\n\n`Tree` — **контейнерний** тип, як і список: `Tree Int`, `Tree String`, `Tree (Tree Bool)`. Функція `mapTree` — аналог `map` для дерев.\n\n> [!info]- Для допитливих: клас `Functor`\n> «Застосувати функцію до кожного елемента контейнера» — спільна операція для списків, `Maybe`, дерев. Її узагальнює клас `Functor` з методом `fmap :: Functor f => (a -> b) -> f a -> f b`:\n> ```haskell\n> instance Functor Tree where\n>   fmap = mapTree\n> ```\n> ```\n> ghci> fmap (* 10) t1\n> <<10|20>|30>\n> ```\n> (Вивід у такому вигляді — завдяки втіленню `Show` з 5.6.) Зверніть увагу: втілення пишеться для `Tree`, а не для `Tree a` — `Functor` описує конструктори типів. `Functor` — перший крок до монад (розділ 7).\n\n### Дерево пошуку\n\nУ дереві пошуку значення зберігаються у **вузлах**: усі менші — ліворуч, усі більші — праворуч.\n\n```haskell\ndata BST a = Empty | Node (BST a) a (BST a)\n  deriving Show\n\ninsert :: Ord a => a -> BST a -> BST a\ninsert x Empty = Node Empty x Empty\ninsert x t@(Node l v r)\n  | x < v     = Node (insert x l) v r\n  | x > v     = Node l v (insert x r)\n  | otherwise = t\n\nmember :: Ord a => a -> BST a -> Bool\nmember _ Empty = False\nmember x (Node l v r)\n  | x < v     = member x l\n  | x > v     = member x r\n  | otherwise = True\n\ninorder :: BST a -> [a]\ninorder Empty        = []\ninorder (Node l v r) = inorder l ++ [v] ++ inorder r\n\ntreeSort :: Ord a => [a] -> [a]\ntreeSort = inorder . foldr insert Empty\n```\n\n```\nghci> foldr insert Empty [3, 1, 2]\nNode (Node Empty 1 Empty) 2 (Node Empty 3 Empty)\nghci> treeSort [5, 2, 8, 1, 9, 2]\n[1,2,5,8,9]\n```\n\n`t@(Node l v r)` — **іменований зразок** (as-pattern): `t` позначає все дерево, а `l`, `v`, `r` — його частини. Зверніть увагу: `insert` не змінює дерево, а будує нове, перевикористовуючи незмінні піддерева. Через рівняння `otherwise = t` повтори не вставляються, тому `treeSort` вилучає дублікати.\n\n> [!example] Вправа 5.3. Функції над деревами\n> 1. Напишіть `sumTree :: Num a => Tree a -> a`.\n> 2. Напишіть `mirror :: Tree a -> Tree a`, що міняє місцями піддерева в кожному `Branch`. Чому `leaves (mirror t) == reverse (leaves t)`?\n> 3. Скільки вузлів `Branch` у дереві з n листками?\n> 4. Напишіть `heightBST :: BST a -> Int` і перевірте: яка висота в `foldr insert Empty [1..10]`? Чому так?\n>\n> > [!success]- Відповіді\n> > 1. `sumTree (Leaf x) = x`; `sumTree (Branch l r) = sumTree l + sumTree r`.\n> > 2. `mirror (Leaf x) = Leaf x`; `mirror (Branch l r) = Branch (mirror r) (mirror l)`. Рівність доводиться структурною індукцією: для листка обидві частини — `[x]`; для `Branch` — `leaves (mirror r) ++ leaves (mirror l)` = за припущенням індукції `reverse (leaves r) ++ reverse (leaves l)` = `reverse (leaves l ++ leaves r)`.\n> > 3. n − 1 (індукцією: кожен `Branch` об'єднує два дерева в одне).\n> > 4. `heightBST Empty = 0`; `heightBST (Node l _ r) = 1 + max (heightBST l) (heightBST r)`. Висота 10: `foldr` вставляє 10, 9, …, 1, кожен елемент менший за всі попередні, і дерево вироджується в ланцюжок. Дерево пошуку швидке лише тоді, коли воно збалансоване.\n\n---\n\n## 5.6. Втілення класів для власних типів\n\nЩойно оголошений тип не вміє нічого, крім зіставлення зі зразками. Навіть порівняти чи надрукувати його значення не можна:\n\n```haskell\ndata Color = Red | Green\nx = Red == Green\ny = show Red\n```\n\n```\n• No instance for ‘Eq Color’ arising from a use of ‘==’\n• No instance for ‘Show Color’ arising from a use of ‘show’\n```\n\nЄ два шляхи (розділ 3): **похідне** втілення (`deriving`) — компілятор пише код сам, і **власне** втілення (`instance`) — код пишете ви. Розглянемо обидва для `Tree` — це екзаменаційне питання 20.\n\n### Клас `Eq` для `Tree`\n\nВласне втілення:\n\n```haskell\ninstance Eq a => Eq (Tree a) where\n  Leaf a       == Leaf b       = a == b\n  Branch l1 r1 == Branch l2 r2 = l1 == l2 && r1 == r2\n  _            == _            = False\n```\n\n- `instance … Eq (Tree a)` — оголошення втілення: «тип `Tree a` належить до класу `Eq`».\n- Досить визначити `==`: `/=` береться з реалізації за замовчуванням (мінімальне повне визначення, розділ 3).\n- **Контекст** `Eq a =>`: дерева рівні, якщо рівні їхні листки, а щоб порівняти листки, треба вміти порівнювати значення типу `a`. Без контексту GHC відмовиться й підкаже, що дописати:\n\n```\n• No instance for ‘Eq a’ arising from a use of ‘==’\n  Possible fix: add (Eq a) to the context of the instance declaration\n```\n\nУ рівнянні для `Branch` два різні `==`: `l1 == l2` — рекурсивний виклик для дерев, а `a == b` у першому рівнянні — `==` для типу `a`. Компілятор вибирає реалізацію за типом аргументів — це і є спеціальний поліморфізм.\n\n```\nghci> t1 == t1\nTrue\nghci> t1 == Branch (Leaf 1) (Leaf 2)\nFalse\n```\n\nПохідне втілення `data Tree a = … deriving Eq` дає **рівно той самий** код: конструктори рівні, якщо однакові й рівні всі їхні поля.\n\n### Клас `Ord` для `Tree`\n\nДля порядку треба вирішити дві речі:\n\n1. Як порівнювати **різні конструктори**: домовимося, що будь-який `Leaf` менший за будь-який `Branch`.\n2. Як порівнювати **однакові конструктори з кількома полями**: лексикографічно — спершу ліві піддерева, а якщо вони рівні, то праві. Як слова в словнику: спершу перша літера, при рівності — друга.\n\nДосить визначити `<=` (мінімальне повне визначення `Ord`):\n\n```haskell\ninstance Ord a => Ord (Tree a) where\n  Leaf x     <= Leaf y       = x <= y\n  Leaf _     <= Branch _ _   = True\n  Branch _ _ <= Leaf _       = False\n  Branch l r <= Branch l' r' = l < l' || (l == l' && r <= r')\n```\n\n```\nghci> Leaf 100 < Branch (Leaf 1) (Leaf 2)\nTrue\nghci> Branch (Leaf 1) (Leaf 5) <= Branch (Leaf 1) (Leaf 2)\nFalse\nghci> maximum [Leaf 3, Branch (Leaf 1) (Leaf 2), Leaf 7]\n<1|2>\n```\n\nПохідне втілення `deriving Ord` будує **саме такий** порядок: конструктори впорядковано за порядком оголошення (`Leaf` раніше за `Branch`, як `False` раніше за `True`), поля — лексикографічно.\n\n> [!warning] Пастка: «майже лексикографічний» порядок\n> Останнє рівняння спокусливо записати так:\n> ```haskell\n> Branch l r <= Branch l' r' = l == l' && r <= r' || l <= l'\n> ```\n> Перевірте на `Branch (Leaf 1) (Leaf 2) <= Branch (Leaf 1) (Leaf 1)`. Ліві піддерева рівні, отже, мали б вирішувати праві, а `2 <= 1` — хибно. Але друга частина диз'юнкції `l <= l'` істинна (`1 <= 1`), і весь вираз дає `True` — тоді як похідний `Ord` дає `False`. Більше того, тепер `Branch (Leaf 1) (Leaf 1) <= Branch (Leaf 1) (Leaf 2)` теж `True`: два різні дерева «менші або рівні» одне одному, тобто порушено **антисиметричність** порядку. Помилка в тому, що `l <= l'` допускає рівність лівих піддерев. Потрібна **строга** нерівність: `l < l' || (l == l' && r <= r')`.\n\n> [!tip] Як перевірити власне втілення\n> Найнадійніший тест — порівняти з похідним. Оголосіть копію типу з `deriving (Eq, Ord)`, згенеруйте всі маленькі дерева (наприклад, глибини ≤ 2 з листками 1..3 — сотні дерев) і перевірте, що для кожної пари ваш `<=` і похідний дають однаковий результат. Перебір пар знаходить помилку з пастки вище за мілісекунди. Так само перевіряйте закони: рефлексивність `x <= x`, антисиметричність, транзитивність.\n\n> [!info]- Для допитливих: `compare` замість `<=`\n> Мінімальне визначення `Ord` — **або** `<=`, **або** `compare`. Через `compare` лексикографічність записується без пасток:\n> ```haskell\n> compare (Branch l r) (Branch l' r') = compare l l' <> compare r r'\n> ```\n> Для типу `Ordering` оператор `<>` означає «перший результат, якщо він не `EQ`, інакше другий» — це і є лексикографічне порівняння.\n\n### Клас `Show` для `Tree`\n\nПохідний `Show` друкує значення так, як його записують у коді: `Branch (Branch (Leaf 1) (Leaf 2)) (Leaf 3)`. Для великих дерев це громіздко. Власне втілення друкує дерево компактно:\n\n```haskell\ninstance Show a => Show (Tree a) where\n  show (Leaf x)     = show x\n  show (Branch l r) = \"<\" ++ show l ++ \"|\" ++ show r ++ \">\"\n```\n\n```\nghci> t1\n<<1|2>|3>\nghci> fmap show t1\n<<\"1\"|\"2\">|\"3\">\n```\n\nКонтекст `Show a =>` потрібен, бо в першому рівнянні друкується значення типу `a`. `Show` — аналог методу `toString()` у Java: GHCi викликає `show`, щоб надрукувати результат.\n\n**Ефективність.** Конкатенація `xs ++ ys` проходить увесь лівий список, тож у глибокому дереві рядки копіюються багато разів, і `show` має квадратичну складність. У класі `Show` для цього є метод `showsPrec`, що працює з **накопичувальним аргументом** — рядком `s`, який треба дописати в кінець:\n\n```haskell\ninstance Show a => Show (Tree a) where\n  showsPrec _ (Leaf x)     s = shows x s\n  showsPrec _ (Branch l r) s = '<' : shows l ('|' : shows r ('>' : s))\n```\n\nТут лише `:` — кожен символ додається за сталий час, складність лінійна. Функція `shows = showsPrec 0` (з `Prelude`), а `show x = shows x \"\"` береться з реалізації за замовчуванням — мінімальне повне визначення `Show` — **або** `show`, **або** `showsPrec`. Це той самий прийом акумулятора, що й у `revAcc` з розділу 2.\n\n> [!note] Ще один приклад: `MyList1`\n> ```haskell\n> data MyList1 a = Nil1 | Cons1 a (MyList1 a)\n>\n> instance Show a => Show (MyList1 a) where\n>   show Nil1        = \"{}\"\n>   show (Cons1 h t) = \"{\" ++ show h ++ \";\" ++ show t ++ \"}\"\n> ```\n> ```\n> ghci> Cons1 1 (Cons1 2 (Cons1 3 Nil1))\n> {1;{2;{3;{}}}}\n> ```\n\n### Похідне чи власне?\n\n| | `deriving` | `instance` |\n|---|---|---|\n| Хто пише код | Компілятор | Ви |\n| Закони класу | Виконуються автоматично | Треба перевіряти тестами |\n| `Eq` | Структурна рівність | Коли «рівність» не структурна (наприклад, `Red` і `RGB 255 0 0` вважати рівними) |\n| `Ord` | Порядок конструкторів, далі лексикографічно | Коли потрібен інший порядок |\n| `Show` | Синтаксис Haskell — зручно для налагодження | Компактний або «людський» вигляд |\n| Доступно для | `Eq`, `Ord`, `Show`, `Read`, `Enum`, `Bounded` | Будь-якого класу |\n\n> [!tip] Правило для практикуму\n> За замовчуванням пишіть `deriving (Eq, Ord, Show)`. Власне втілення — лише тоді, коли похідне робить не те, що потрібно, і тоді з тестом проти очікуваної поведінки. Пам'ятайте пастку з розділу 3: власний `==` легко зробити несиметричним.\n\n> [!example] Вправа 5.4. Втілення класів\n> 1. Напишіть власне втілення `Eq` для `MyList a` (без `deriving`).\n> 2. Для типу `data Rank = Two | Three | Jack | Queen | King | Ace deriving (Eq, Ord, Show, Enum, Bounded)` обчисліть `Jack < Ace`, `[minBound .. maxBound] :: [Rank]`, `succ Queen`.\n> 3. Напишіть `instance Show Expr`, що друкує `e1` як `2 + 3 * 4` (без дужок там, де вони не потрібні — підказка: використайте перший аргумент `showsPrec`, «пріоритет контексту», і функцію `showParen`).\n>\n> > [!success]- Відповіді\n> > 1. ```haskell\n> >    instance Eq a => Eq (MyList a) where\n> >      Nil       == Nil       = True\n> >      Cons x xs == Cons y ys = x == y && xs == ys\n> >      _         == _         = False\n> >    ```\n> > 2. `True` (порядок оголошення); `[Two,Three,Jack,Queen,King,Ace]`; `King`.\n> > 3. ```haskell\n> >    instance Show Expr where\n> >      showsPrec _ (Const x)  = shows x\n> >      showsPrec p (Add x y)  = showParen (p > 6) $\n> >        showsPrec 6 x . showString \" + \" . showsPrec 7 y\n> >      showsPrec p (Mult x y) = showParen (p > 7) $\n> >        showsPrec 7 x . showString \" * \" . showsPrec 8 y\n> >    ```\n> >    Числа 6 і 7 — пріоритети `+` і `*` (`infixl 6 +`, `infixl 7 *`). Тоді `Mult (Add (Const 1) (Const 2)) (Const 3)` друкується як `(1 + 2) * 3`. Зауважте, що `showsPrec` тут записано безточково: `ShowS = String -> String`, а частини склеєно композицією `.` з розділу 4.\n\n---\n\n## 5.7. Вимоги як типи (додатково)\n\n*Додатковий матеріал: можна пропустити, в основному тексті далі він не потрібен.*\n\nДосі ми оголошували типи, щоб описати **будову** даних. Але тип може описувати й **вимоги** предметної галузі — і тоді частину помилок ловить компілятор, а не тести.\n\nВізьмемо облік лабораторних. Робота належить студентові, виконана однією з мов курсу і проходить три стани: ще не здана, здана певного дня семестру, оцінена. Запис «навмання» міг би бути таким:\n\n```haskell\ndata Lab0 = Lab0\n  { owner0  :: String\n  , lang0   :: String\n  , handed0 :: Maybe Int   -- день семестру, коли здано\n  , points0 :: Maybe Int   -- бали\n  }\n\nstrange :: Lab0\nstrange = Lab0 \"Prolog\" \"Olena\" Nothing (Just 12)\n```\n\nКомпілятор не заперечує, хоча тут дві помилки: мову й ім'я переставлено місцями, а роботу оцінено, хоч її ніхто не здавав. Чотири поєднання двох `Maybe` описують три стани, одне зайве — і саме воно трапилося. Перебудуємо тип так, щоб обидві помилки стали помилками **типів**.\n\nМов у курсі скінченна кількість, отже, це перелічення (5.3). Ім'я студента загорнемо в `newtype` (5.2):\n\n```haskell\ndata Lang = Haskell | Prolog | Java\n  deriving (Eq, Show)\n\nnewtype Student = Student String\n  deriving (Eq, Show)\n```\n\nСтани взаємовиключні, тож це тип-сума. Кожен конструктор несе рівно ті дані, які в цьому стані існують:\n\n```haskell\ndata Status = NotHanded\n            | Handed Int          -- день здачі\n            | Graded Int Int      -- день здачі, бали\n  deriving (Eq, Show)\n\ndata Lab = Lab { owner :: Student, lang :: Lang, status :: Status }\n  deriving Show\n```\n\n«Оцінена, але не здана» робота більше не має запису: `Graded` вимагає день здачі. Функції розглядають стани зіставленням, і якщо якийсь забути, `-Wall` попередить:\n\n```haskell\npointsOf :: Lab -> Int\npointsOf lab = case status lab of\n  Graded _ p -> p\n  Handed _   -> 0\n  NotHanded  -> 0\n\n-- роботи, що чекають на перевірку довше за limit днів\noverdue :: Int -> Int -> [Lab] -> [Lab]\noverdue today limit labs = [l | l <- labs, waits (status l)]\n  where\n    waits (Handed day) = today - day > limit\n    waits _            = False\n\nlabs1 :: [Lab]\nlabs1 =\n  [ Lab (Student \"Olena\") Haskell (Graded 20 11)\n  , Lab (Student \"Olena\") Prolog  (Handed 41)\n  , Lab (Student \"Taras\") Haskell (Handed 30)\n  , Lab (Student \"Taras\") Java    NotHanded ]\n```\n\n```\nghci> sum (map pointsOf labs1)\n11\nghci> overdue 45 7 labs1\n[Lab {owner = Student \"Taras\", lang = Haskell, status = Handed 30}]\n```\n\n| Що вимагає галузь | Як це видно в типі | Що тепер неможливо |\n|---|---|---|\n| Мова — одна з трьох | перелічення `Lang` | описка в назві |\n| Ім'я — не довільний текст | `newtype Student` | переставити ім'я з іншим полем |\n| Оцінюють лише здане | `Graded` містить день здачі | бали без здачі |\n| Нездана робота не має дати | `NotHanded` без полів | дата в незданої роботи |\n\n> [!tip] Почніть з переліку безглуздих значень\n> Перш ніж писати функції, випишіть кілька значень свого типу, які нічого не означають. Кожне з них хтось колись створить. Якщо тип можна змінити так, щоб їх не було, перевірок і тестів стане менше. Не все виражається типом: `Graded 20 (-5)` компілятор прийме. Для таких обмежень пишуть функцію, що будує значення з перевіркою, — приклад є в розділі 7.\n\n> [!example] Вправа 5.5. Вимоги як типи (додатково)\n> 1. Напишіть `reviewed :: Lang -> [Lab] -> Int` — скільки робіт заданою мовою вже оцінено.\n> 2. Роботу можуть повернути на доопрацювання із зауваженням. Як змінити `Status`? Які функції доведеться переглянути?\n> 3. Чому `handed :: Maybe Int` — добрий тип для поля «день здачі», а пара `handed0`, `points0` — ні?\n>\n> > [!success]- Відповіді\n> > 1. ```haskell\n> >    reviewed l labs = length [() | Lab _ l' (Graded _ _) <- labs, l' == l]\n> >    ```\n> >    `reviewed Haskell labs1` = 1.\n> > 2. Додати конструктор `Returned Int String` — день і зауваження. `pointsOf` стане неповною, і `-Wall` на неї вкаже. У `overdue` є зразок `_`, тож попередження не буде: зразок «усе інше» приховує нові випадки, і цю функцію треба перечитати самостійно.\n> > 3. Окреме `Maybe` точно описує «є або немає». Два `Maybe` незалежні одне від одного, а в галузі бали залежать від здачі: з чотирьох поєднань допустимі три.\n\n---\n\n## 5.8. До практикуму: типи для автоматів і граматик\n\nУ задачах ЛП3–ЛП4 ви реалізуєте алгоритми над автоматами й граматиками. Перший крок — **типи**. Добре обрані типи роблять половину роботи: компілятор не дасть переплутати стан із символом, а сигнатури функцій стають документацією.\n\n> [!note] Зв'язок з «Теорією програмування»\n> Означення, які тут стають типами: [породжувальна граматика](https://oshyshatska.github.io/Programming-Theory/syntaksys.html#gram) і [скінченний автомат](https://oshyshatska.github.io/Programming-Theory/syntaksys.html#auto). Стисле нагадування є на сторінках <a class=\"wikilink\" href=\"lp3.html#довідка-про-автомати\">ЛП3<\/a> і <a class=\"wikilink\" href=\"lp4.html#довідка-про-граматики\">ЛП4<\/a>.\n\n### Граматика\n\n```haskell\ndata SymbGram = Term String | NonTerm String\n  deriving (Eq, Show)\n\ntype ChainSymb = [SymbGram]              -- ланцюжок символів\ntype Rule      = (SymbGram, ChainSymb)   -- правило A → α\ntype Gram      = [Rule]                  -- граматика — список правил\n\nisTerm, isNonTerm :: SymbGram -> Bool\nisTerm (Term _) = True\nisTerm _        = False\nisNonTerm = not . isTerm\n\naxiom :: Gram -> SymbGram                -- ліва частина першого правила\naxiom = fst . head\n```\n\nГраматика дужкової мови S → SS | (S) | ε:\n\n```haskell\ngrammar :: Gram\ngrammar = [ (NonTerm \"S\", [NonTerm \"S\", NonTerm \"S\"])\n          , (NonTerm \"S\", [Term \"(\", NonTerm \"S\", Term \")\"])\n          , (NonTerm \"S\", [])\n          ]\n```\n\nТут працюють усі три конструкції розділу: `data` — для символу (сума двох варіантів), `type` — для змістовних імен, кортежі й списки — для правил і граматики. ε-правило — правило з порожньою правою частиною `[]`.\n\nТип `Rule` дозволяє записати правило з терміналом ліворуч, хоча в КВ-граматиці там має бути нетермінал. Тому граматику доводиться перевіряти функцією `validate`. З ФВП з розділу 4 вона займає рядок:\n\n```haskell\nvalidate :: Gram -> Bool\nvalidate = all (isNonTerm . fst)\n\nterminals :: Gram -> [SymbGram]\nterminals = nub . filter isTerm . concatMap snd     -- nub з Data.List\n```\n\n```\nghci> axiom grammar\nNonTerm \"S\"\nghci> validate grammar\nTrue\nghci> validate [(Term \"a\", [NonTerm \"S\"])]\nFalse\nghci> terminals grammar\n[Term \"(\",Term \")\"]\n```\n\n> [!tip] Вимоги як типи (5.7)\n> Замість перевірки `validate` можна побудувати тип так, щоб правило з терміналом ліворуч **неможливо було записати**:\n> ```haskell\n> data Rule = Rule String ChainSymb   -- ліворуч — лише ім'я нетермінала\n> ```\n> Тоді помилку ловить компілятор, а не тест. Обидва підходи прийнятні у звіті — головне, щоб ви могли пояснити свій вибір.\n\n### Детермінований скінченний автомат\n\nКлас `Automaton` з полями з курсу «Системне програмування» стає записом:\n\n```haskell\ntype State  = Int\ntype Symbol = Char\n\ndata DFA = DFA\n  { states   :: [State]\n  , alphabet :: [Symbol]\n  , delta    :: [((State, Symbol), State)]   -- функція переходів як таблиця\n  , start    :: State\n  , finals   :: [State]\n  } deriving Show\n```\n\nАвтомат над {a, b}, що допускає слова з парною кількістю літер a:\n\n```haskell\nevenA :: DFA\nevenA = DFA\n  { states   = [0, 1]\n  , alphabet = \"ab\"\n  , delta    = [ ((0, 'a'), 1), ((0, 'b'), 0)\n               , ((1, 'a'), 0), ((1, 'b'), 1) ]\n  , start    = 0\n  , finals   = [0]\n  }\n```\n\nПерехід може бути не визначений — тому `step` повертає `Maybe State` (`lookup :: Eq a => a -> [(a, b)] -> Maybe b` шукає ключ у списку пар). Прогін слова — це **згортка** слова функцією переходу, починаючи з початкового стану (розділ 4):\n\n```haskell\nstep :: DFA -> State -> Symbol -> Maybe State\nstep a q c = lookup (q, c) (delta a)\n\nrun :: DFA -> String -> Maybe State\nrun a = foldl next (Just (start a))\n  where\n    next Nothing  _ = Nothing          -- автомат уже «застряг»\n    next (Just q) c = step a q c\n\naccepts :: DFA -> String -> Bool\naccepts a w = case run a w of\n  Just q  -> q `elem` finals a\n  Nothing -> False\n```\n\n```\nghci> run evenA \"abab\"\nJust 0\nghci> run evenA \"abc\"\nNothing\nghci> filter (accepts evenA) [\"\", \"a\", \"b\", \"aa\", \"ab\", \"ba\", \"bb\"]\n[\"\",\"b\",\"aa\",\"bb\"]\n```\n\nПорівняйте з ООП-версією: там був би цикл `for (char c : word) state = delta.get(state, c)` зі змінною `state`. Тут змінної немає — проміжні стани передаються від кроку до кроку акумулятором `foldl`, а «застрягання» автомата закодовано в типі `Maybe`, а не в перевірці на `null`.\n\n| ООП («Системне програмування») | Haskell |\n|---|---|\n| Клас `Automaton` з полями | Запис `data DFA = DFA { … }` |\n| `Map<Pair<State, Char>, State>` | `[((State, Symbol), State)]` + `lookup` (або `Data.Map`) |\n| `null`, якщо переходу немає | `Maybe State` |\n| Цикл зі змінною `state` | `foldl` з акумулятором |\n| `enum SymbolKind { TERM, NONTERM }` + поле `name` | `data SymbGram = Term String \\| NonTerm String` |\n\n> [!note] Недетермінований автомат\n> Якщо у вашій задачі автомат недетермінований, функція переходів повертає **множину** станів. Зручно зберігати переходи трійками й обчислювати множину станів, досяжних після кожної літери:\n> ```haskell\n> data NFA = NFA\n>   { nStart  :: [State]\n>   , nDelta  :: [(State, Symbol, State)]\n>   , nFinals :: [State]\n>   }\n>\n> nstep :: NFA -> [State] -> Symbol -> [State]\n> nstep a qs c = nub [q' | (p, x, q') <- nDelta a, p `elem` qs, x == c]\n>\n> naccepts :: NFA -> String -> Bool\n> naccepts a w = any (`elem` nFinals a) (foldl (nstep a) (nStart a) w)\n> ```\n> Запис `[q' | (p, x, q') <- …, умова]` — генератор списку (list comprehension), детально — у розділі 6. Порівняйте `naccepts` з `run`: та сама згортка, лише акумулятор — список станів замість `Maybe State`.\n\n> [!info] Списки чи `Data.Map` і `Data.Set`?\n> Множини станів і таблиця переходів як списки — найпростіший варіант, і для автоматів на десятки станів його цілком достатньо. Модулі `Data.Set` і `Data.Map` (пакет `containers`) дають логарифмічний пошук і множини без повторів «з коробки». Варіант із `Set` і `Map` — у <a class=\"wikilink\" href=\"praktykum.html\">практикумі «Той самий алгоритм у трьох парадигмах»<\/a>. Головне — оголосити синоніми `State`, `Symbol` і писати функції через них: тоді заміна представлення зачепить небагато коду.\n\n> [!example] Вправа 5.6. Типи для вашої задачі ЛП3–ЛП4\n> 1. Напишіть `successors :: DFA -> State -> [State]` — стани, досяжні з `q` за один перехід. Для `evenA` і стану 0 має вийти `[1,0]`.\n> 2. Задайте типом `DFA` автомат, що допускає слова над {a, b}, які закінчуються на `ab`. Перевірте `accepts` на 6–8 словах (це вже тести для звіту).\n> 3. Напишіть `nonTerminals :: Gram -> [SymbGram]` — усі нетермінали граматики без повторів (і з лівих, і з правих частин).\n> 4. Оберіть задачу ЛП3 або ЛП4 (див. мапу задач у практикумі, П.7) і запишіть **лише сигнатуру** цільової функції. Наприклад, для «живих і мертвих станів»: `liveDead :: DFA -> ([State], [State])`. Які допоміжні функції знадобляться?\n>\n> > [!success]- Відповіді\n> > 1. `successors a q = nub [q' | ((p, _), q') <- delta a, p == q]`.\n> > 2. Стани: 0 — «нічого корисного», 1 — «щойно прочитано a», 2 — «щойно прочитано ab»; `finals = [2]`; переходи: `(0,'a')→1`, `(0,'b')→0`, `(1,'a')→1`, `(1,'b')→2`, `(2,'a')→1`, `(2,'b')→0`.\n> > 3. `nonTerminals g = nub (map fst g ++ filter isNonTerm (concatMap snd g))`; для `grammar` — `[NonTerm \"S\"]`.\n> > 4. Для `liveDead` знадобляться: множина станів, досяжних із заданого (ітерація `successors` до нерухомої точки — як `untilStable` у розділі 2), і перевірка, чи досяжний із стану хоч один заключний. Шаблон такого замикання — у <a class=\"wikilink\" href=\"praktykum.html\">практикумі<\/a>, П.2.\n\n---\n\n## Підсумок\n\n- `type` — **синонім**: нове ім'я того самого типу, компілятор їх не розрізняє.\n- `newtype` — **новий тип-обгортка** з одним конструктором і одним полем; безпека типів без витрат під час виконання.\n- `data` — **алгебраїчний тип**: сума конструкторів (`|`), кожен — добуток полів. Конструктори — карировані функції, з яких будують зразки. Типи можуть мати параметри (`Pair a b`, `Maybe a`, `Tree a`).\n- **Записи** дають полям імена; ім'я поля — функція-селектор; `r { f = v }` — нове значення з іншим полем.\n- **Рекурсивні типи** (`MyList`, `Tree`, `Expr`, `BST`) посилаються самі на себе; функції над ними — рекурсивні, по рівнянню на конструктор.\n- Втілення класів: `deriving` (структурна рівність, порядок конструкторів і лексикографічний порядок полів, синтаксис Haskell у `show`) або `instance` з контекстом (`instance Eq a => Eq (Tree a)`). Власні втілення перевіряйте на законах і порівнянням з похідними.\n- *(Додатково)* **Вимоги як типи:** перелічення замість рядків, `newtype` замість «голих» рядків, суми замість пар з `Maybe` — недопустимі стани стають невиразними.\n- Ключ `-Wall` ловить неповні зіставлення; у звітах — компіляція без попереджень.\n\n> [!question]- Самоперевірка (у форматі екзаменаційних питань)\n> 1. *(Пит. 11)* Як оголосити новий тип у Haskell? Чим відрізняються `type`, `newtype` і `data`? Що таке конструктор даних і як його використовують у зразках? Наведіть приклад з `Maybe`.\n> 2. *(Пит. 12)* Оголосіть «власний» списковий тип і тип «дерево». Напишіть для них функції `head`/`take` і `size`. Як `MyList` пов'язаний зі вбудованим списком?\n> 3. *(Пит. 20)* Реалізуйте для типу `Tree` класи `Eq`, `Ord` і `Show`. Навіщо контекст `Eq a =>` в оголошенні втілення? Що дає похідне втілення кожного з класів?\n> 4. Чому `show` для `Tree` через `++` повільний і як це виправити?\n> 5. Що надрукує `Branch (Leaf 1) (Leaf 2) <= Branch (Leaf 1) (Leaf 1)` з похідним `Ord`? Чому?\n>\n> > [!success]- Короткі відповіді\n> > 1. `type` — синонім (`type Name = String`), не новий тип; `newtype` — новий тип з одним конструктором і одним полем (`newtype Name = Name String`); `data` — новий тип з будь-якою кількістю конструкторів з полями (`data Color = Red | RGB Int Int Int`). Конструктор — функція, що будує значення типу; на відміну від звичайних функцій, з нього можна будувати зразки: `solve 0 _ = Nothing`, `f (Just x) = …`.\n> > 2. `data MyList a = Nil | Cons a (MyList a)`; `headMyList (Cons x _) = x`; `takeMyList` — три рівняння, як у `take`. `data Tree a = Leaf a | Branch (Tree a) (Tree a)`; `size (Leaf _) = 1`, `size (Branch l r) = size l + size r`. `Nil` відповідає `[]`, `Cons` — `(:)`; `fromList = foldr Cons Nil`.\n> > 3. Див. 5.6. Контекст потрібен, бо порівнюються значення в листках — типу `a`. Похідні: `Eq` — однаковий конструктор і рівні поля; `Ord` — за порядком оголошення конструкторів, поля лексикографічно; `Show` — запис як у коді.\n> > 4. `++` копіює лівий операнд, і в глибокому дереві виходить квадратична складність. Виправлення — `showsPrec` з накопичувальним аргументом, де символи додаються через `:`.\n> > 5. `False`: ліві піддерева рівні, тож порівнюються праві, а `Leaf 2 <= Leaf 1` хибне.\n\n> [!example]- Картки для повторення\n> - **`type T = …`** — синонім, не новий тип.\n> - **`newtype T = C t`** — обгортка: один конструктор, одне поле.\n> - **`data T = C1 … | C2 …`** — сума конструкторів, кожен — добуток полів.\n> - **Конструктор** — з великої літери, функція й зразок водночас.\n> - **`r { f = v }`** — копія запису з іншим значенням поля.\n> - **Рекурсивний тип** — поле має той самий тип: `Cons a (MyList a)`.\n> - **`instance C a => C (T a)`** — втілення з контекстом.\n> - **`deriving Ord`** — порядок конструкторів, далі поля лексикографічно.\n> - **`showsPrec`** — `Show` з акумулятором, лінійна складність.\n\n---\n\n## Що далі\n\nУ **розділі 6** ви побачите, як Haskell обчислює вирази **ліниво**, — і чому `onesMyList` з цього розділу не зациклює програму. Нескінченні списки, генератори списків `[x | x <- …]`, прості числа, числа Фібоначчі, quicksort — і задача ЛП2.\n\n## Література до розділу\n\n**Основна**\n\n- Hutton G. *Programming in Haskell.* 2nd ed. — Розділ 8 («Declaring types and classes»).\n- Lipovača M. *Learn You a Haskell for Great Good!* — Розділ «Making Our Own Types and Typeclasses».\n\n**Додаткова**\n\n- Wadler P. *The Expression Problem.* — 1998 (лист у розсилці java-genericity). — Звідки назва дилеми «нові типи проти нових операцій».\n- Skinner R. *Effective Haskell.* — Pragmatic Bookshelf, 2023. — Сучасний Haskell на практичних задачах; власні типи й класи.\n- Wlaschin S. *Domain Modeling Made Functional.* — Pragmatic Bookshelf, 2018. — Вимоги предметної галузі як типи (до 5.7; приклади мовою F#).\n\nПопередній розділ: <a class=\"wikilink\" href=\"rozdil-4.html\">Розділ 4. Функції вищих порядків<\/a> · Наступний розділ: <a class=\"wikilink\" href=\"rozdil-6.html\">Розділ 6. Ефективна обробка даних<\/a>\n";
+const BOOK = {"chapters": [{"title": "Розділ 0. Вступ: парадигми, інструменти, правила гри", "href": "rozdil-0.html"}, {"title": "Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу", "href": "rozdil-1.html"}, {"title": "Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку", "href": "rozdil-2.html"}, {"title": "Розділ 3. Поліморфізм у Haskell. Поліморфні типи та функції, параметричний поліморфізм, автоматичне виведення типів", "href": "rozdil-3.html"}, {"title": "Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry", "href": "rozdil-4.html"}, {"title": "Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів", "href": "rozdil-5.html"}, {"title": "Розділ 6. Ефективна обробка даних. Ліниві обчислення, нескінченні списки та List comprehension", "href": "rozdil-6.html"}, {"title": "Розділ 7. Монадні обчислення. Введення-виведення та обробка виключень (Maybe)", "href": "rozdil-7.html"}, {"title": "Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація", "href": "rozdil-8.html"}, {"title": "Розділ 9. «Чистий» (недетермінований) Пролог. Синтаксис, логічна (декларативна) семантика, факти, правила та запити", "href": "rozdil-9.html"}, {"title": "Розділ 10. Операційна семантика Пролог-програм. Алгоритм уніфікації, стратегія пошуку та дерево виводу", "href": "rozdil-10.html"}, {"title": "Розділ 11. Пролог-процесори. Особливості обчислень, механізм відкатів (backtracking), керування відкатами", "href": "rozdil-11.html"}, {"title": "Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги", "href": "rozdil-12.html"}, {"title": "Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра", "href": "rozdil-13.html"}, {"title": "Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність", "href": "rozdil-14.html"}, {"title": "Практикум. Лабораторні роботи ЛП1–ЛП9", "href": "zadachi.html"}, {"title": "Практикум. ЛП1 — Списки", "href": "lp1.html"}, {"title": "Практикум. ЛП2 — Додаткові задачі про списки", "href": "lp2.html"}, {"title": "Практикум. ЛП3 — Скінченні автомати", "href": "lp3.html"}, {"title": "Практикум. ЛП4 — Контекстно-вільні граматики", "href": "lp4.html"}, {"title": "Практикум. ЛП5 — Maybe-функції", "href": "lp5.html"}, {"title": "Практикум. ЛП6 — Експертна система", "href": "lp6.html"}, {"title": "Практикум. ЛП7 — Власна анотація", "href": "lp7.html"}, {"title": "Практикум. ЛП8 — IoC-контейнер", "href": "lp8.html"}, {"title": "Практикум. ЛП9 — Сервіс за специфікацією OpenAPI", "href": "lp9.html"}, {"title": "Практикум. Той самий алгоритм у трьох парадигмах", "href": "praktykum.html"}, {"title": "Розділ 15. Метадані та анотації. Рефлексія об'єктів, декларативний стиль у Java, створення та використання власних анотацій", "href": "rozdil-15.html"}, {"title": "Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах", "href": "rozdil-16.html"}, {"title": "Розділ 17. Веб-сервіси та SOA. Декларативний опис сервісів (SOAP/REST), стандарти документування (WSDL/OpenAPI)", "href": "rozdil-17.html"}, {"title": "Екзамен. Задачі, критерії й тренувальні білети", "href": "ekzamen.html"}, {"title": "Додаток. Одна задача — 41 стиль", "href": "dodatok.html"}], "current": 5};   // [{file, title, href}], поточний розділ — BOOK.current
+const LANG_NAMES = { haskell: "Haskell", prolog: "Prolog", c: "C", java: "Java", markdown: "Markdown" };
+
+const root = document.getElementById("content");
+root.innerHTML = marked.parse(MD, { gfm: true });
+
+// callout-и Obsidian: > [!type]± Заголовок
+root.querySelectorAll("blockquote").forEach(bq => {
+  const p = bq.firstElementChild;
+  if (!p || p.tagName !== "P") return;
+  const m = p.innerHTML.match(/^\[!(\w+)\]([+-]?)\s*([^\n]*)\n?/);
+  if (!m) return;
+  const [whole, type, fold, title] = m;
+  const collapsible = fold !== "";
+  const box = document.createElement(collapsible ? "details" : "div");
+  box.className = "callout " + type.toLowerCase();
+  if (fold === "+") box.open = true;
+  const head = document.createElement(collapsible ? "summary" : "div");
+  if (!collapsible) head.className = "callout-title";
+  head.innerHTML = `<span>${title}</span>`;
+  const body = document.createElement("div");
+  body.className = "callout-body";
+  p.innerHTML = p.innerHTML.slice(whole.length);
+  if (!p.innerHTML.trim()) p.remove();
+  while (bq.firstChild) body.appendChild(bq.firstChild);
+  box.append(head, body);
+  bq.replaceWith(box);
+});
+
+// код: підсвітка, мітка мови, копіювання (з'являються при наведенні); mermaid
+root.querySelectorAll("pre > code").forEach(code => {
+  const pre = code.parentElement;
+  const lang = (code.className.match(/language-(\w+)/) || [])[1] || "";
+  if (lang === "mermaid") {
+    const div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent;
+    pre.replaceWith(div);
+    return;
+  }
+  if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  const tools = document.createElement("div");
+  tools.className = "tools";
+  tools.innerHTML = (lang ? `<span class="lang ${lang}">${LANG_NAMES[lang] || lang}</span>` : "")
+    + `<button title="Скопіювати">Скопіювати</button>`;
+  tools.querySelector("button").onclick = e => {
+    navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = "Скопійовано ✓";
+    setTimeout(() => e.target.textContent = "Скопіювати", 1500);
+  };
+  pre.replaceWith(wrap);
+  wrap.append(pre, tools);
+});
+
+// чекліст із збереженням стану
+root.querySelectorAll('input[type=checkbox]').forEach((cb, i) => {
+  const key = "ptp:" + document.title + ":cb" + i;
+  cb.disabled = false;
+  cb.checked = localStorage.getItem(key) === "1";
+  const li = cb.closest("li");
+  const sync = () => li && li.classList.toggle("done", cb.checked);
+  sync();
+  cb.onchange = () => { localStorage.setItem(key, cb.checked ? "1" : "0"); sync(); };
+});
+
+// бічний зміст: усі розділи книги, у поточному — його підрозділи
+const heads = [...root.querySelectorAll("h2, h3")];
+// сталий якір із назви; те саме правило — у build.py (slug)
+const headSlug = t => { const m = t.match(/^ЛП(\d)\. /); return m ? "lp" + m[1] : t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, ""); };
+heads.forEach((h, i) => {
+  const slug = headSlug(h.textContent.trim());
+  h.id = "s" + i;
+  h.innerHTML = `<span id="${slug}"></span><a class="anchor" href="#s${i}">${h.innerHTML}</a>`;
+});
+// текст малює скрипт, тож до якоря з адреси прокручуємо вже після цього
+// (і ще раз, коли довантажаться шрифти й сторінка, якщо читач сам не почав гортати)
+if (location.hash) {
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => addEventListener(e, () => touched = true, { once: true, passive: true }));
+  const go = () => touched || document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  setTimeout(go, 0);
+  document.fonts.ready.then(go);
+  addEventListener("load", () => document.fonts.ready.then(() => setTimeout(go, 50)));
+}
+const chapters = document.getElementById("chapters");
+let sectionLinks = [];
+BOOK.chapters.forEach((ch, i) => {
+  const li = document.createElement("li");
+  const m = ch.title.match(/^(Розділ\s+(\d+)|Практикум|Екзамен|Додаток)\.?\s*(.*)$/);
+  const num = m ? (m[2] !== undefined ? m[2] + "." : m[1][0] + ".") : "";
+  const name = m ? m[3].split(/[.:]\s/)[0] : ch.title;
+  const a = document.createElement(ch.href ? "a" : "span");
+  if (ch.href) a.href = i === BOOK.current ? "#" : ch.href;
+  a.innerHTML = `<span class="num">${num}</span><span>${name || ch.title}</span>`;
+  if (!ch.href) a.style.cssText = "display:flex;gap:8px;padding:6px 22px;color:var(--muted)";
+  li.appendChild(a);
+  if (i === BOOK.current) {
+    a.classList.add("current");
+    a.onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+    const ol = document.createElement("ol");
+    ol.className = "sections";
+    heads.forEach(h => {
+      const s = document.createElement("a");
+      s.href = "#" + h.id;
+      s.textContent = h.textContent;
+      s.className = h.tagName.toLowerCase();
+      ol.appendChild(document.createElement("li")).appendChild(s);
+      sectionLinks.push(s);
+    });
+    li.appendChild(ol);
+  }
+  chapters.appendChild(li);
+});
+setTimeout(() => document.querySelector(".sidebar a.current")?.scrollIntoView({ block: "center" }), 0);
+
+// попередній / наступний
+const prev = BOOK.chapters[BOOK.current - 1], next = BOOK.chapters[BOOK.current + 1];
+const short = t => { const m = t.match(/^((?:Розділ\s+\d+|Практикум|Екзамен|Додаток)\.\s*)?(.*)$/); return (m[1] || "") + m[2].split(/[.:]\s/)[0]; };
+const wide = document.getElementById("nav-wide"), narrow = document.getElementById("nav-narrow");
+if (prev && prev.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}" title="${short(prev.title)}">‹</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}"><small>‹ Попередній</small>${short(prev.title)}</a>`);
+} else narrow.insertAdjacentHTML("beforeend", "<span></span>");
+if (next && next.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}" title="${short(next.title)}">›</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}"><small>Наступний ›</small>${short(next.title)}</a>`);
+}
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowLeft" && prev?.href) location.href = prev.href;
+  if (e.key === "ArrowRight" && next?.href) location.href = next.href;
+});
+
+// прогрес читання, тінь панелі, активний підрозділ
+const menubar = document.getElementById("menubar");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  menubar.classList.toggle("scrolled", scrollY > 4);
+  let cur = -1;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+  sectionLinks.forEach((a, i) => a.classList.toggle("active", i === cur));
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// бічна панель
+const narrowScreen = () => innerWidth <= 900;
+if (localStorage.getItem("ptp:side") === "closed") document.body.classList.add("side-closed");
+document.getElementById("btn-side").onclick = () => {
+  if (narrowScreen()) { document.body.classList.toggle("side-open"); return; }
+  const closed = document.body.classList.toggle("side-closed");
+  localStorage.setItem("ptp:side", closed ? "closed" : "open");
+};
+document.getElementById("sidebar").addEventListener("click", e => {
+  if (narrowScreen() && e.target.closest("a")) document.body.classList.remove("side-open");
+});
+
+// пошук у розділі
+const searchBox = document.getElementById("search"), q = document.getElementById("q");
+let hits = [], hitIdx = -1;
+function clearHits() { root.querySelectorAll("mark.hit").forEach(m => m.replaceWith(m.textContent)); root.normalize(); hits = []; hitIdx = -1; }
+function find(text) {
+  clearHits();
+  if (text.length < 2) return;
+  const low = text.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    let i, node = n;
+    while ((i = node.textContent.toLowerCase().indexOf(low)) >= 0) {
+      const hit = node.splitText(i);
+      node = hit.splitText(text.length);
+      const mk = document.createElement("mark");
+      mk.className = "hit";
+      hit.replaceWith(mk);
+      mk.appendChild(hit);
+      hits.push(mk);
+    }
+  });
+}
+function jump() {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + 1) % hits.length;
+  const d = hits[hitIdx].closest("details");
+  if (d) d.open = true;
+  hits[hitIdx].scrollIntoView({ block: "center" });
+}
+q.addEventListener("input", () => { find(q.value.trim()); jump(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") jump(); if (e.key === "Escape") toggleSearch(false); });
+function toggleSearch(on) {
+  searchBox.classList.toggle("open", on);
+  if (on) { scrollTo({ top: 0 }); q.focus(); } else { q.value = ""; clearHits(); }
+}
+document.getElementById("btn-search").onclick = () => toggleSearch(!searchBox.classList.contains("open"));
+addEventListener("keydown", e => { if (e.key === "s" && !e.target.closest("input, textarea")) { e.preventDefault(); toggleSearch(true); } });
+
+document.getElementById("btn-print").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = true); print(); };
+
+
+
+// тема
+const pop = document.getElementById("theme-pop");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("hl-light").disabled = t === "dark";
+  document.getElementById("hl-dark").disabled = t !== "dark";
+  localStorage.setItem("ptp:theme", t);
+}
+setTheme(localStorage.getItem("ptp:theme") || "light");
+document.getElementById("btn-theme").onclick = e => { e.stopPropagation(); pop.classList.toggle("open"); };
+pop.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const had = document.querySelector(".mermaid") && b.dataset.t !== document.documentElement.dataset.theme;
+  setTheme(b.dataset.t);
+  pop.classList.remove("open");
+  if (had) location.reload();   // mermaid перемальовує схеми лише при завантаженні
+});
+addEventListener("click", () => pop.classList.remove("open"));
+
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "neutral",
+    themeVariables: { fontFamily: "PT Sans, sans-serif" } });
+  mermaid.run({ querySelector: ".mermaid" });
+}
+</script>
+</body>
+</html>

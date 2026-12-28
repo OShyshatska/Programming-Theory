@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Практикум. ЛП1 — Списки · Парадигми та технології програмування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<style>
+/* Розкладка в дусі mdBook / Rust Book (Brown); світла палітра «сіро-синя» */
+:root {
+  --bg: #ffffff; --side-bg: #f5f6f8; --text: #222733; --muted: #6b7280; --line: #e4e6eb;
+  --accent: #34405a; --link: #3b63b8; --mark: #8fa3c7; --hover: #eceef3;
+  --code-bg: #f6f7f9; --inline-bg: #eef0f3;
+  --c-abstract: #5b6b8c; --c-question: #5b6b8c; --c-success: #5b6b8c; --c-warning: #b0731c;
+  --c-tip: #5b6b8c; --c-example: #5b6b8c; --c-note: #5b6b8c;
+  --haskell: #7a68a8; --prolog: #c45f2c; --java: #3471b8;
+  --side-w: 300px;
+}
+[data-theme="dark"] {
+  --bg: #1f2430; --side-bg: #1a1f29; --text: #dfe3ea; --muted: #9aa3b5; --line: #323a4a;
+  --accent: #b9c6e0; --link: #8fb0f5; --mark: #7f93b8; --hover: #283041;
+  --code-bg: #262c39; --inline-bg: #2b3240;
+  --c-abstract: #a3b3d1; --c-question: #a3b3d1; --c-success: #a3b3d1; --c-warning: #e0b35a;
+  --c-tip: #a3b3d1; --c-example: #a3b3d1; --c-note: #a3b3d1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "PT Sans", "Open Sans", system-ui, sans-serif; }
+
+/* бічна панель зі змістом книги */
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--side-w); overflow-y: auto;
+  background: var(--side-bg); border-right: 1px solid var(--line); padding: 20px 0 40px; font-size: 14.5px; line-height: 1.45;
+  transition: transform .25s; z-index: 20; }
+.sidebar .book { padding: 0 22px 14px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a { display: flex; gap: 8px; padding: 6px 22px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a .num { color: var(--muted); min-width: 1.6em; }
+.sidebar a.current { color: var(--accent); font-weight: 700; border-left-color: var(--mark); background: var(--hover); }
+.sidebar ol.sections a { padding: 4px 22px 4px 50px; font-size: 13.5px; color: var(--muted); }
+.sidebar ol.sections a.h3 { padding-left: 64px; font-size: 13px; }
+.sidebar ol.sections a.active { color: var(--accent); font-weight: 700; }
+body.side-closed .sidebar { transform: translateX(-100%); }
+
+/* верхня панель */
+.page { margin-left: var(--side-w); transition: margin-left .25s; min-height: 100vh; }
+body.side-closed .page { margin-left: 0; }
+.menubar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px;
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.menubar.scrolled { border-bottom-color: var(--line); }
+.menubar button { width: 38px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; font-size: 18px; display: grid; place-items: center; }
+.menubar button:hover { background: var(--hover); color: var(--text); }
+.menubar .title { flex: 1; text-align: center; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--mark); width: 0; }
+.menu-pop { position: absolute; top: 46px; left: 96px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(20,30,60,.1); padding: 4px; display: none; }
+.menu-pop.open { display: block; }
+.menu-pop button { width: auto; height: auto; padding: 6px 16px; font-size: 14px; display: block; text-align: left; width: 100%; color: var(--text); }
+.search { display: none; padding: 8px 0 0; }
+.search.open { display: block; }
+.search input { width: 100%; font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); }
+mark.hit { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 2px; }
+
+/* основний текст */
+main { max-width: 750px; margin: 0 auto; padding: 12px 24px 80px; }
+main h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 24px; color: var(--accent); }
+main h2 { font-size: 1.5rem; line-height: 1.3; margin: 52px 0 14px; color: var(--accent); }
+main h3 { font-size: 1.18rem; margin: 34px 0 10px; color: var(--accent); }
+main h2 a.anchor, main h3 a.anchor { color: inherit; text-decoration: none; }
+main h2 a.anchor:hover::after, main h3 a.anchor:hover::after { content: " #"; color: var(--muted); }
+main hr { display: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.wikilink { border-bottom: 1px dashed var(--link); }
+a.wikilink:hover { text-decoration: none; }
+.wikilink-off { font-style: italic; }
+strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; display: block; overflow-x: auto; }
+th, td { padding: 7px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side-bg); font-weight: 700; }
+code { font-family: "PT Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  font-size: .87em; background: var(--inline-bg); padding: 1px 5px; border-radius: 4px; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* код */
+.code { position: relative; margin: 18px 0; background: var(--code-bg); border-radius: 6px; }
+.code pre { margin: 0; padding: 14px 18px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 14.5px; line-height: 1.6; }
+.code pre code.hljs { background: none; padding: 0; }
+.code .tools { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .15s; }
+.code:hover .tools { opacity: 1; }
+.code .lang { font-size: 12px; color: #fff; padding: 0 8px; border-radius: 999px; background: var(--muted); }
+.code .lang.haskell { background: var(--haskell); } .code .lang.prolog { background: var(--prolog); } .code .lang.java { background: var(--java); }
+.code .tools button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 5px; cursor: pointer;
+  font: 12px "PT Sans", sans-serif; padding: 2px 8px; }
+
+/* callout-и: тонка рамка, світлий фон */
+.callout { --c: var(--c-note); margin: 22px 0; border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line));
+  border-radius: 6px; background: color-mix(in srgb, var(--c) 4%, var(--bg)); }
+.callout > summary, .callout > .callout-title { list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; font-weight: 700; color: var(--c); font-size: 15.5px; }
+.callout > summary { cursor: pointer; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::after { content: "›"; margin-left: auto; font-size: 20px; line-height: 1; transition: transform .2s; }
+.callout[open] > summary::after { transform: rotate(90deg); }
+.callout[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--line)); }
+.callout .callout-body { padding: 4px 16px 6px; }
+.callout .callout-body > :first-child { margin-top: 8px; }
+.callout.abstract { --c: var(--c-abstract); } .callout.question { --c: var(--c-question); }
+.callout.success { --c: var(--c-success); } .callout.warning { --c: var(--c-warning); }
+.callout.tip { --c: var(--c-tip); } .callout.example { --c: var(--c-example); } .callout.note { --c: var(--c-note); }
+.callout.question > summary .badge { margin-left: 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* чекліст */
+li:has(> input[type=checkbox]) { list-style: none; margin-left: -20px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--c-success); vertical-align: -3px; margin-right: 8px; cursor: pointer; }
+li.done { color: var(--muted); text-decoration: line-through; }
+.mermaid { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 18px 0; text-align: center; }
+
+/* попередній / наступний розділ */
+.nav-wide a { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+  font-size: 42px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-wide a:hover { color: var(--accent); background: var(--hover); text-decoration: none; }
+.nav-wide .prev { left: calc(var(--side-w) + 8px); } body.side-closed .nav-wide .prev { left: 8px; }
+.nav-wide .next { right: 16px; }
+.nav-narrow { display: none; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.nav-narrow a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+.nav-narrow a.next { text-align: right; }
+.nav-narrow small { display: block; color: var(--muted); }
+@media (max-width: 1200px) { .nav-wide { display: none; } .nav-narrow { display: flex; } }
+@media (max-width: 900px) {
+  .page { margin-left: 0; }
+  body:not(.side-open) .sidebar { transform: translateX(-100%); }
+  body.side-open .sidebar { box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+@media print { .sidebar, .menubar, .nav-wide, .nav-narrow { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+  <div class="book"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+  <ol id="chapters"></ol>
+</nav>
+<div class="page">
+  <header class="menubar" id="menubar">
+    <button id="btn-side" title="Зміст книги">☰</button>
+    <button id="btn-theme" title="Тема">◐</button>
+    <button id="btn-search" title="Пошук у розділі">⌕</button>
+    <div class="menu-pop" id="theme-pop">
+      <button data-t="light">Світла</button>
+      <button data-t="dark">Темна</button>
+    </div>
+    <div class="title"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+    <button id="btn-print" title="Друк">⎙</button>
+    <div class="progress" id="progress"></div>
+  </header>
+  <main>
+    <div class="search" id="search"><input id="q" type="search" placeholder="Пошук у розділі… (Enter — наступний збіг)"></div>
+    <article id="content"></article>
+    <div class="nav-narrow" id="nav-narrow"></div>
+  </main>
+  <div class="nav-wide" id="nav-wide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/haskell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/prolog.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+const MD = "\n# Практикум. ЛП1 — Списки\n\n> [!abstract] Коротко про роботу\n> - **Мова:** Haskell і Prolog.\n> - **Завдання:** 2 задачі за розподілом викладача.\n> - **Ціна:** 4 бали мовою Haskell, 6 мовою Prolog.\n> - **Що прочитати:** розділи <a class=\"wikilink\" href=\"rozdil-2.html\">2<\/a>, <a class=\"wikilink\" href=\"rozdil-4.html\">4<\/a>, <a class=\"wikilink\" href=\"rozdil-12.html\">12<\/a> підручника.\n>\n> Що має бути у звіті, як здати роботу й коли її захищати — у <a class=\"wikilink\" href=\"zadachi.html\">загальних правилах практикуму<\/a>.\n\n## Умови задач\n\nСписки складаються з цілих чисел. Якщо не сказано інакше, порядок елементів після обробки має зберігатися. Кожна задача — 4 бали мовою Haskell і 6 балів мовою Prolog.\n\n> [!warning] Умова для ЛП1 і ЛП2: без бібліотек\n> - **Haskell:** лише головний модуль `Prelude`, без жодного `import`. Можна `filter`, `zip`, `span`, `splitAt`, `minimum`; не можна `sort`, `nub`, `partition`, `group` з `Data.List`. Якщо така функція потрібна, напишіть її самі.\n> - **Prolog:** без `use_module` і без готових бібліотечних предикатів, навіть якщо SWI-Prolog довантажує їх сам. Можна `append`, `member`, `reverse`, `last`, `between`, `length`, `findall`, арифметику й порівняння. Не можна `nth1`, `min_list`, `max_list`, `sum_list`, `exclude`, `include`, `partition`, `maplist`, `aggregate_all`, а також `sort`, `msort` і `setof` (він теж сортує).\n>\n> Заборона стосується розв'язку. У **тестах** бібліотеки дозволено, тому тести пишіть в окремому файлі: порівняйте, наприклад, свій максимум з `max_list`.\n\n**Мінімум, максимум, N-ий елемент, медіана (№ 1–14)**\n\n1. Знайти мінімальний елемент та переставити всі його примірники в початок списку.\n2. Знайти максимальний елемент та переставити всі його примірники в початок списку.\n3. Знайти мінімальний та максимальний елементи та переставити всі їх примірники відповідно в початок та в кінець списку.\n4. Знайти мінімальний та максимальний елементи списку та вилучити зі списку всі їх входження.\n5. Знайти мінімальний елемент та позиції всіх його входжень у список.\n6. Знайти максимальний елемент та позиції всіх його входжень у список.\n7. Знайти N найбільших елементів списку та сформувати з них новий список.\n8. Зі списку вилучити N найбільших його елементів.\n9. Знайти N найменших елементів списку та сформувати з них новий список.\n10. Зі списку вилучити N найменших його елементів.\n11. Знайти N-ий елемент списку та вилучити зі списку всі його входження.\n12. Знайти N-ий елемент списку та позиції всіх його входжень у список.\n13. Знайти медіану списку та вилучити зі списку всі її входження.\n14. Знайти медіану списку та позиції всіх її входжень у список.\n\n**Повтори й кількість входжень (№ 15–35)**\n\n15. Вилучити зі списку елементи, що повторюються (залишитись повинні тільки перші примірники).\n16. Залишити у списку елементи, значення яких збігається з номерами їх позицій у списку.\n17. Вилучити елементи списку, значення яких збігається з номерами їх позицій у списку.\n18. Вилучити зі списку елементи, що входять у нього по одному разу.\n19. Залишити у списку елементи, що входять у нього по одному разу.\n20. Вилучити зі списку елементи, що входять у нього двічі.\n21. Залишити у списку елементи, що входять у нього двічі.\n22. Вилучити зі списку елементи, що входять у нього тричі.\n23. Залишити у списку елементи, що входять у нього тричі.\n24. Вилучити зі списку елементи, що мають парну кількість входжень у список.\n25. Залишити у списку елементи, що мають парну кількість входжень у список.\n26. Вилучити зі списку елементи, що мають непарну кількість входжень у список.\n27. Залишити у списку елементи, що мають непарну кількість входжень у список.\n28. Вилучити з першого списку елементи, що входять у другий список по одному разу\n29. Залишити у першому списку елементи, що входять у другий список по одному разу\n30. Вилучити з першого списку елементи, що входять у другий список двічі.\n31. Залишити у першому списку елементи, що входять у другий список двічі.\n32. Вилучити з першого списку елементи, що входять у другий список тричі.\n33. Залишити у першому списку елементи, що входять у другий список тричі.\n34. Вилучити з першого списку елементи, що мають парну кількість входжень у другий список.\n35. Залишити у першому списку елементи, що мають парну кількість входжень у другий список.\n\n**Перестановка, статистика, відбір (№ 36–42)**\n\n36. Переставити елементи першого списку таким чином, щоб спочатку йшли ті з них, що зустрічаються в другому списку, а в кінці — ті, що не зустрічаються.\n37. Переставити елементи списку таким чином, щоб спочатку списку йшли непарні числа, а за ними — парні.\n38. Переставити елементи списку таким чином, щоб спочатку списку йшли парні числа, а за ними — непарні.\n39. Підрахувати статистику входжень елементів у список.\n40. Знайти всі елементи, які мають найбільшу кількість входжень у список. (Зі знайдених елементів має бути сформований список).\n41. Знайти елементи, які є кратними 10, і сформувати з них список таким чином, щоб спочатку йшли числа, кратні 100, а за ними не кратні 100.\n42. Знайти елементи, які є кратними 10, і сформувати з них список таким чином, щоб спочатку йшли числа, не кратні 100, а за ними кратні 100.\n\n**Позиції у списку (№ 43–54)**\n\n43. Вилучити зі списку елементи у позиціях, що відповідають числам Фібоначчі.\n44. Залишити у списку елементи у позиціях, що відповідають числам Фібоначчі.\n45. Вилучити зі списку елементи у позиціях, що відповідають квадратам цілих чисел.\n46. Залишити у списку елементи у позиціях, що відповідають квадратам цілих чисел.\n47. Вилучити зі списку елементи у позиціях, що відповідають кубам цілих чисел.\n48. Залишити у списку елементи у позиціях, що відповідають кубам цілих чисел.\n49. Вилучити зі списку елементи у позиціях, що відповідають степеням 2.\n50. Залишити у списку елементи у позиціях, що відповідають степеням 2.\n51. Вилучити зі списку елементи у позиціях, що відповідають простим числам.\n52. Залишити у списку елементи у позиціях, що відповідають простим числам.\n53. Вилучити зі списку елементи у позиціях, що відповідають степеням 3.\n54. Залишити у списку елементи у позиціях, що відповідають степеням 3.\n\n**Підрахунок і розбиття (№ 55–68)**\n\n55. Розбити список на два списки з парними та непарними числами відповідно.\n56. У заданому списку підрахувати кількість нулів, а решту елементів розподілити по двом спискам з додатними та від’ємними числами відповідно.\n57. Вставити елементи одного списку у впорядкований за спаданням другий список. Сформувати список з номерами позицій, які займають елементи першого списку після вставки.\n58. Підрахувати кількість від’ємних чисел у списку та сформувати список з номерами позицій цих чисел.\n59. Підрахувати кількість додатних чисел у списку та сформувати список з номерами позицій цих чисел.\n60. Розбити список на два списки, записуючи в ці списки елементи по черзі.\n61. Розбити список на три списки, записуючи в ці списки елементи по черзі.\n62. Розбити список на чотири списки, записуючи в ці списки елементи по черзі.\n63. Розбити список на три списки з числами, що мають вигляд 3k, 3k+1 та 3k+2.\n64. Розбити список на чотири списки з числами, що мають вигляд 4k, 4k+1, 4k+2 та 4k+3.\n65. Розбити список на два списки відповідно до умови — «бути чи не бути простим числом».\n66. Розбити список на два списки відповідно до умови — «бути чи не бути числом Фібоначчі».\n67. Розбити список на два списки відповідно до умови — «бути чи не бути факторіалом деякого числа».\n68. Розбити список на два списки відповідно до умови — «бути чи не бути степенем 2».\n\n---\n\n## Питання до захисту\n\nПитання є двох видів. **Теоретичні** (Т1, Т2 і далі) — про поняття: дайте означення й наведіть приклад. На **практичні** (1, 2 і далі) відповідайте на прикладі **власного коду**. Чи ставити питання з теорії, вирішує викладач. За кілька хвилин викладач поставить лише частину питань і не скаже заздалегідь, які саме. Групи питань про Haskell чи Prolog обирайте за мовою, якою написано задачу. До цих питань додаються <a class=\"wikilink\" href=\"zadachi.html#спільні-питання-до-захисту\">спільні для всіх робіт<\/a>.\n\nПозначка *(Пит. …)* — номер питання в переліку до екзамену: готуючись до захисту, ви готуєтеся і до нього.\n\n### Теорія: Haskell\n\nДе повторити: <a class=\"wikilink\" href=\"rozdil-1.html\">розділ 1<\/a> (1.1, 1.3–1.7); <a class=\"wikilink\" href=\"rozdil-2.html\">розділ 2<\/a> (2.1–2.5); <a class=\"wikilink\" href=\"rozdil-3.html\">розділ 3<\/a> (3.1–3.4); <a class=\"wikilink\" href=\"rozdil-4.html\">розділ 4<\/a> (4.1–4.6).\n\n- [ ] **Т1.** Чим функціональна парадигма відрізняється від імперативної? Що таке чиста функція і прозорість посилань? *(Пит. 1)*\n- [ ] **Т2.** Які типи даних Haskell елементарні, а які складені? Чим список відрізняється від кортежу? *(Пит. 1)*\n- [ ] **Т3.** Що таке карінг? Прочитайте тип `a -> b -> c` і поясніть, що дає часткове застосування. *(Пит. 2)*\n- [ ] **Т4.** Що таке параметричний поліморфізм? Чим від нього відрізняється спеціальний, з класами типів? *(Пит. 3)*\n- [ ] **Т5.** Як Haskell виводить тип функції, якщо ви його не вказали? Навіщо тоді писати сигнатуру? *(Пит. 4)*\n- [ ] **Т6.** Що таке зіставлення зі зразком? Коли зразки називають неповними і чим це загрожує? *(Пит. 5)*\n- [ ] **Т7.** З яких частин складається рекурсивне визначення? Що таке хвостова рекурсія? *(Пит. 6)*\n- [ ] **Т8.** Що таке функція вищого порядку? Назвіть типи `map`, `filter` і `zipWith`. *(Пит. 17)*\n- [ ] **Т9.** Чим `foldr` відрізняється від `foldl`? Коли вони дають різний результат? Чим особливі `foldr1` і `foldl1`? *(Пит. 18)*\n- [ ] **Т10.** Що описує клас типів? Які операції мають `Eq` і `Ord` і чому `Ord` розширює `Eq`? *(Пит. 19)*\n\n### Теорія: Prolog\n\nДе повторити: <a class=\"wikilink\" href=\"rozdil-9.html\">розділ 9<\/a> (9.1–9.7); <a class=\"wikilink\" href=\"rozdil-12.html\">розділ 12<\/a> (12.1, 12.2).\n\n- [ ] **Т11.** Що таке факт, правило і запит? З чого складається програма мовою Prolog? *(Пит. 30)*\n- [ ] **Т12.** Що таке терм? Які бувають терми і як у вигляді терма подано список? *(Пит. 32)*\n- [ ] **Т13.** Чим декларативне прочитання правила відрізняється від процедурного? Прочитайте обома способами `append`. *(Пит. 30)*\n- [ ] **Т14.** Чим відношення відрізняється від функції? Чому той самий предикат можна викликати в різних напрямках? *(Пит. 30)*\n- [ ] **Т15.** Що означає змінна в Prolog? Чому `X is X + 1` не збільшує X?\n\n### Практика: Haskell\n\nДе повторити: <a class=\"wikilink\" href=\"rozdil-2.html\">розділ 2<\/a> (2.2–2.5, 2.7); <a class=\"wikilink\" href=\"rozdil-3.html\">розділ 3<\/a> (3.1–3.4); <a class=\"wikilink\" href=\"rozdil-4.html\">розділ 4<\/a> (4.3, 4.6).\n\n- [ ] **1.** З яких рівнянь складається ваша функція? Як Haskell вибирає потрібне і що буде, якщо поміняти їх місцями?\n- [ ] **2.** Що функція повертає для порожнього списку? Чому саме це правильна відповідь?\n- [ ] **3.** Обчисліть на папері, крок за кроком, виклик для списку з трьох елементів.\n- [ ] **4.** Чим відрізняються зразки `x:xs`, `[x]` і `x:y:zs`? Які списки підходять під кожен?\n- [ ] **5.** Який тип має функція? Чи працюватиме вона зі списком символів? Які класи типів для цього потрібні?\n- [ ] **6.** Чи є у вас акумулятор або лічильник? Що він означає на кожному кроці?\n- [ ] **7.** Чи змінюється початковий список? Звідки тоді береться новий?\n- [ ] **8.** Скільки разів ваша програма проходить список? Чи можна менше?\n- [ ] **9.** Візьміть одну допоміжну функцію і запишіть її інакше: рекурсію — через `map`, `filter` чи згортку або навпаки.\n- [ ] **10.** Які функції з `Data.List` скоротили б розв'язок? Як ви обійшлися без них?\n\n### Практика: Prolog\n\nДе повторити: <a class=\"wikilink\" href=\"rozdil-9.html\">розділ 9<\/a> (9.4–9.7); <a class=\"wikilink\" href=\"rozdil-10.html\">розділ 10<\/a> (10.1–10.4); <a class=\"wikilink\" href=\"rozdil-11.html\">розділ 11<\/a> (11.3, 11.4); <a class=\"wikilink\" href=\"rozdil-12.html\">розділ 12<\/a> (12.2, 12.3).\n\n- [ ] **11.** Прочитайте кожну клаузу вголос як твердження: «…, якщо …».\n- [ ] **12.** Які аргументи мають бути відомі під час виклику, а які предикат знаходить? Що станеться з невідомим вхідним списком?\n- [ ] **13.** Чим відрізняються `=`, `is`, `=:=` і `==`? Де у вашому коді кожен із них?\n- [ ] **14.** Намалюйте дерево виводу для списку з двох елементів. Де в ньому відкат?\n- [ ] **15.** Чи дає ваш предикат другу відповідь після `;`? Як ви це перевірили?\n- [ ] **16.** Що робить `!` у вашому коді? Чи зміняться відповіді, якщо його прибрати? Якщо його немає, чому він не потрібен?\n- [ ] **17.** Чи можна поміняти місцями дві цілі в тілі правила? Що станеться?\n- [ ] **18.** Коли `\\+` безпечний, а коли дає несподівану відповідь?\n- [ ] **19.** Які готові предикати заборонено умовою? Чим ви їх замінили?\n\n### Порівняння мов\n\n- [ ] **20.** Haskell бере перше рівняння, яке підійшло. А що робить Prolog? Як це вплинуло на умови у ваших клаузах?\n- [ ] **21.** Функція повертає результат. Де «результат» у предиката?\n- [ ] **22.** Яка частина розв'язку в обох мовах однакова, а яку довелося придумувати заново?\n\n---\n\nПопередній розділ: <a class=\"wikilink\" href=\"zadachi.html\">Практикум. Лабораторні роботи ЛП1–ЛП9<\/a> · Наступний розділ: <a class=\"wikilink\" href=\"lp2.html\">Практикум. ЛП2 — Додаткові задачі про списки<\/a>\n";
+const BOOK = {"chapters": [{"title": "Розділ 0. Вступ: парадигми, інструменти, правила гри", "href": "rozdil-0.html"}, {"title": "Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу", "href": "rozdil-1.html"}, {"title": "Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку", "href": "rozdil-2.html"}, {"title": "Розділ 3. Поліморфізм у Haskell. Поліморфні типи та функції, параметричний поліморфізм, автоматичне виведення типів", "href": "rozdil-3.html"}, {"title": "Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry", "href": "rozdil-4.html"}, {"title": "Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів", "href": "rozdil-5.html"}, {"title": "Розділ 6. Ефективна обробка даних. Ліниві обчислення, нескінченні списки та List comprehension", "href": "rozdil-6.html"}, {"title": "Розділ 7. Монадні обчислення. Введення-виведення та обробка виключень (Maybe)", "href": "rozdil-7.html"}, {"title": "Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація", "href": "rozdil-8.html"}, {"title": "Розділ 9. «Чистий» (недетермінований) Пролог. Синтаксис, логічна (декларативна) семантика, факти, правила та запити", "href": "rozdil-9.html"}, {"title": "Розділ 10. Операційна семантика Пролог-програм. Алгоритм уніфікації, стратегія пошуку та дерево виводу", "href": "rozdil-10.html"}, {"title": "Розділ 11. Пролог-процесори. Особливості обчислень, механізм відкатів (backtracking), керування відкатами", "href": "rozdil-11.html"}, {"title": "Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги", "href": "rozdil-12.html"}, {"title": "Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра", "href": "rozdil-13.html"}, {"title": "Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність", "href": "rozdil-14.html"}, {"title": "Практикум. Лабораторні роботи ЛП1–ЛП9", "href": "zadachi.html"}, {"title": "Практикум. ЛП1 — Списки", "href": "lp1.html"}, {"title": "Практикум. ЛП2 — Додаткові задачі про списки", "href": "lp2.html"}, {"title": "Практикум. ЛП3 — Скінченні автомати", "href": "lp3.html"}, {"title": "Практикум. ЛП4 — Контекстно-вільні граматики", "href": "lp4.html"}, {"title": "Практикум. ЛП5 — Maybe-функції", "href": "lp5.html"}, {"title": "Практикум. ЛП6 — Експертна система", "href": "lp6.html"}, {"title": "Практикум. ЛП7 — Власна анотація", "href": "lp7.html"}, {"title": "Практикум. ЛП8 — IoC-контейнер", "href": "lp8.html"}, {"title": "Практикум. ЛП9 — Сервіс за специфікацією OpenAPI", "href": "lp9.html"}, {"title": "Практикум. Той самий алгоритм у трьох парадигмах", "href": "praktykum.html"}, {"title": "Розділ 15. Метадані та анотації. Рефлексія об'єктів, декларативний стиль у Java, створення та використання власних анотацій", "href": "rozdil-15.html"}, {"title": "Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах", "href": "rozdil-16.html"}, {"title": "Розділ 17. Веб-сервіси та SOA. Декларативний опис сервісів (SOAP/REST), стандарти документування (WSDL/OpenAPI)", "href": "rozdil-17.html"}, {"title": "Екзамен. Задачі, критерії й тренувальні білети", "href": "ekzamen.html"}, {"title": "Додаток. Одна задача — 41 стиль", "href": "dodatok.html"}], "current": 16};   // [{file, title, href}], поточний розділ — BOOK.current
+const LANG_NAMES = { haskell: "Haskell", prolog: "Prolog", c: "C", java: "Java", markdown: "Markdown" };
+
+const root = document.getElementById("content");
+root.innerHTML = marked.parse(MD, { gfm: true });
+
+// callout-и Obsidian: > [!type]± Заголовок
+root.querySelectorAll("blockquote").forEach(bq => {
+  const p = bq.firstElementChild;
+  if (!p || p.tagName !== "P") return;
+  const m = p.innerHTML.match(/^\[!(\w+)\]([+-]?)\s*([^\n]*)\n?/);
+  if (!m) return;
+  const [whole, type, fold, title] = m;
+  const collapsible = fold !== "";
+  const box = document.createElement(collapsible ? "details" : "div");
+  box.className = "callout " + type.toLowerCase();
+  if (fold === "+") box.open = true;
+  const head = document.createElement(collapsible ? "summary" : "div");
+  if (!collapsible) head.className = "callout-title";
+  head.innerHTML = `<span>${title}</span>`;
+  const body = document.createElement("div");
+  body.className = "callout-body";
+  p.innerHTML = p.innerHTML.slice(whole.length);
+  if (!p.innerHTML.trim()) p.remove();
+  while (bq.firstChild) body.appendChild(bq.firstChild);
+  box.append(head, body);
+  bq.replaceWith(box);
+});
+
+// код: підсвітка, мітка мови, копіювання (з'являються при наведенні); mermaid
+root.querySelectorAll("pre > code").forEach(code => {
+  const pre = code.parentElement;
+  const lang = (code.className.match(/language-(\w+)/) || [])[1] || "";
+  if (lang === "mermaid") {
+    const div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent;
+    pre.replaceWith(div);
+    return;
+  }
+  if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  const tools = document.createElement("div");
+  tools.className = "tools";
+  tools.innerHTML = (lang ? `<span class="lang ${lang}">${LANG_NAMES[lang] || lang}</span>` : "")
+    + `<button title="Скопіювати">Скопіювати</button>`;
+  tools.querySelector("button").onclick = e => {
+    navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = "Скопійовано ✓";
+    setTimeout(() => e.target.textContent = "Скопіювати", 1500);
+  };
+  pre.replaceWith(wrap);
+  wrap.append(pre, tools);
+});
+
+// чекліст із збереженням стану
+root.querySelectorAll('input[type=checkbox]').forEach((cb, i) => {
+  const key = "ptp:" + document.title + ":cb" + i;
+  cb.disabled = false;
+  cb.checked = localStorage.getItem(key) === "1";
+  const li = cb.closest("li");
+  const sync = () => li && li.classList.toggle("done", cb.checked);
+  sync();
+  cb.onchange = () => { localStorage.setItem(key, cb.checked ? "1" : "0"); sync(); };
+});
+
+// бічний зміст: усі розділи книги, у поточному — його підрозділи
+const heads = [...root.querySelectorAll("h2, h3")];
+// сталий якір із назви; те саме правило — у build.py (slug)
+const headSlug = t => { const m = t.match(/^ЛП(\d)\. /); return m ? "lp" + m[1] : t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, ""); };
+heads.forEach((h, i) => {
+  const slug = headSlug(h.textContent.trim());
+  h.id = "s" + i;
+  h.innerHTML = `<span id="${slug}"></span><a class="anchor" href="#s${i}">${h.innerHTML}</a>`;
+});
+// текст малює скрипт, тож до якоря з адреси прокручуємо вже після цього
+// (і ще раз, коли довантажаться шрифти й сторінка, якщо читач сам не почав гортати)
+if (location.hash) {
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => addEventListener(e, () => touched = true, { once: true, passive: true }));
+  const go = () => touched || document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  setTimeout(go, 0);
+  document.fonts.ready.then(go);
+  addEventListener("load", () => document.fonts.ready.then(() => setTimeout(go, 50)));
+}
+const chapters = document.getElementById("chapters");
+let sectionLinks = [];
+BOOK.chapters.forEach((ch, i) => {
+  const li = document.createElement("li");
+  const m = ch.title.match(/^(Розділ\s+(\d+)|Практикум|Екзамен|Додаток)\.?\s*(.*)$/);
+  const num = m ? (m[2] !== undefined ? m[2] + "." : m[1][0] + ".") : "";
+  const name = m ? m[3].split(/[.:]\s/)[0] : ch.title;
+  const a = document.createElement(ch.href ? "a" : "span");
+  if (ch.href) a.href = i === BOOK.current ? "#" : ch.href;
+  a.innerHTML = `<span class="num">${num}</span><span>${name || ch.title}</span>`;
+  if (!ch.href) a.style.cssText = "display:flex;gap:8px;padding:6px 22px;color:var(--muted)";
+  li.appendChild(a);
+  if (i === BOOK.current) {
+    a.classList.add("current");
+    a.onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+    const ol = document.createElement("ol");
+    ol.className = "sections";
+    heads.forEach(h => {
+      const s = document.createElement("a");
+      s.href = "#" + h.id;
+      s.textContent = h.textContent;
+      s.className = h.tagName.toLowerCase();
+      ol.appendChild(document.createElement("li")).appendChild(s);
+      sectionLinks.push(s);
+    });
+    li.appendChild(ol);
+  }
+  chapters.appendChild(li);
+});
+setTimeout(() => document.querySelector(".sidebar a.current")?.scrollIntoView({ block: "center" }), 0);
+
+// попередній / наступний
+const prev = BOOK.chapters[BOOK.current - 1], next = BOOK.chapters[BOOK.current + 1];
+const short = t => { const m = t.match(/^((?:Розділ\s+\d+|Практикум|Екзамен|Додаток)\.\s*)?(.*)$/); return (m[1] || "") + m[2].split(/[.:]\s/)[0]; };
+const wide = document.getElementById("nav-wide"), narrow = document.getElementById("nav-narrow");
+if (prev && prev.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}" title="${short(prev.title)}">‹</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}"><small>‹ Попередній</small>${short(prev.title)}</a>`);
+} else narrow.insertAdjacentHTML("beforeend", "<span></span>");
+if (next && next.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}" title="${short(next.title)}">›</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}"><small>Наступний ›</small>${short(next.title)}</a>`);
+}
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowLeft" && prev?.href) location.href = prev.href;
+  if (e.key === "ArrowRight" && next?.href) location.href = next.href;
+});
+
+// прогрес читання, тінь панелі, активний підрозділ
+const menubar = document.getElementById("menubar");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  menubar.classList.toggle("scrolled", scrollY > 4);
+  let cur = -1;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+  sectionLinks.forEach((a, i) => a.classList.toggle("active", i === cur));
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// бічна панель
+const narrowScreen = () => innerWidth <= 900;
+if (localStorage.getItem("ptp:side") === "closed") document.body.classList.add("side-closed");
+document.getElementById("btn-side").onclick = () => {
+  if (narrowScreen()) { document.body.classList.toggle("side-open"); return; }
+  const closed = document.body.classList.toggle("side-closed");
+  localStorage.setItem("ptp:side", closed ? "closed" : "open");
+};
+document.getElementById("sidebar").addEventListener("click", e => {
+  if (narrowScreen() && e.target.closest("a")) document.body.classList.remove("side-open");
+});
+
+// пошук у розділі
+const searchBox = document.getElementById("search"), q = document.getElementById("q");
+let hits = [], hitIdx = -1;
+function clearHits() { root.querySelectorAll("mark.hit").forEach(m => m.replaceWith(m.textContent)); root.normalize(); hits = []; hitIdx = -1; }
+function find(text) {
+  clearHits();
+  if (text.length < 2) return;
+  const low = text.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    let i, node = n;
+    while ((i = node.textContent.toLowerCase().indexOf(low)) >= 0) {
+      const hit = node.splitText(i);
+      node = hit.splitText(text.length);
+      const mk = document.createElement("mark");
+      mk.className = "hit";
+      hit.replaceWith(mk);
+      mk.appendChild(hit);
+      hits.push(mk);
+    }
+  });
+}
+function jump() {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + 1) % hits.length;
+  const d = hits[hitIdx].closest("details");
+  if (d) d.open = true;
+  hits[hitIdx].scrollIntoView({ block: "center" });
+}
+q.addEventListener("input", () => { find(q.value.trim()); jump(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") jump(); if (e.key === "Escape") toggleSearch(false); });
+function toggleSearch(on) {
+  searchBox.classList.toggle("open", on);
+  if (on) { scrollTo({ top: 0 }); q.focus(); } else { q.value = ""; clearHits(); }
+}
+document.getElementById("btn-search").onclick = () => toggleSearch(!searchBox.classList.contains("open"));
+addEventListener("keydown", e => { if (e.key === "s" && !e.target.closest("input, textarea")) { e.preventDefault(); toggleSearch(true); } });
+
+document.getElementById("btn-print").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = true); print(); };
+
+
+
+// тема
+const pop = document.getElementById("theme-pop");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("hl-light").disabled = t === "dark";
+  document.getElementById("hl-dark").disabled = t !== "dark";
+  localStorage.setItem("ptp:theme", t);
+}
+setTheme(localStorage.getItem("ptp:theme") || "light");
+document.getElementById("btn-theme").onclick = e => { e.stopPropagation(); pop.classList.toggle("open"); };
+pop.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const had = document.querySelector(".mermaid") && b.dataset.t !== document.documentElement.dataset.theme;
+  setTheme(b.dataset.t);
+  pop.classList.remove("open");
+  if (had) location.reload();   // mermaid перемальовує схеми лише при завантаженні
+});
+addEventListener("click", () => pop.classList.remove("open"));
+
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "neutral",
+    themeVariables: { fontFamily: "PT Sans, sans-serif" } });
+  mermaid.run({ querySelector: ".mermaid" });
+}
+</script>
+</body>
+</html>

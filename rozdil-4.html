@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry · Парадигми та технології програмування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<style>
+/* Розкладка в дусі mdBook / Rust Book (Brown); світла палітра «сіро-синя» */
+:root {
+  --bg: #ffffff; --side-bg: #f5f6f8; --text: #222733; --muted: #6b7280; --line: #e4e6eb;
+  --accent: #34405a; --link: #3b63b8; --mark: #8fa3c7; --hover: #eceef3;
+  --code-bg: #f6f7f9; --inline-bg: #eef0f3;
+  --c-abstract: #5b6b8c; --c-question: #5b6b8c; --c-success: #5b6b8c; --c-warning: #b0731c;
+  --c-tip: #5b6b8c; --c-example: #5b6b8c; --c-note: #5b6b8c;
+  --haskell: #7a68a8; --prolog: #c45f2c; --java: #3471b8;
+  --side-w: 300px;
+}
+[data-theme="dark"] {
+  --bg: #1f2430; --side-bg: #1a1f29; --text: #dfe3ea; --muted: #9aa3b5; --line: #323a4a;
+  --accent: #b9c6e0; --link: #8fb0f5; --mark: #7f93b8; --hover: #283041;
+  --code-bg: #262c39; --inline-bg: #2b3240;
+  --c-abstract: #a3b3d1; --c-question: #a3b3d1; --c-success: #a3b3d1; --c-warning: #e0b35a;
+  --c-tip: #a3b3d1; --c-example: #a3b3d1; --c-note: #a3b3d1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "PT Sans", "Open Sans", system-ui, sans-serif; }
+
+/* бічна панель зі змістом книги */
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--side-w); overflow-y: auto;
+  background: var(--side-bg); border-right: 1px solid var(--line); padding: 20px 0 40px; font-size: 14.5px; line-height: 1.45;
+  transition: transform .25s; z-index: 20; }
+.sidebar .book { padding: 0 22px 14px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a { display: flex; gap: 8px; padding: 6px 22px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a .num { color: var(--muted); min-width: 1.6em; }
+.sidebar a.current { color: var(--accent); font-weight: 700; border-left-color: var(--mark); background: var(--hover); }
+.sidebar ol.sections a { padding: 4px 22px 4px 50px; font-size: 13.5px; color: var(--muted); }
+.sidebar ol.sections a.h3 { padding-left: 64px; font-size: 13px; }
+.sidebar ol.sections a.active { color: var(--accent); font-weight: 700; }
+body.side-closed .sidebar { transform: translateX(-100%); }
+
+/* верхня панель */
+.page { margin-left: var(--side-w); transition: margin-left .25s; min-height: 100vh; }
+body.side-closed .page { margin-left: 0; }
+.menubar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px;
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.menubar.scrolled { border-bottom-color: var(--line); }
+.menubar button { width: 38px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; font-size: 18px; display: grid; place-items: center; }
+.menubar button:hover { background: var(--hover); color: var(--text); }
+.menubar .title { flex: 1; text-align: center; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--mark); width: 0; }
+.menu-pop { position: absolute; top: 46px; left: 96px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(20,30,60,.1); padding: 4px; display: none; }
+.menu-pop.open { display: block; }
+.menu-pop button { width: auto; height: auto; padding: 6px 16px; font-size: 14px; display: block; text-align: left; width: 100%; color: var(--text); }
+.search { display: none; padding: 8px 0 0; }
+.search.open { display: block; }
+.search input { width: 100%; font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); }
+mark.hit { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 2px; }
+
+/* основний текст */
+main { max-width: 750px; margin: 0 auto; padding: 12px 24px 80px; }
+main h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 24px; color: var(--accent); }
+main h2 { font-size: 1.5rem; line-height: 1.3; margin: 52px 0 14px; color: var(--accent); }
+main h3 { font-size: 1.18rem; margin: 34px 0 10px; color: var(--accent); }
+main h2 a.anchor, main h3 a.anchor { color: inherit; text-decoration: none; }
+main h2 a.anchor:hover::after, main h3 a.anchor:hover::after { content: " #"; color: var(--muted); }
+main hr { display: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.wikilink { border-bottom: 1px dashed var(--link); }
+a.wikilink:hover { text-decoration: none; }
+.wikilink-off { font-style: italic; }
+strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; display: block; overflow-x: auto; }
+th, td { padding: 7px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side-bg); font-weight: 700; }
+code { font-family: "PT Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  font-size: .87em; background: var(--inline-bg); padding: 1px 5px; border-radius: 4px; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* код */
+.code { position: relative; margin: 18px 0; background: var(--code-bg); border-radius: 6px; }
+.code pre { margin: 0; padding: 14px 18px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 14.5px; line-height: 1.6; }
+.code pre code.hljs { background: none; padding: 0; }
+.code .tools { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .15s; }
+.code:hover .tools { opacity: 1; }
+.code .lang { font-size: 12px; color: #fff; padding: 0 8px; border-radius: 999px; background: var(--muted); }
+.code .lang.haskell { background: var(--haskell); } .code .lang.prolog { background: var(--prolog); } .code .lang.java { background: var(--java); }
+.code .tools button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 5px; cursor: pointer;
+  font: 12px "PT Sans", sans-serif; padding: 2px 8px; }
+
+/* callout-и: тонка рамка, світлий фон */
+.callout { --c: var(--c-note); margin: 22px 0; border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line));
+  border-radius: 6px; background: color-mix(in srgb, var(--c) 4%, var(--bg)); }
+.callout > summary, .callout > .callout-title { list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; font-weight: 700; color: var(--c); font-size: 15.5px; }
+.callout > summary { cursor: pointer; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::after { content: "›"; margin-left: auto; font-size: 20px; line-height: 1; transition: transform .2s; }
+.callout[open] > summary::after { transform: rotate(90deg); }
+.callout[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--line)); }
+.callout .callout-body { padding: 4px 16px 6px; }
+.callout .callout-body > :first-child { margin-top: 8px; }
+.callout.abstract { --c: var(--c-abstract); } .callout.question { --c: var(--c-question); }
+.callout.success { --c: var(--c-success); } .callout.warning { --c: var(--c-warning); }
+.callout.tip { --c: var(--c-tip); } .callout.example { --c: var(--c-example); } .callout.note { --c: var(--c-note); }
+.callout.question > summary .badge { margin-left: 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* чекліст */
+li:has(> input[type=checkbox]) { list-style: none; margin-left: -20px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--c-success); vertical-align: -3px; margin-right: 8px; cursor: pointer; }
+li.done { color: var(--muted); text-decoration: line-through; }
+.mermaid { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 18px 0; text-align: center; }
+
+/* попередній / наступний розділ */
+.nav-wide a { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+  font-size: 42px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-wide a:hover { color: var(--accent); background: var(--hover); text-decoration: none; }
+.nav-wide .prev { left: calc(var(--side-w) + 8px); } body.side-closed .nav-wide .prev { left: 8px; }
+.nav-wide .next { right: 16px; }
+.nav-narrow { display: none; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.nav-narrow a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+.nav-narrow a.next { text-align: right; }
+.nav-narrow small { display: block; color: var(--muted); }
+@media (max-width: 1200px) { .nav-wide { display: none; } .nav-narrow { display: flex; } }
+@media (max-width: 900px) {
+  .page { margin-left: 0; }
+  body:not(.side-open) .sidebar { transform: translateX(-100%); }
+  body.side-open .sidebar { box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+@media print { .sidebar, .menubar, .nav-wide, .nav-narrow { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+  <div class="book"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+  <ol id="chapters"></ol>
+</nav>
+<div class="page">
+  <header class="menubar" id="menubar">
+    <button id="btn-side" title="Зміст книги">☰</button>
+    <button id="btn-theme" title="Тема">◐</button>
+    <button id="btn-search" title="Пошук у розділі">⌕</button>
+    <div class="menu-pop" id="theme-pop">
+      <button data-t="light">Світла</button>
+      <button data-t="dark">Темна</button>
+    </div>
+    <div class="title"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+    <button id="btn-print" title="Друк">⎙</button>
+    <div class="progress" id="progress"></div>
+  </header>
+  <main>
+    <div class="search" id="search"><input id="q" type="search" placeholder="Пошук у розділі… (Enter — наступний збіг)"></div>
+    <article id="content"></article>
+    <div class="nav-narrow" id="nav-narrow"></div>
+  </main>
+  <div class="nav-wide" id="nav-wide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/haskell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/prolog.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+const MD = "\n# Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry\n\n> [!abstract] Про цей розділ\n> **Після розділу ви зможете:**\n> - передавати функції як аргументи, повертати їх як результат і зберігати в структурах даних;\n> - записувати анонімні функції (λ-вирази) і секції;\n> - використовувати `map`, `filter`, `zip`, `zipWith`, `any`, `all`, `takeWhile` і визначати їх самостійно;\n> - перетворювати каріровані функції на кортежні й навпаки (`curry`, `uncurry`);\n> - пояснювати різницю між `foldr` і `foldl`, виражати через згортки інші функції;\n> - будувати конвеєри обробки даних композицією `.` і записувати вирази з `$`.\n>\n> **Час:** ≈ 5 год самостійної роботи; без додаткового — ≈ 4,5 год.\n> **Тема програми:** Тема 4. **Екзаменаційні питання:** 9, 10, 17, 18, 21.\n> **Практикум:** **ЛП1** «до і після» — переписування розв'язків функціями вищих порядків; **ЛП2**.\n\n> [!question]- Вхідний міні-тест\n> 1. Скільки аргументів має `map` і якого типу перший з них?\n> 2. Що спільного в функцій `sumList`, `productList`, `len` з розділу 2?\n> 3. Що робить у Java `list.stream().map(x -> x * 2)`?\n> 4. Як записати функцію «додати 1» без імені?\n>\n> > [!success]- Відповіді\n> > 1. Два: функцію і список. `map :: (a -> b) -> [a] -> [b]` — перший аргумент сам є функцією.\n> > 2. Однакова схема: рівняння для `[]` з початковим значенням і рівняння для `(x:xs)`, що комбінує `x` з результатом для `xs`. Цю схему узагальнює згортка `foldr` (4.6).\n> > 3. Застосовує функцію `x -> x * 2` до кожного елемента — це `map (\\x -> x * 2)`.\n> > 4. `\\x -> x + 1` або секцією `(+ 1)`.\n\n---\n\n## 4.1. Функції — значення першого класу\n\nУ Haskell функція — таке саме значення, як число чи рядок. Її можна:\n\n- **зберегти** в списку чи кортежі;\n- **передати** аргументом іншій функції;\n- **повернути** як результат.\n\n```haskell\nops :: [Int -> Int]\nops = [(+ 1), (* 2), negate, \\x -> x * x]\n\napplyAll :: [a -> b] -> a -> [b]\napplyAll []     _ = []\napplyAll (f:fs) x = f x : applyAll fs x\n\nadder :: Int -> (Int -> Int)\nadder n = \\x -> x + n\n```\n\n```\nghci> applyAll ops 5\n[6,10,-5,25]\nghci> :t adder 3\nadder 3 :: Int -> Int\n```\n\nФункцію, яка приймає функцію як аргумент або повертає функцію як результат, називають **функцією вищого порядку** (ФВП). З розділу 1 ми знаємо, що завдяки карінгу **кожна** функція кількох аргументів повертає функцію — тож ФВП у Haskell на кожному кроці. Цікавіші ті, що приймають функції:\n\n```haskell\ntwice :: (a -> a) -> a -> a\ntwice f x = f (f x)\n```\n\n```\nghci> twice (adder 3) 10\n16\n```\n\n### Дужки в типах функцій\n\nСтрілка `->` **правоасоціативна**: `a -> b -> c` означає `a -> (b -> c)`. Тому дужки в типі `map` стоять лише навколо першого аргументу:\n\n```\nmap :: (a -> b) -> [a] -> [b]      -- = (a -> b) -> ([a] -> [b])\n```\n\n`(a -> b)` у дужках — це **один** аргумент-функція. Без дужок `a -> b -> [a] -> [b]` була б функція трьох аргументів.\n\n> [!example] Вправа 4.1. Прочитайте тип\n> Скільки аргументів і яких має кожна функція?\n> 1. `(Int -> Bool) -> [Int] -> Int`\n> 2. `Int -> Int -> Int -> Int`\n> 3. `(Int -> Int -> Int) -> Int`\n> 4. `Int -> (Int -> Int)`\n>\n> > [!success]- Відповіді\n> > 1. Два: предикат над `Int` і список `Int`; результат — `Int` (наприклад, «скільки елементів задовольняють умову»).\n> > 2. Три числа (або: одне число, і результат — функція двох аргументів).\n> > 3. Один: бінарну функцію над `Int`. Наприклад, `\\f -> f 2 3`.\n> > 4. Те саме, що `Int -> Int -> Int`: дужки справа зайві.\n\n---\n\n## 4.2. λ-вирази та секції\n\n**λ-вираз** (лямбда-функція) — функція без імені. Зворотна коса риска `\\` зображає грецьку λ:\n\n```haskell\n\\x -> x * x                 -- квадрат\n\\x y -> x * 10 + y          -- два аргументи\n\\(a, b) -> a * b            -- зразок у λ-виразі\n```\n\n```\nghci> (\\x y -> x * 10 + y) 4 2\n42\nghci> map (\\(a, b) -> a * b) [(1, 2), (3, 4)]\n[2,12]\n```\n\nНазва йде від λ-числення (розділ 1): λx. x · x. λ-вирази зручні там, де функція потрібна один раз — як аргумент ФВП.\n\nСекції з розділу 1 — це скорочення для λ-виразів:\n\n| Секція | λ-вираз |\n|---|---|\n| `(x +)` | `\\y -> x + y` |\n| `(+ y)` | `\\x -> x + y` |\n| `(== x)` | `\\y -> y == x` |\n| `(/= x)` | `\\y -> y /= x` |\n\n> [!note] Порівняйте з Java\n> Java 8: `x -> x * x`, `(x, y) -> x * 10 + y`. У Java лямбда з двома параметрами — функція від двох аргументів; у Haskell `\\x y -> …` — це скорочення для `\\x -> \\y -> …`, тобто знову карінг.\n\n---\n\n## 4.3. `map`, `filter` та їхні родичі\n\nДві найважливіші ФВП над списками. Так вони визначені в `Prelude`:\n\n```haskell\nmap :: (a -> b) -> [a] -> [b]\nmap _ []     = []\nmap f (x:xs) = f x : map f xs\n\nfilter :: (a -> Bool) -> [a] -> [a]\nfilter _ [] = []\nfilter p (x:xs)\n  | p x       = x : filter p xs\n  | otherwise = filter p xs\n```\n\n`map f` застосовує `f` до кожного елемента; `filter p` залишає елементи, для яких **предикат** `p` істинний. Код — звичайна рекурсія з розділу 2, але **схему** обходу написано один раз, а «що робити з елементом» передається аргументом.\n\n```\nghci> map (* 2) [1, 2, 3]\n[2,4,6]\nghci> filter odd [1..10]\n[1,3,5,7,9]\n```\n\nПриклад — квадрати парних чисел:\n\n```\nghci> map (\\x -> x * x) (filter (\\x -> x `mod` 2 == 0) [1, 2, 3, 4])\n[4,16]\n```\n\n### Інші корисні ФВП\n\n| Функція | Тип (для списків) | Приклад | Результат |\n|---|---|---|---|\n| `any` | `(a -> Bool) -> [a] -> Bool` | `any even [1, 3, 5]` | `False` |\n| `all` | `(a -> Bool) -> [a] -> Bool` | `all odd [1, 3, 5]` | `True` |\n| `takeWhile` | `(a -> Bool) -> [a] -> [a]` | `takeWhile (< 4) [1, 2, 5, 3]` | `[1,2]` |\n| `dropWhile` | `(a -> Bool) -> [a] -> [a]` | `dropWhile (< 4) [1, 2, 5, 3]` | `[5,3]` |\n| `span` | `(a -> Bool) -> [a] -> ([a], [a])` | `span (< 4) [1, 2, 5, 3]` | `([1,2],[5,3])` |\n\nУ `Prelude` навіть `elem` визначено через `any`: ``elem x = any (== x)``.\n\n> [!warning] Пастка: `filter` проти `takeWhile`\n> `filter (< 4) [1, 2, 5, 3]` = `[1,2,3]` — перевіряє **всі** елементи. `takeWhile (< 4) [1, 2, 5, 3]` = `[1,2]` — зупиняється на **першому** невідповідному. Для впорядкованих (і нескінченних, розділ 6) списків `takeWhile` — правильний вибір.\n\n> [!example] Вправа 4.2. `map` і `filter`\n> 1. Довжини всіх слів: `[\"haskell\", \"is\", \"fun\"]` → `[7,2,3]`.\n> 2. Залишити рядки, що починаються з великої літери (`Data.Char.isUpper`).\n> 3. `count :: Eq a => a -> [a] -> Int` — кількість входжень (через `filter` і `length`).\n> 4. Визначте `map` через рекурсію заново, не підглядаючи, і перевірте на `map show [1, 2]`.\n>\n> > [!success]- Відповіді\n> > 1. `map length [\"haskell\", \"is\", \"fun\"]`.\n> > 2. `filter (\\w -> not (null w) && isUpper (head w)) ws`. Перевірка `null w` захищає від `head \"\"`. Ще краще — зразком: `startsUpper (c:_) = isUpper c; startsUpper [] = False`.\n> > 3. ``count e xs = length (filter (== e) xs)``; `count 's' \"mississippi\"` = 4.\n> > 4. Див. визначення вище; `map show [1, 2]` = `[\"1\",\"2\"]`.\n\n---\n\n## 4.4. `zip` і `zipWith`\n\n`zip` з розділу 2 об'єднує два списки в список пар, а `zipWith` — узагальнення: замість утворення пари застосовує задану функцію:\n\n```haskell\nzipWith :: (a -> b -> c) -> [a] -> [b] -> [c]\nzipWith f (x:xs) (y:ys) = f x y : zipWith f xs ys\nzipWith _ _      _      = []\n```\n\n```\nghci> zipWith (+) [1, 2, 3] [10, 20, 30]\n[11,22,33]\nghci> zipWith max [1, 5, 2] [4, 3, 6]\n[4,5,6]\nghci> unzip [(1, 'a'), (2, 'b')]\n([1,2],\"ab\")\n```\n\nУ `Prelude` навіть `zip = zipWith (,)`: `(,)` — функція, що утворює пару.\n\n### Позиції через `zip [1..]`\n\nДругий підхід до позицій: сполучити список з номерами `[1..]` (нескінченний список — його обріже коротший `xs`; чому це працює, пояснює розділ 6):\n\n```haskell\npositionsZ :: Eq a => a -> [a] -> [Int]\npositionsZ e xs = map fst (filter (\\(_, y) -> y == e) (zip [1..] xs))\n```\n\n```\nghci> zip [1..] \"abc\"\n[(1,'a'),(2,'b'),(3,'c')]\nghci> positionsZ 1 [3, 1, 4, 1, 5]\n[2,4]\n```\n\nЧитаємо зсередини назовні: пронумерувати → залишити пари з потрібним елементом → взяти номери.\n\n---\n\n## 4.5. `curry` і `uncurry`\n\nУ розділі 1 ми порівнювали каріровану функцію `add :: Int -> Int -> Int` з кортежною `addPair :: (Int, Int) -> Int`. Перетворювати одну форму на іншу — теж ФВП:\n\n```haskell\ncurry :: ((a, b) -> c) -> a -> b -> c\ncurry f x y = f (x, y)\n\nuncurry :: (a -> b -> c) -> (a, b) -> c\nuncurry f (x, y) = f x y\n```\n\n- `curry f` — з кортежної функції робить каріровану;\n- `uncurry f` — з карірованої робить кортежну.\n\n```\nghci> uncurry (+) (3, 4)\n7\nghci> map (uncurry (+)) [(1, 2), (3, 4)]\n[3,7]\nghci> curry fst 1 'x'\n1\n```\n\nТипове застосування `uncurry` — обробка списку пар, отриманого від `zip`: `map (uncurry (+)) (zip xs ys)` — це те саме, що `zipWith (+) xs ys`.\n\n> [!example] Вправа 4.3. `curry` / `uncurry`\n> 1. Яке значення має `uncurry max (3, 7)`?\n> 2. Яким є тип `curry snd`? Що поверне `curry snd 1 2`?\n> 3. Перепишіть `map (\\(a, b) -> a * b) ps` за допомогою `uncurry`.\n>\n> > [!success]- Відповіді\n> > 1. `7`.\n> > 2. `curry snd :: a -> c -> c`; результат `2`.\n> > 3. `map (uncurry (*)) ps`.\n\n---\n\n## 4.6. Згортки\n\nПорівняйте функції з розділу 2:\n\n```haskell\nsumList []         = 0\nsumList (x:xs)     = x + sumList xs\n\nproductList []     = 1\nproductList (x:xs) = x * productList xs\n\nlen []             = 0\nlen (_:xs)         = 1 + len xs\n```\n\nУсі вони мають однакову будову: значення `z` для `[]` і функція `f`, що поєднує голову з результатом для хвоста. Винесемо `f` і `z` в аргументи — отримаємо **праву згортку**:\n\n```haskell\nfoldr :: (a -> b -> b) -> b -> [a] -> b\nfoldr _ z []     = z\nfoldr f z (x:xs) = f x (foldr f z xs)\n```\n\n`foldr f z` замінює в списку кожен `:` на `f`, а `[]` — на `z`:\n\n```\n          1 : (2 : (3 : []))\nfoldr f z:\n          1 `f` (2 `f` (3 `f` z))\n```\n\nТому `sumList = foldr (+) 0`, `productList = foldr (*) 1`, `len = foldr (\\_ n -> n + 1) 0`.\n\n**Ліва згортка** групує дужки зліва й накопичує результат в акумуляторі (розділ 2.5):\n\n```haskell\nfoldl :: (b -> a -> b) -> b -> [a] -> b\nfoldl _ z []     = z\nfoldl f z (x:xs) = foldl f (f z x) xs\n```\n\n```\nfoldl f z [x1, x2, x3] = ((z `f` x1) `f` x2) `f` x3\nfoldr f z [x1, x2, x3] = x1 `f` (x2 `f` (x3 `f` z))\n```\n\n> [!example]- Та сама згортка мовою Kotlin\n> У бібліотеці Kotlin ліва згортка називається `fold`. Усередині — звичайний цикл зі змінною-накопичувачем:\n> ```kotlin\n> fun <T, R> Collection<T>.fold(\n>     initial: R,\n>     combine: (acc: R, nextElement: T) -> R\n> ): R {\n>     var accumulator: R = initial\n>     for (element: T in this) {\n>         accumulator = combine(accumulator, element)\n>     }\n>     return accumulator\n> }\n> ```\n> `initial` — це `z`, `combine` — це `f`. У `foldl` змінної немає: нове значення накопичувача стає аргументом наступного виклику.\n\nНаочно — приклад з функцією, що просто показує дужки:\n\n```haskell\nparen :: String -> String -> String\nparen x y = concat [\"(\", x, \" * \", y, \")\"]\n```\n\n```\nghci> foldl paren \"#\" [\"a\", \"b\", \"c\"]\n\"(((# * a) * b) * c)\"\nghci> foldr paren \"#\" [\"a\", \"b\", \"c\"]\n\"(a * (b * (c * #)))\"\n```\n\nДля асоціативних операцій з нейтральним елементом (`+` з 0, `*` з 1) результат однаковий. Для інших — ні:\n\n```\nghci> foldl (-) 10 [1, 2, 3]     -- ((10 - 1) - 2) - 3\n4\nghci> foldr (-) 10 [1, 2, 3]     -- 1 - (2 - (3 - 10))\n-8\n```\n\n### `foldr1` і `foldl1`\n\nВаріанти без початкового значення: роль `z` грає перший (для `foldl1`) або останній (для `foldr1`) елемент. Для порожнього списку — помилка (`error \"Prelude.foldl1: …\"`).\n\n```\nghci> foldl1 max [3, 9, 2]       -- так визначено maximum\n9\nghci> foldr1 (-) [10, 3, 2]      -- 10 - (3 - 2)\n9\nghci> foldl1 (-) [10, 3, 2]      -- (10 - 3) - 2\n5\n```\n\n### Що можна виразити згорткою\n\nМайже все, що обходить список один раз:\n\n```haskell\nmapR :: (a -> b) -> [a] -> [b]\nmapR f = foldr (\\x acc -> f x : acc) []\n\nfilterR :: (a -> Bool) -> [a] -> [a]\nfilterR p = foldr (\\x acc -> if p x then x : acc else acc) []\n\nrevL :: [a] -> [a]\nrevL = foldl (\\acc x -> x : acc) []\n```\n\n```\nghci> filterR even [1..10]\n[2,4,6,8,10]\nghci> revL \"abc\"\n\"cba\"\n```\n\n| | `foldr` | `foldl` |\n|---|---|---|\n| Дужки | справа: `x1 ⊕ (x2 ⊕ (… ⊕ z))` | зліва: `((z ⊕ x1) ⊕ x2) ⊕ …` |\n| Тип функції | `a -> b -> b` (елемент, результат для хвоста) | `b -> a -> b` (акумулятор, елемент) |\n| Природно для | побудови списків у тому ж порядку (`map`, `filter`) | накопичення «зліва направо» (`reverse`, число з цифр) |\n| Нескінченні списки | може працювати (розділ 6) | ніколи не завершується |\n\n> [!tip] На практиці: `foldl'`\n> Через лінивість `foldl` спершу будує ланцюжок відкладених обчислень `((0 + 1) + 2) + …` і лише потім його обчислює. Для довгих списків використовуйте строгу версію `foldl'` з модуля `Data.List` — вона обчислює акумулятор одразу на кожному кроці (детальніше в розділі 6):\n> ```haskell\n> import Data.List (foldl')\n> sumStrict = foldl' (+) 0\n> ```\n\n> [!example] Вправа 4.4. Згортки\n> 1. Обчисліть вручну `foldr (\\x acc -> x + 2 * acc) 0 [1, 2, 3]`.\n> 2. Через `foldl` перетворіть список цифр на число: `[4, 2, 7]` → `427`.\n> 3. Виразіть через згортку `any :: (a -> Bool) -> [a] -> Bool`.\n> 4. Виразіть `length` через `foldl`.\n>\n> > [!success]- Відповіді\n> > 1. `1 + 2 * (2 + 2 * (3 + 2 * 0)) = 1 + 2 * (2 + 6) = 17`.\n> > 2. `foldl (\\acc x -> 10 * acc + x) 0 [4, 2, 7]` = `427`: 0 → 4 → 42 → 427.\n> > 3. `any p = foldr (\\x acc -> p x || acc) False`.\n> > 4. `length = foldl (\\n _ -> n + 1) 0`.\n\n---\n\n## 4.7. Композиція `.` і аплікація `$`\n\n**Композиція** функцій — математичне (f ∘ g)(x) = f(g(x)). У `Prelude`:\n\n```haskell\ninfixr 9 .\n(.) :: (b -> c) -> (a -> b) -> a -> c\nf . g = \\x -> f (g x)\n```\n\nКомпозиція дозволяє будувати функції з функцій, «не опускаючись до ручної роботи з аргументами»:\n\n```haskell\ninc_sq_inv :: Double -> Double\ninc_sq_inv = invers_ . square . inc       -- 1 / (x + 1)²\n```\n\n```\nghci> inc_sq_inv 1\n0.25\n```\n\nКомпозиція читається **справа наліво**: спершу `inc`, потім `square`, потім `invers_`. Запис без згадки аргументу (`inc_sq_inv = …` замість `inc_sq_inv x = …`) називають **безточковим стилем** (point-free).\n\nПовернімося до задачі з розділу 0 — сума квадратів парних чисел. Тепер це конвеєр:\n\n```haskell\nsumSqEven :: [Int] -> Int\nsumSqEven = sum . map (\\x -> x * x) . filter even\n```\n\n```\nghci> sumSqEven [1..10]\n220\n```\n\n> [!note] Зв'язок з «Теорією програмування»\n> Послідовне виконання fs₁ • fs₂ теж композиція функцій, але [там першою виконується ліва](https://oshyshatska.github.io/Programming-Theory/semantychni-termy.html#s3), а в `f . g` — права. Розгалуження IF і цикл WH беруть функції й повертають функцію, тобто це функції вищих порядків.\n\n### Оператор аплікації `$`\n\n```haskell\ninfixr 0 $\n($) :: (a -> b) -> a -> b\nf $ x = f x\n```\n\nСам по собі `$` нічого не робить — це застосування функції. Але він має **найнижчий** пріоритет і групується справа, тож замінює дужки «до кінця рядка»:\n\n```haskell\nsum (map (\\x -> x * x) (filter even [1..10]))\nsum $ map (\\x -> x * x) $ filter even [1..10]\n(sum . map (\\x -> x * x) . filter even) [1..10]\n```\n\nУсі три вирази дають 220. Ще одне застосування `$` — як функції: `map ($ 5) ops` застосовує кожну функцію списку до 5.\n\n> [!note] Конвеєр зліва направо: `&`\n> У розділі 0 ми бачили Java-конвеєр `addOne.andThen(timesTwo)`, що читається зліва направо. У Haskell є оператор `&` з модуля `Data.Function`: `x & f = f x`.\n> ```haskell\n> import Data.Function ((&))\n> import Data.Char (toUpper)\n>\n> wordsUpper :: String -> String\n> wordsUpper s = s & words & map (map toUpper) & unwords\n> ```\n> ```\n> ghci> wordsUpper \"hello functional world\"\n> \"HELLO FUNCTIONAL WORLD\"\n> ```\n> Для звітів обирайте один стиль і дотримуйтесь його; у Haskell-коді частіше трапляється `.` і `$`.\n\n> [!warning] Пастка: `.` проти `$`\n> `sum . map (* 2) [1, 2, 3]` — помилка: застосування функції зв'язує сильніше, ніж `.`, тож це `sum . (map (* 2) [1, 2, 3])` — композиція функції зі списком. Правильно: `(sum . map (* 2)) [1, 2, 3]` або `sum . map (* 2) $ [1, 2, 3]` або `sum $ map (* 2) [1, 2, 3]`.\n\n> [!example] Вправа 4.5. Конвеєри\n> Запишіть композицією (безточково):\n> 1. Кількість від'ємних чисел у списку.\n> 2. Сума цифр рядка `\"a1b2c3\"` (`Data.Char`: `isDigit`, `digitToInt`).\n> 3. Список довжин слів речення, відсортований за спаданням (`Data.List`: `sortBy`, `Data.Ord`: `comparing`, `Down`).\n>\n> > [!success]- Відповіді\n> > 1. `length . filter (< 0)`.\n> > 2. `sum . map digitToInt . filter isDigit` — для `\"a1b2c3\"` дає 6.\n> > 3. `sortBy (comparing Down) . map length . words`. Простіше: `reverse . sort . map length . words`.\n\n---\n\n## 4.8. Наскрізний приклад: журнал вебсервера (додатково)\n\n*Додатковий матеріал: можна пропустити, в основному тексті далі він не потрібен.*\n\nЗберемо інструменти розділу в одну програму. Вебсервер веде журнал: у кожному рядку — сторінка, код відповіді й час обробки в мілісекундах.\n\n```haskell\nlogText :: String\nlogText = unlines\n  [ \"/index 200 15\"\n  , \"/grades 200 480\"\n  , \"/login 403 20\"\n  , \"/grades 500 910\"\n  , \"/index 200 12\"\n  , \"/files 404 8\" ]\n```\n\nПотрібен звіт про підозрілі запити.\n\n**Крок 1. Від тексту до даних.** Рядок журналу перетворимо на трійку, а до її частин дамо функції доступу:\n\n```haskell\nparseLine :: String -> (String, Int, Int)\nparseLine line = (page, read c, read t)\n  where [page, c, t] = words line\n\ncode, time :: (String, Int, Int) -> Int\ncode (_, c, _) = c\ntime (_, _, t) = t\n\nrequests :: [(String, Int, Int)]\nrequests = map parseLine (lines logText)\n```\n\n```\nghci> length requests\n6\nghci> sum (map time requests)\n1445\n```\n\n**Крок 2. Умови як значення.** Що таке «підозрілий» запит? Помилковий, повільний або і те, і те. Кожну умову запишемо окремим предикатом. Поріг часу — перший аргумент, тож `slowerThan 400` — уже готовий предикат:\n\n```haskell\nisError :: (String, Int, Int) -> Bool\nisError = (>= 400) . code\n\nslowerThan :: Int -> (String, Int, Int) -> Bool\nslowerThan limit = (> limit) . time\n```\n\n```\nghci> filter isError requests\n[(\"/login\",403,20),(\"/grades\",500,910),(\"/files\",404,8)]\nghci> filter (slowerThan 400) requests\n[(\"/grades\",200,480),(\"/grades\",500,910)]\n```\n\n**Крок 3. Згортка списку функцій.** Предикати — звичайні значення, їх можна скласти в список. Тоді «виконуються всі умови» і «виконується хоча б одна» — це згортки такого списку:\n\n```haskell\nallOf, anyOf :: [a -> Bool] -> a -> Bool\nallOf ps x = foldr (\\p rest -> p x && rest) True ps\nanyOf ps x = foldr (\\p rest -> p x || rest) False ps\n```\n\n```\nghci> filter (allOf [isError, slowerThan 400]) requests\n[(\"/grades\",500,910)]\nghci> length (filter (anyOf [isError, slowerThan 400]) requests)\n4\n```\n\nДля порожнього списку умов `allOf []` пропускає все, а `anyOf []` — нічого: це початкові значення `True` і `False`.\n\n**Крок 4. Конвеєр.** Увесь звіт — композиція: розбити на рядки, розібрати, відібрати, оформити, склеїти.\n\n```haskell\nrender :: (String, Int, Int) -> String\nrender (page, c, t) = page ++ \": \" ++ show c ++ \", \" ++ show t ++ \" ms\"\n\nreport :: ((String, Int, Int) -> Bool) -> String -> String\nreport p = unlines . map render . filter p . map parseLine . lines\n```\n\n```\nghci> putStr (report (anyOf [isError, slowerThan 400]) logText)\n/grades: 200, 480 ms\n/login: 403, 20 ms\n/grades: 500, 910 ms\n/files: 404, 8 ms\n```\n\n`report` не знає, які запити вважають підозрілими: правило передають аргументом. Інший звіт — це інший аргумент, а не інша функція.\n\n| Частина програми | Що використано |\n|---|---|\n| Розбір і оформлення рядків | `map` |\n| Відбір запитів | `filter` і предикат-аргумент |\n| Поріг часу | часткове застосування `slowerThan 400` |\n| Поєднання умов | `foldr` над списком функцій |\n| Програма загалом | композиція `.` |\n\n> [!example] Вправа 4.6. Ще один звіт (додатково)\n> 1. Надрукуйте звіт про **успішні** запити до сторінки `\"/grades\"`. Чи доведеться змінювати `report`?\n> 2. Напишіть `noneOf :: [a -> Bool] -> a -> Bool` — не виконується жодна умова — через `anyOf` і композицію.\n> 3. Знайдіть найбільший час обробки згорткою, без `maximum`.\n>\n> > [!success]- Відповіді\n> > 1. Ні. Потрібен лише новий предикат: `isPage name (page, _, _) = page == name`, а потім `report (allOf [isPage \"/grades\", not . isError]) logText`. Результат — один рядок `/grades: 200, 480 ms`.\n> > 2. `noneOf ps = not . anyOf ps`.\n> > 3. `foldr (max . time) 0 requests` = 910.\n\n---\n\n## 4.9. До практикуму: ЛП1 «до і після»\n\nФункція `commonPrefix` з 2.8 (найдовший спільний початок двох списків) була рекурсивною. Функціями вищих порядків вона читається як конвеєр: утворити пари, брати їх, доки елементи рівні, лишити перші компоненти.\n\n```haskell\ncommonPrefix :: Eq a => [a] -> [a] -> [a]\ncommonPrefix xs ys = map fst (takeWhile (uncurry (==)) (zip xs ys))\n```\n\n```\nghci> commonPrefix \"Haskell\" \"Hash\"\n\"Has\"\n```\n\nДругий приклад з розділу 2 — сума елементів на позиціях, що є трикутними числами (`isTriangular` з 2.5):\n\n```haskell\nsumAtTriangular :: [Int] -> Int\nsumAtTriangular xs = sum (map snd (filter (isTriangular . fst) (zip [1..] xs)))\n```\n\n```\nghci> sumAtTriangular [1..30]\n84\n```\n\n### Будівельні блоки для задач ЛП1\n\nУ ЛП1 і ЛП2 дозволено лише головний модуль `Prelude`, без `import`. Усі функції з таблиці в ньому є. Сортування в `Prelude` немає, тож для медіани чи N найбільших його доведеться написати самостійно (розділ 6.4).\n\n| Потрібно | Рекурсією (розділ 2) | ФВП |\n|---|---|---|\n| Кількість входжень `e` | `count` з лічильником | `length . filter (== e)` |\n| Позиції входжень | `go` з лічильником позиції | `map fst . filter ((== e) . snd) . zip [1..]` |\n| Вилучити всі `e` | `removeAll` | `filter (/= e)` |\n| Розбити за умовою | дві рекурсії або акумулятор-пара | два `filter` з протилежними умовами |\n| Елементи на позиціях з умовою | лічильник | `zip [1..]`, потім `filter` за позицією |\n| Мінімум / максимум | рекурсія з `min` / `max` | `minimum`, `maximum`, `foldr1 min` |\n\n> [!tip] Як оформити «до і після» у звіті\n> 1. Залиште рекурсивну версію з розділу 2 і додайте версію з ФВП.\n> 2. Зробіть **тест-властивість**, що обидві версії дають однаковий результат на кількох списках, — як `prop_revAcc` у розділі 2.\n> 3. У висновках порівняйте: довжину коду, кількість проходів списком, читабельність. Наприклад, `(sum xs, length xs)` проходить список **двічі**. Чи можна за один прохід? (Можна — згорткою з акумулятором-парою; спробуйте.)\n\n> [!example] Вправа 4.7. Ваша задача ЛП1, версія 2\n> Перепишіть свій розв'язок ЛП1 функціями вищих порядків і згортками, без явної рекурсії. Порівняйте з версією з розділу 2 тестом-властивістю.\n\n---\n\n## Підсумок\n\n- Функції — **значення першого класу**: їх зберігають, передають і повертають. **ФВП** приймає або повертає функцію.\n- `->` правоасоціативна; дужки в типі `(a -> b) -> …` позначають аргумент-функцію.\n- **λ-вираз** `\\x -> …` — анонімна функція; секції — скорочені λ-вирази для операторів.\n- `map` — перетворити кожен елемент; `filter` — відібрати; `zip`/`zipWith` — поєднати поелементно; `any`, `all`, `takeWhile`, `dropWhile`.\n- `curry` / `uncurry` перетворюють кортежну функцію на каріровану й навпаки.\n- **Згортки:** `foldr f z` замінює `:` на `f` і `[]` на `z`, дужки справа; `foldl` — дужки зліва, акумулятор. `foldr1`, `foldl1` — без початкового значення. Для довгих списків — `foldl'`.\n- **Композиція** `f . g` (справа наліво) будує конвеєри; `$` — аплікація з найнижчим пріоритетом замість дужок.\n\n> [!question]- Самоперевірка (у форматі екзаменаційних питань)\n> 1. *(Пит. 9)* Що означає «функції — об'єкти першого класу»? Що таке каріровані й кортежні функції? Наведіть приклад функції, що приймає функцію.\n> 2. *(Пит. 10)* Для чого `curry` і `uncurry`? Запишіть їхні типи й визначення.\n> 3. *(Пит. 17)* Визначте `map`, `filter`, `zipWith`. Наведіть приклади.\n> 4. *(Пит. 18)* Чим `foldr` відрізняється від `foldl`? Обчисліть `foldr (-) 0 [1, 2, 3]` і `foldl (-) 0 [1, 2, 3]`. Що таке `foldr1`, `foldl1`?\n> 5. *(Пит. 21)* Визначте оператори `.` і `$`. Яка їхня асоціативність і пріоритет? Перепишіть `f (g (h x))` двома способами.\n> 6. Чому `sum . map (* 2) [1, 2, 3]` — помилка?\n>\n> > [!success]- Короткі відповіді\n> > 1. Функції можна зберігати в структурах, передавати як аргументи й повертати. Карірована: `add :: Int -> Int -> Int`, аргументи по одному; кортежна: `addPair :: (Int, Int) -> Int`. Приклад ФВП: `twice f x = f (f x)`.\n> > 2. Перетворення між формами: `curry :: ((a, b) -> c) -> a -> b -> c`, `curry f x y = f (x, y)`; `uncurry :: (a -> b -> c) -> (a, b) -> c`, `uncurry f (x, y) = f x y`. Наприклад, `map (uncurry (+)) (zip xs ys)`.\n> > 3. Див. 4.3–4.4: рекурсія з рівняннями для `[]` і `(x:xs)`; `map (* 2) [1, 2]` = `[2,4]`, `filter odd [1..5]` = `[1,3,5]`, `zipWith (+) [1, 2] [3, 4]` = `[4,6]`.\n> > 4. `foldr` групує справа: `1 - (2 - (3 - 0)) = 2`; `foldl` — зліва, з акумулятором: `((0 - 1) - 2) - 3 = -6`. `foldr1`/`foldl1` беруть за початкове значення крайній елемент і не визначені для `[]`.\n> > 5. `(f . g) x = f (g x)`, `infixr 9`; `f $ x = f x`, `infixr 0`. `(f . g . h) x` і `f $ g $ h x`.\n> > 6. Застосування `map (* 2) [1, 2, 3]` виконується першим і дає список, а `.` очікує функцію праворуч.\n\n> [!example]- Картки для повторення\n> - **ФВП** — функція, що приймає або повертає функцію.\n> - **`\\x -> e`** — λ-вираз.\n> - **`map f`** — `f` до кожного; **`filter p`** — ті, де `p` істинний.\n> - **`zipWith f`** — поєднати два списки поелементно функцією `f`.\n> - **`foldr f z`** — `:` → `f`, `[]` → `z`.\n> - **`foldl f z`** — акумулятор зліва направо.\n> - **`f . g`** — спершу `g`, потім `f`.\n> - **`f $ x`** — те саме, що `f x`, але з найнижчим пріоритетом.\n\n---\n\n## Що далі\n\nУ **розділі 5** ви оголосите власні типи даних: перелічення, записи, рекурсивні типи (власний список `MyList`, дерево `Tree`), реалізуєте для них класи `Eq`, `Ord`, `Show` — і підготуєте типи для автоматів і граматик у ЛП3–ЛП4.\n\n## Література до розділу\n\n**Основна**\n\n- Hutton G. *Programming in Haskell.* 2nd ed. — Розділ 7 («Higher-order functions»).\n- Lipovača M. *Learn You a Haskell for Great Good!* — Розділ «Higher Order Functions».\n\n**Додаткова**\n\n- Hutton G. *A tutorial on the universality and expressiveness of fold.* — Journal of Functional Programming, 1999. — Чому згортка така потужна.\n- Hagenlocher P. *Learn Haskell by Example.* — Manning, 2024. — Навчання мови через невеликі проєкти.\n\nПопередній розділ: <a class=\"wikilink\" href=\"rozdil-3.html\">Розділ 3. Поліморфізм у Haskell<\/a> · Наступний розділ: <a class=\"wikilink\" href=\"rozdil-5.html\">Розділ 5. Типи користувача та класи типів<\/a>\n";
+const BOOK = {"chapters": [{"title": "Розділ 0. Вступ: парадигми, інструменти, правила гри", "href": "rozdil-0.html"}, {"title": "Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу", "href": "rozdil-1.html"}, {"title": "Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку", "href": "rozdil-2.html"}, {"title": "Розділ 3. Поліморфізм у Haskell. Поліморфні типи та функції, параметричний поліморфізм, автоматичне виведення типів", "href": "rozdil-3.html"}, {"title": "Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry", "href": "rozdil-4.html"}, {"title": "Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів", "href": "rozdil-5.html"}, {"title": "Розділ 6. Ефективна обробка даних. Ліниві обчислення, нескінченні списки та List comprehension", "href": "rozdil-6.html"}, {"title": "Розділ 7. Монадні обчислення. Введення-виведення та обробка виключень (Maybe)", "href": "rozdil-7.html"}, {"title": "Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація", "href": "rozdil-8.html"}, {"title": "Розділ 9. «Чистий» (недетермінований) Пролог. Синтаксис, логічна (декларативна) семантика, факти, правила та запити", "href": "rozdil-9.html"}, {"title": "Розділ 10. Операційна семантика Пролог-програм. Алгоритм уніфікації, стратегія пошуку та дерево виводу", "href": "rozdil-10.html"}, {"title": "Розділ 11. Пролог-процесори. Особливості обчислень, механізм відкатів (backtracking), керування відкатами", "href": "rozdil-11.html"}, {"title": "Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги", "href": "rozdil-12.html"}, {"title": "Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра", "href": "rozdil-13.html"}, {"title": "Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність", "href": "rozdil-14.html"}, {"title": "Практикум. Лабораторні роботи ЛП1–ЛП9", "href": "zadachi.html"}, {"title": "Практикум. ЛП1 — Списки", "href": "lp1.html"}, {"title": "Практикум. ЛП2 — Додаткові задачі про списки", "href": "lp2.html"}, {"title": "Практикум. ЛП3 — Скінченні автомати", "href": "lp3.html"}, {"title": "Практикум. ЛП4 — Контекстно-вільні граматики", "href": "lp4.html"}, {"title": "Практикум. ЛП5 — Maybe-функції", "href": "lp5.html"}, {"title": "Практикум. ЛП6 — Експертна система", "href": "lp6.html"}, {"title": "Практикум. ЛП7 — Власна анотація", "href": "lp7.html"}, {"title": "Практикум. ЛП8 — IoC-контейнер", "href": "lp8.html"}, {"title": "Практикум. ЛП9 — Сервіс за специфікацією OpenAPI", "href": "lp9.html"}, {"title": "Практикум. Той самий алгоритм у трьох парадигмах", "href": "praktykum.html"}, {"title": "Розділ 15. Метадані та анотації. Рефлексія об'єктів, декларативний стиль у Java, створення та використання власних анотацій", "href": "rozdil-15.html"}, {"title": "Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах", "href": "rozdil-16.html"}, {"title": "Розділ 17. Веб-сервіси та SOA. Декларативний опис сервісів (SOAP/REST), стандарти документування (WSDL/OpenAPI)", "href": "rozdil-17.html"}, {"title": "Екзамен. Задачі, критерії й тренувальні білети", "href": "ekzamen.html"}, {"title": "Додаток. Одна задача — 41 стиль", "href": "dodatok.html"}], "current": 4};   // [{file, title, href}], поточний розділ — BOOK.current
+const LANG_NAMES = { haskell: "Haskell", prolog: "Prolog", c: "C", java: "Java", markdown: "Markdown" };
+
+const root = document.getElementById("content");
+root.innerHTML = marked.parse(MD, { gfm: true });
+
+// callout-и Obsidian: > [!type]± Заголовок
+root.querySelectorAll("blockquote").forEach(bq => {
+  const p = bq.firstElementChild;
+  if (!p || p.tagName !== "P") return;
+  const m = p.innerHTML.match(/^\[!(\w+)\]([+-]?)\s*([^\n]*)\n?/);
+  if (!m) return;
+  const [whole, type, fold, title] = m;
+  const collapsible = fold !== "";
+  const box = document.createElement(collapsible ? "details" : "div");
+  box.className = "callout " + type.toLowerCase();
+  if (fold === "+") box.open = true;
+  const head = document.createElement(collapsible ? "summary" : "div");
+  if (!collapsible) head.className = "callout-title";
+  head.innerHTML = `<span>${title}</span>`;
+  const body = document.createElement("div");
+  body.className = "callout-body";
+  p.innerHTML = p.innerHTML.slice(whole.length);
+  if (!p.innerHTML.trim()) p.remove();
+  while (bq.firstChild) body.appendChild(bq.firstChild);
+  box.append(head, body);
+  bq.replaceWith(box);
+});
+
+// код: підсвітка, мітка мови, копіювання (з'являються при наведенні); mermaid
+root.querySelectorAll("pre > code").forEach(code => {
+  const pre = code.parentElement;
+  const lang = (code.className.match(/language-(\w+)/) || [])[1] || "";
+  if (lang === "mermaid") {
+    const div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent;
+    pre.replaceWith(div);
+    return;
+  }
+  if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  const tools = document.createElement("div");
+  tools.className = "tools";
+  tools.innerHTML = (lang ? `<span class="lang ${lang}">${LANG_NAMES[lang] || lang}</span>` : "")
+    + `<button title="Скопіювати">Скопіювати</button>`;
+  tools.querySelector("button").onclick = e => {
+    navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = "Скопійовано ✓";
+    setTimeout(() => e.target.textContent = "Скопіювати", 1500);
+  };
+  pre.replaceWith(wrap);
+  wrap.append(pre, tools);
+});
+
+// чекліст із збереженням стану
+root.querySelectorAll('input[type=checkbox]').forEach((cb, i) => {
+  const key = "ptp:" + document.title + ":cb" + i;
+  cb.disabled = false;
+  cb.checked = localStorage.getItem(key) === "1";
+  const li = cb.closest("li");
+  const sync = () => li && li.classList.toggle("done", cb.checked);
+  sync();
+  cb.onchange = () => { localStorage.setItem(key, cb.checked ? "1" : "0"); sync(); };
+});
+
+// бічний зміст: усі розділи книги, у поточному — його підрозділи
+const heads = [...root.querySelectorAll("h2, h3")];
+// сталий якір із назви; те саме правило — у build.py (slug)
+const headSlug = t => { const m = t.match(/^ЛП(\d)\. /); return m ? "lp" + m[1] : t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, ""); };
+heads.forEach((h, i) => {
+  const slug = headSlug(h.textContent.trim());
+  h.id = "s" + i;
+  h.innerHTML = `<span id="${slug}"></span><a class="anchor" href="#s${i}">${h.innerHTML}</a>`;
+});
+// текст малює скрипт, тож до якоря з адреси прокручуємо вже після цього
+// (і ще раз, коли довантажаться шрифти й сторінка, якщо читач сам не почав гортати)
+if (location.hash) {
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => addEventListener(e, () => touched = true, { once: true, passive: true }));
+  const go = () => touched || document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  setTimeout(go, 0);
+  document.fonts.ready.then(go);
+  addEventListener("load", () => document.fonts.ready.then(() => setTimeout(go, 50)));
+}
+const chapters = document.getElementById("chapters");
+let sectionLinks = [];
+BOOK.chapters.forEach((ch, i) => {
+  const li = document.createElement("li");
+  const m = ch.title.match(/^(Розділ\s+(\d+)|Практикум|Екзамен|Додаток)\.?\s*(.*)$/);
+  const num = m ? (m[2] !== undefined ? m[2] + "." : m[1][0] + ".") : "";
+  const name = m ? m[3].split(/[.:]\s/)[0] : ch.title;
+  const a = document.createElement(ch.href ? "a" : "span");
+  if (ch.href) a.href = i === BOOK.current ? "#" : ch.href;
+  a.innerHTML = `<span class="num">${num}</span><span>${name || ch.title}</span>`;
+  if (!ch.href) a.style.cssText = "display:flex;gap:8px;padding:6px 22px;color:var(--muted)";
+  li.appendChild(a);
+  if (i === BOOK.current) {
+    a.classList.add("current");
+    a.onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+    const ol = document.createElement("ol");
+    ol.className = "sections";
+    heads.forEach(h => {
+      const s = document.createElement("a");
+      s.href = "#" + h.id;
+      s.textContent = h.textContent;
+      s.className = h.tagName.toLowerCase();
+      ol.appendChild(document.createElement("li")).appendChild(s);
+      sectionLinks.push(s);
+    });
+    li.appendChild(ol);
+  }
+  chapters.appendChild(li);
+});
+setTimeout(() => document.querySelector(".sidebar a.current")?.scrollIntoView({ block: "center" }), 0);
+
+// попередній / наступний
+const prev = BOOK.chapters[BOOK.current - 1], next = BOOK.chapters[BOOK.current + 1];
+const short = t => { const m = t.match(/^((?:Розділ\s+\d+|Практикум|Екзамен|Додаток)\.\s*)?(.*)$/); return (m[1] || "") + m[2].split(/[.:]\s/)[0]; };
+const wide = document.getElementById("nav-wide"), narrow = document.getElementById("nav-narrow");
+if (prev && prev.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}" title="${short(prev.title)}">‹</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}"><small>‹ Попередній</small>${short(prev.title)}</a>`);
+} else narrow.insertAdjacentHTML("beforeend", "<span></span>");
+if (next && next.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}" title="${short(next.title)}">›</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}"><small>Наступний ›</small>${short(next.title)}</a>`);
+}
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowLeft" && prev?.href) location.href = prev.href;
+  if (e.key === "ArrowRight" && next?.href) location.href = next.href;
+});
+
+// прогрес читання, тінь панелі, активний підрозділ
+const menubar = document.getElementById("menubar");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  menubar.classList.toggle("scrolled", scrollY > 4);
+  let cur = -1;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+  sectionLinks.forEach((a, i) => a.classList.toggle("active", i === cur));
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// бічна панель
+const narrowScreen = () => innerWidth <= 900;
+if (localStorage.getItem("ptp:side") === "closed") document.body.classList.add("side-closed");
+document.getElementById("btn-side").onclick = () => {
+  if (narrowScreen()) { document.body.classList.toggle("side-open"); return; }
+  const closed = document.body.classList.toggle("side-closed");
+  localStorage.setItem("ptp:side", closed ? "closed" : "open");
+};
+document.getElementById("sidebar").addEventListener("click", e => {
+  if (narrowScreen() && e.target.closest("a")) document.body.classList.remove("side-open");
+});
+
+// пошук у розділі
+const searchBox = document.getElementById("search"), q = document.getElementById("q");
+let hits = [], hitIdx = -1;
+function clearHits() { root.querySelectorAll("mark.hit").forEach(m => m.replaceWith(m.textContent)); root.normalize(); hits = []; hitIdx = -1; }
+function find(text) {
+  clearHits();
+  if (text.length < 2) return;
+  const low = text.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    let i, node = n;
+    while ((i = node.textContent.toLowerCase().indexOf(low)) >= 0) {
+      const hit = node.splitText(i);
+      node = hit.splitText(text.length);
+      const mk = document.createElement("mark");
+      mk.className = "hit";
+      hit.replaceWith(mk);
+      mk.appendChild(hit);
+      hits.push(mk);
+    }
+  });
+}
+function jump() {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + 1) % hits.length;
+  const d = hits[hitIdx].closest("details");
+  if (d) d.open = true;
+  hits[hitIdx].scrollIntoView({ block: "center" });
+}
+q.addEventListener("input", () => { find(q.value.trim()); jump(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") jump(); if (e.key === "Escape") toggleSearch(false); });
+function toggleSearch(on) {
+  searchBox.classList.toggle("open", on);
+  if (on) { scrollTo({ top: 0 }); q.focus(); } else { q.value = ""; clearHits(); }
+}
+document.getElementById("btn-search").onclick = () => toggleSearch(!searchBox.classList.contains("open"));
+addEventListener("keydown", e => { if (e.key === "s" && !e.target.closest("input, textarea")) { e.preventDefault(); toggleSearch(true); } });
+
+document.getElementById("btn-print").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = true); print(); };
+
+
+
+// тема
+const pop = document.getElementById("theme-pop");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("hl-light").disabled = t === "dark";
+  document.getElementById("hl-dark").disabled = t !== "dark";
+  localStorage.setItem("ptp:theme", t);
+}
+setTheme(localStorage.getItem("ptp:theme") || "light");
+document.getElementById("btn-theme").onclick = e => { e.stopPropagation(); pop.classList.toggle("open"); };
+pop.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const had = document.querySelector(".mermaid") && b.dataset.t !== document.documentElement.dataset.theme;
+  setTheme(b.dataset.t);
+  pop.classList.remove("open");
+  if (had) location.reload();   // mermaid перемальовує схеми лише при завантаженні
+});
+addEventListener("click", () => pop.classList.remove("open"));
+
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "neutral",
+    themeVariables: { fontFamily: "PT Sans, sans-serif" } });
+  mermaid.run({ querySelector: ".mermaid" });
+}
+</script>
+</body>
+</html>

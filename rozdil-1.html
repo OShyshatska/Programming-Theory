@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу · Парадигми та технології програмування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<style>
+/* Розкладка в дусі mdBook / Rust Book (Brown); світла палітра «сіро-синя» */
+:root {
+  --bg: #ffffff; --side-bg: #f5f6f8; --text: #222733; --muted: #6b7280; --line: #e4e6eb;
+  --accent: #34405a; --link: #3b63b8; --mark: #8fa3c7; --hover: #eceef3;
+  --code-bg: #f6f7f9; --inline-bg: #eef0f3;
+  --c-abstract: #5b6b8c; --c-question: #5b6b8c; --c-success: #5b6b8c; --c-warning: #b0731c;
+  --c-tip: #5b6b8c; --c-example: #5b6b8c; --c-note: #5b6b8c;
+  --haskell: #7a68a8; --prolog: #c45f2c; --java: #3471b8;
+  --side-w: 300px;
+}
+[data-theme="dark"] {
+  --bg: #1f2430; --side-bg: #1a1f29; --text: #dfe3ea; --muted: #9aa3b5; --line: #323a4a;
+  --accent: #b9c6e0; --link: #8fb0f5; --mark: #7f93b8; --hover: #283041;
+  --code-bg: #262c39; --inline-bg: #2b3240;
+  --c-abstract: #a3b3d1; --c-question: #a3b3d1; --c-success: #a3b3d1; --c-warning: #e0b35a;
+  --c-tip: #a3b3d1; --c-example: #a3b3d1; --c-note: #a3b3d1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "PT Sans", "Open Sans", system-ui, sans-serif; }
+
+/* бічна панель зі змістом книги */
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--side-w); overflow-y: auto;
+  background: var(--side-bg); border-right: 1px solid var(--line); padding: 20px 0 40px; font-size: 14.5px; line-height: 1.45;
+  transition: transform .25s; z-index: 20; }
+.sidebar .book { padding: 0 22px 14px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a { display: flex; gap: 8px; padding: 6px 22px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a .num { color: var(--muted); min-width: 1.6em; }
+.sidebar a.current { color: var(--accent); font-weight: 700; border-left-color: var(--mark); background: var(--hover); }
+.sidebar ol.sections a { padding: 4px 22px 4px 50px; font-size: 13.5px; color: var(--muted); }
+.sidebar ol.sections a.h3 { padding-left: 64px; font-size: 13px; }
+.sidebar ol.sections a.active { color: var(--accent); font-weight: 700; }
+body.side-closed .sidebar { transform: translateX(-100%); }
+
+/* верхня панель */
+.page { margin-left: var(--side-w); transition: margin-left .25s; min-height: 100vh; }
+body.side-closed .page { margin-left: 0; }
+.menubar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px;
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.menubar.scrolled { border-bottom-color: var(--line); }
+.menubar button { width: 38px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; font-size: 18px; display: grid; place-items: center; }
+.menubar button:hover { background: var(--hover); color: var(--text); }
+.menubar .title { flex: 1; text-align: center; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--mark); width: 0; }
+.menu-pop { position: absolute; top: 46px; left: 96px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(20,30,60,.1); padding: 4px; display: none; }
+.menu-pop.open { display: block; }
+.menu-pop button { width: auto; height: auto; padding: 6px 16px; font-size: 14px; display: block; text-align: left; width: 100%; color: var(--text); }
+.search { display: none; padding: 8px 0 0; }
+.search.open { display: block; }
+.search input { width: 100%; font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); }
+mark.hit { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 2px; }
+
+/* основний текст */
+main { max-width: 750px; margin: 0 auto; padding: 12px 24px 80px; }
+main h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 24px; color: var(--accent); }
+main h2 { font-size: 1.5rem; line-height: 1.3; margin: 52px 0 14px; color: var(--accent); }
+main h3 { font-size: 1.18rem; margin: 34px 0 10px; color: var(--accent); }
+main h2 a.anchor, main h3 a.anchor { color: inherit; text-decoration: none; }
+main h2 a.anchor:hover::after, main h3 a.anchor:hover::after { content: " #"; color: var(--muted); }
+main hr { display: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.wikilink { border-bottom: 1px dashed var(--link); }
+a.wikilink:hover { text-decoration: none; }
+.wikilink-off { font-style: italic; }
+strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; display: block; overflow-x: auto; }
+th, td { padding: 7px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side-bg); font-weight: 700; }
+code { font-family: "PT Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  font-size: .87em; background: var(--inline-bg); padding: 1px 5px; border-radius: 4px; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* код */
+.code { position: relative; margin: 18px 0; background: var(--code-bg); border-radius: 6px; }
+.code pre { margin: 0; padding: 14px 18px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 14.5px; line-height: 1.6; }
+.code pre code.hljs { background: none; padding: 0; }
+.code .tools { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .15s; }
+.code:hover .tools { opacity: 1; }
+.code .lang { font-size: 12px; color: #fff; padding: 0 8px; border-radius: 999px; background: var(--muted); }
+.code .lang.haskell { background: var(--haskell); } .code .lang.prolog { background: var(--prolog); } .code .lang.java { background: var(--java); }
+.code .tools button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 5px; cursor: pointer;
+  font: 12px "PT Sans", sans-serif; padding: 2px 8px; }
+
+/* callout-и: тонка рамка, світлий фон */
+.callout { --c: var(--c-note); margin: 22px 0; border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line));
+  border-radius: 6px; background: color-mix(in srgb, var(--c) 4%, var(--bg)); }
+.callout > summary, .callout > .callout-title { list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; font-weight: 700; color: var(--c); font-size: 15.5px; }
+.callout > summary { cursor: pointer; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::after { content: "›"; margin-left: auto; font-size: 20px; line-height: 1; transition: transform .2s; }
+.callout[open] > summary::after { transform: rotate(90deg); }
+.callout[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--line)); }
+.callout .callout-body { padding: 4px 16px 6px; }
+.callout .callout-body > :first-child { margin-top: 8px; }
+.callout.abstract { --c: var(--c-abstract); } .callout.question { --c: var(--c-question); }
+.callout.success { --c: var(--c-success); } .callout.warning { --c: var(--c-warning); }
+.callout.tip { --c: var(--c-tip); } .callout.example { --c: var(--c-example); } .callout.note { --c: var(--c-note); }
+.callout.question > summary .badge { margin-left: 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* чекліст */
+li:has(> input[type=checkbox]) { list-style: none; margin-left: -20px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--c-success); vertical-align: -3px; margin-right: 8px; cursor: pointer; }
+li.done { color: var(--muted); text-decoration: line-through; }
+.mermaid { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 18px 0; text-align: center; }
+
+/* попередній / наступний розділ */
+.nav-wide a { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+  font-size: 42px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-wide a:hover { color: var(--accent); background: var(--hover); text-decoration: none; }
+.nav-wide .prev { left: calc(var(--side-w) + 8px); } body.side-closed .nav-wide .prev { left: 8px; }
+.nav-wide .next { right: 16px; }
+.nav-narrow { display: none; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.nav-narrow a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+.nav-narrow a.next { text-align: right; }
+.nav-narrow small { display: block; color: var(--muted); }
+@media (max-width: 1200px) { .nav-wide { display: none; } .nav-narrow { display: flex; } }
+@media (max-width: 900px) {
+  .page { margin-left: 0; }
+  body:not(.side-open) .sidebar { transform: translateX(-100%); }
+  body.side-open .sidebar { box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+@media print { .sidebar, .menubar, .nav-wide, .nav-narrow { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+  <div class="book"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+  <ol id="chapters"></ol>
+</nav>
+<div class="page">
+  <header class="menubar" id="menubar">
+    <button id="btn-side" title="Зміст книги">☰</button>
+    <button id="btn-theme" title="Тема">◐</button>
+    <button id="btn-search" title="Пошук у розділі">⌕</button>
+    <div class="menu-pop" id="theme-pop">
+      <button data-t="light">Світла</button>
+      <button data-t="dark">Темна</button>
+    </div>
+    <div class="title"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+    <button id="btn-print" title="Друк">⎙</button>
+    <div class="progress" id="progress"></div>
+  </header>
+  <main>
+    <div class="search" id="search"><input id="q" type="search" placeholder="Пошук у розділі… (Enter — наступний збіг)"></div>
+    <article id="content"></article>
+    <div class="nav-narrow" id="nav-narrow"></div>
+  </main>
+  <div class="nav-wide" id="nav-wide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/haskell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/prolog.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+const MD = "\n# Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу\n\n> [!abstract] Про цей розділ\n> **Після розділу ви зможете:**\n> - назвати основні концепції функціональної парадигми й показати їх на прикладах;\n> - працювати в GHCi: обчислювати вирази, дізнаватися типи, завантажувати файли;\n> - розрізняти елементарні й складені типи даних Haskell;\n> - визначати функції з сигнатурами типів, використовувати `where` і `let`;\n> - пояснити, що таке карінг і часткове застосування функції;\n> - переходити між інфіксною і префіксною формою операторів, записувати секції;\n> - писати умовні вирази (`if`, охоронні вирази, `case`) і правильно вирівнювати код.\n>\n> **Час:** ≈ 4 години самостійної роботи.\n> **Тема програми:** Тема 1. **Екзаменаційні питання:** 1, 2, 7, 8.\n> **Практикум:** підготовка до ЛП1 (списки) і до обчислення варіанту ЛП5.\n\n> [!question]- Вхідний міні-тест\n> 1. Яке значення має вираз `2 + 3 * 4` у математиці? А `(2 + 3) * 4`?\n> 2. Що таке тип даних? Назвіть кілька типів Java.\n> 3. Скільки аргументів має функція f(x, y) = x + y?\n> 4. Що поверне `7 / 2` в Java, якщо обидва числа — `int`?\n>\n> > [!success]- Відповіді\n> > 1. 14 і 20. У Haskell так само.\n> > 2. Тип — це множина значень разом з операціями над ними: `int`, `double`, `boolean`, `char`, `String`…\n> > 3. У математиці — два. У Haskell відповідь цікавіша: про це підрозділ 1.5.\n> > 4. `3` — цілочисельне ділення. У Haskell для цього є окрема функція `div`, а `/` завжди дає дробовий результат.\n\n---\n\n## 1.1. Основні концепції функціональної парадигми\n\nУ розділі 0 ми бачили, що функціональна програма — це вираз, а виконати її означає обчислити його значення. З цього випливає кілька ключових ідей.\n\n| Концепція | Що означає | Чим відрізняється від Java |\n|---|---|---|\n| **Чисті функції** | Результат залежить лише від аргументів; функція нічого не змінює «навколо» себе | Метод може змінювати поля, друкувати, читати файли |\n| **Незмінність даних** | Значення, раз створене, не змінюється; «змінити» список означає побудувати новий | Масиви й об'єкти зазвичай змінюються на місці |\n| **Прозорість посилань** | Вираз можна замінити його значенням, і сенс програми не зміниться | `x++` двічі дає різні результати |\n| **Функції — об'єкти першого класу** | Функцію можна передати аргументом, повернути як результат, зберегти в списку | Лямбди з'явилися лише в Java 8 |\n| **Вирази замість інструкцій** | Немає «команд»: навіть `if` — це вираз, що має значення | `if` — інструкція, значення не має |\n| **Строга статична типізація з виведенням типів** | Кожен вираз має тип, перевірений до запуску; типи часто можна не писати — компілятор виведе їх сам | Типи перевіряються, але виводяться рідко (`var`) |\n| **Ліниві обчислення** | Вираз обчислюється лише тоді, коли потрібне його значення | Аргументи обчислюються до виклику методу |\n\n**Haskell** — чиста функціональна мова, названа на честь логіка Гаскелла Каррі (Haskell Curry). Перший стандарт з'явився 1990 року; чинний стандарт — Haskell 2010. Основний компілятор — GHC (Glasgow Haskell Compiler); інтерактивне середовище — GHCi.\n\n> [!info]- Теоретична основа: λ-числення\n> Формальна семантика функціональних програм спирається на **λ-числення** Алонзо Черча (1930-ті) — числення анонімних функцій. Кілька ідей звідти ви впізнаватимете впродовж курсу:\n> - **β-редукція** — підстановка аргументу в тіло функції; саме так «обчислюється» застосування функції (розділ 2, обчислення як переписування рівнянь);\n> - різні **стратегії редукції**: «енергійна» (спершу аргументи) і «лінива» (аргумент — лише коли потрібен); Haskell обирає ліниву (розділ 6);\n> - **теорема про нерухому точку** пояснює, чому рекурсивні рівняння взагалі визначають функцію — і перегукується з ітерацією до нерухомої точки в задачах про граматики;\n> - досить розглядати лише функції **одного** аргументу — решту дає карінг (розділ 1.5).\n\n### Сигнатура як обіцянка: повні й часткові функції\n\n**Сигнатура** функції — її ім'я, типи аргументів і тип результату. Це обіцянка тому, хто функцію викликає: «дай мені такі значення — отримаєш таке». Компілятор стежить за типами, але не за тим, чи виконується обіцянка для **кожного** допустимого аргументу. Чотири методи з програми для деканату:\n\n```java\nstatic int toMinutes(int h, int m)  { return h * 60 + m; }\nstatic int roomNumber(String room)  { return Integer.parseInt(room); }\nstatic int average(int[] marks)     { return Arrays.stream(marks).sum() / marks.length; }\nstatic void closeSemester(Journal journal) { journal.lock(); }\n```\n\n- `toMinutes` дає число для будь-якої пари цілих. Функцію, визначену для всіх значень своїх типів, називають **повною** (total).\n- `roomNumber` працює для `\"305\"`, а для `\"актова зала\"` кидає `NumberFormatException`.\n- `average` на порожньому масиві ділить на нуль і кидає `ArithmeticException`. Як і попередня, це **часткова** функція (partial): для деяких аргументів результату немає, але з типу цього не видно.\n- `closeSemester` нічого не повертає, тож увесь її зміст — у зміні журналу. Тип `void` не каже, що саме зміниться.\n\nУ Haskell функції без результату не буває, а часткову функцію зазвичай роблять повною, записавши можливу відсутність результату в типі: `Maybe` (розділи 5, 7). Проте мова не забороняє часткових функцій. Найвідоміша — `head :: [a] -> a`: на порожньому списку вона завершується помилкою. До неї ми ще повернемося.\n\n> [!note] Зв'язок з «Теорією програмування»\n> Часткові функції вам знайомі: [смисл програми](https://oshyshatska.github.io/Programming-Theory/semantyky.html#s2) там — часткова функція на станах, не визначена, зокрема, коли програма зациклюється. У Haskell нескінченне обчислення теж вважають відсутнім значенням і позначають ⊥.\n\n### Чисті функції та побічні ефекти\n\nОцінка за курс — бали за семестр плюс заохочувальні бали, але не більше 100. Напишемо клас, у якому заохочення задають окремо:\n\n```java\nclass Grader {\n    private int extra = 0;\n    private int calls = 0;\n\n    void setExtra(int points) { extra = points; }\n\n    int finalGrade(int points) {\n        calls++;\n        return Math.min(100, points + extra);\n    }\n}\n```\n\nЗдається, `finalGrade` — функція від балів. Перевіримо:\n\n```java\nGrader g = new Grader();\nSystem.out.println(g.finalGrade(85));   // 85\ng.setExtra(10);                         // десь в іншому модулі\nSystem.out.println(g.finalGrade(85));   // 95\n```\n\nТой самий виклик дав різні результати. Щоб зрозуміти рядок `g.finalGrade(85)`, треба знати всю історію об'єкта: хто, коли і в якому потоці викликав `setExtra`. Тест, що проходить окремо, може впасти після іншого тесту. Крім того, кожен виклик непомітно змінює `calls`.\n\nНазвемо те, чого бракує. Функція **чиста**, якщо:\n\n1. **результат визначають самі аргументи** — для однакових аргументів він завжди однаковий;\n2. **обчислення не має побічних ефектів** — крім результату, функція не лишає по собі жодних слідів.\n\n**Побічний ефект** — це зміна поля чи змінної, друк, запис у файл, мережевий запит, кидання винятку. Метод `finalGrade` порушує обидві умови: читає `extra` і змінює `calls`. Щоб виправити першу, зробимо прихований вхід явним — аргументом. Лічильник викликів до оцінки не стосується, тож приберемо його. У Haskell:\n\n```haskell\nfinalGrade :: Int -> Int -> Int\nfinalGrade extra points = min 100 (points + extra)\n```\n\n```\nghci> finalGrade 0 85\n85\nghci> finalGrade 10 85\n95\nghci> finalGrade 10 97\n100\n```\n\nТепер усе, від чого залежить оцінка, видно в самому виклику.\n\nЧиста функція поводиться, як функція в математиці. Якщо `finalGrade 10 85` дорівнює 95, то вираз `finalGrade 10 85 + finalGrade 10 85` можна замінити на `95 + 95` або обчислити виклик один раз і взяти подвоєне значення — сенс програми не зміниться. Цю властивість називають **прозорістю посилань** (referential transparency). Для Java-версії така заміна небезпечна: разом із викликом зник би і його побічний ефект.\n\n> [!note] Чистоту перевіряє компілятор\n> Додати до методу Java рядок, що пише в журнал чи базу даних, можна будь-коли, і сигнатура `int finalGrade(int points)` цього не покаже. У Haskell функція типу `Int -> Int -> Int` не може нічого надрукувати чи прочитати з файлу: дії із зовнішнім світом мають окремий тип `IO` (розділ 7), і компілятор не дасть видати їх за звичайне число.\n\n> [!tip] Чому «чиста» — це добре\n> Чисту функцію легко тестувати (достатньо перевірити пари «аргумент — результат»), легко розуміти (не треба тримати в голові стан програми — усе видно із сигнатури) і безпечно виконувати паралельно. Вона робить рівно одну справу. Ціна — інший спосіб мислення: замість «змінити змінну» доводиться «обчислити нове значення».\n\n> [!example] Вправа 1.1. Чиста чи ні?\n> Які з цих методів Java чисті? Для нечистих назвіть порушену умову.\n> ```java\n> static int area(int a, int b)         { return a * b; }\n> static long millisLeft(long deadline) { return deadline - System.currentTimeMillis(); }\n> static void sortMarks(int[] marks)    { Arrays.sort(marks); }\n> static int lastDigit(int n)           { System.out.println(\"n = \" + n); return n % 10; }\n> ```\n> Додатково: бібліотека бере пеню за прострочену книгу. Перші 14 днів — безкоштовно, з 15-го по 30-й день — 2 грн за кожен день понад 14, далі — 50 грн. В ООП-версії кількість днів була полем, яке щодня збільшував метод `nextDay`, а суму зберігали в іншому полі. Напишіть чисту функцію.\n>\n> > [!success]- Відповіді\n> > - `area` — чиста.\n> > - `millisLeft` — ні: результат залежить від годинника, а не лише від аргументу.\n> > - `sortMarks` — ні: змінює масив, який належить тому, хто викликав метод.\n> > - `lastDigit` — ні: результат визначено аргументом, але друк — побічний ефект.\n> >\n> > Пеня залежить лише від кількості днів, тож зберігати нічого не треба (охоронні вирази — у 1.7):\n> > ```haskell\n> > fine :: Int -> Int\n> > fine days\n> >   | days <= 14 = 0\n> >   | days <= 30 = 2 * (days - 14)\n> >   | otherwise  = 50\n> > ```\n> > `fine 10` = 0, `fine 20` = 12, `fine 45` = 50.\n\n---\n\n## 1.2. GHCi як калькулятор\n\nЗапустіть `ghci` у терміналі. Запрошення `ghci>` означає, що GHCi чекає на вираз:\n\n```\nghci> 2 + 3 * 4\n14\nghci> (2 + 3) * 4\n20\nghci> 2 ^ 10\n1024\nghci> 7 / 2\n3.5\nghci> 7 `div` 2\n3\nghci> 7 `mod` 2\n1\nghci> max 3 7\n7\n```\n\nЗверніть увагу на два моменти.\n\n**Ділення.** `/` — завжди дробове ділення. Для цілих чисел є `div` (частка) і `mod` (остача). Для від'ємних чисел є ще `quot` і `rem`, що поводяться як у C і Java:\n\n```\nghci> (-7) `div` 2\n-4\nghci> (-7) `mod` 2\n1\nghci> (-7) `rem` 2\n-1\n```\n\n`div` округлює до мінус нескінченності, тому остача `mod` має знак дільника. Для задач практикуму про «числа вигляду 3k + 1» це саме те, що потрібно.\n\n**Застосування функції — без дужок і з найвищим пріоритетом.** У Haskell пишуть `max 3 7`, а не `max(3, 7)`. І застосування функції «зв'язує» сильніше за будь-який оператор:\n\n```\nghci> square 3 + 1      -- це (square 3) + 1\n10\nghci> square (3 + 1)\n16\n```\n\n(функцію `square` ми визначимо в підрозділі 1.4).\n\n> [!warning] Пастка: від'ємні числа як аргументи\n> `f -3` Haskell читає як `f - 3`: «від функції `f` відняти 3». Повідомлення GHC виглядає лякаюче:\n> ```\n> • No instance for ‘Num (Int -> Int)’ arising from a use of ‘-’\n>     (maybe you haven't applied a function to enough arguments?)\n> ```\n> Правильно: `f (-3)`. Від'ємні аргументи завжди беріть у дужки.\n\n> [!example] Вправа 1.2. Передбачте результат\n> 1. `10 - 2 - 3`\n> 2. `2 ^ 3 ^ 2`\n> 3. ``17 `mod` 5 + 17 `div` 5``\n> 4. `max 2 5 * 10`\n> 5. ``(-17) `div` 5``\n>\n> > [!success]- Відповіді\n> > 1. `5` — віднімання ліво-асоціативне: `(10 - 2) - 3`.\n> > 2. `512` — піднесення до степеня право-асоціативне: `2 ^ (3 ^ 2) = 2 ^ 9`.\n> > 3. `2 + 3 = 5`.\n> > 4. `50` — спершу застосування функції `max 2 5 = 5`, потім множення.\n> > 5. `-4` — округлення до мінус нескінченності: −3,4 → −4.\n\n---\n\n## 1.3. Типи даних\n\nКожен вираз у Haskell має **тип**. Команда `:t` (`:type`) показує його:\n\n```\nghci> :t 'a'\n'a' :: Char\nghci> :t \"abc\"\n\"abc\" :: String\nghci> :t True\nTrue :: Bool\n```\n\nЗапис `вираз :: Тип` читається «вираз має тип Тип».\n\n### Елементарні типи\n\n| Тип | Значення | Приклади |\n|---|---|---|\n| `Int` | Цілі числа фіксованого розміру (64 біти) | `42`, `-7` |\n| `Integer` | Цілі числа довільної довжини | `2 ^ 100` |\n| `Double` | Дійсні числа подвійної точності | `3.14`, `1.0e-3` |\n| `Float` | Дійсні числа одинарної точності | — (використовується рідко) |\n| `Char` | Символ Unicode | `'a'`, `'ї'`, `'\\n'` |\n| `Bool` | Логічні значення | `True`, `False` |\n\nРізниця між `Int` та `Integer` важлива:\n\n```\nghci> 2 ^ 64 :: Int\n0\nghci> 2 ^ 64 :: Integer\n18446744073709551616\nghci> product [1..25] :: Int\n7034535277573963776\nghci> product [1..25] :: Integer\n15511210043330985984000000\n```\n\n`Int` мовчки переповнюється. Для факторіалів і великих степенів (вони з'являться в задачах ЛП2) використовуйте `Integer`.\n\n> [!note] Чому `:t 42` дає дивну відповідь\n> ```\n> ghci> :t 42\n> 42 :: Num a => a\n> ```\n> Числовий літерал може мати будь-який числовий тип: `Int`, `Integer`, `Double`… Запис `Num a => a` означає «тип `a`, який належить до класу числових типів `Num`». Класи типів — тема розділу 3; поки достатньо читати це як «якесь число».\n\n### Складені типи: кортежі та списки\n\n**Кортеж** — фіксована кількість значень, можливо різних типів:\n\n```\nghci> :t ('a', True)\n('a', True) :: (Char, Bool)\nghci> fst (1, 'a')\n1\nghci> snd (1, 'a')\n'a'\n```\n\n**Список** — довільна кількість значень **одного** типу:\n\n```\nghci> :t [True, False, True]\n[True, False, True] :: [Bool]\nghci> 1 : [2, 3]          -- «приєднати» елемент на початок\n[1,2,3]\nghci> [1, 2] ++ [3]       -- з'єднати два списки\n[1,2,3]\nghci> head [5, 6, 7]      -- перший елемент\n5\nghci> tail [5, 6, 7]      -- усе, крім першого\n[6,7]\nghci> [5, 6, 7] !! 1      -- елемент за індексом (з нуля)\n6\nghci> length [5, 6, 7]\n3\nghci> null []             -- чи порожній?\nTrue\nghci> reverse \"abc\"\n\"cba\"\nghci> take 2 [5, 6, 7]\n[5,6]\nghci> drop 2 [5, 6, 7]\n[7]\nghci> elem 6 [5, 6, 7]    -- чи входить?\nTrue\n```\n\n**Діапазони** (арифметичні послідовності):\n\n```\nghci> [1..10]\n[1,2,3,4,5,6,7,8,9,10]\nghci> [2,4..20]\n[2,4,6,8,10,12,14,16,18,20]\nghci> [10,8..1]\n[10,8,6,4,2]\nghci> ['a'..'e']\n\"abcde\"\n```\n\n**Рядок — це список символів:** `String` — лише інша назва для `[Char]`. Тому `reverse`, `length`, `take` працюють і з рядками.\n\n| | Кортеж | Список |\n|---|---|---|\n| Кількість елементів | Фіксована, входить у тип: `(Int, Char)` ≠ `(Int, Char, Bool)` | Будь-яка; тип не залежить від довжини |\n| Типи елементів | Можуть бути різними | Усі однакові |\n| Типове використання | «Запис» з кількох полів, кілька результатів функції | Послідовність однорідних даних |\n\n> [!warning] Пастки\n> - `[1, 'a']` — помилка типів: елементи списку мають бути одного типу. Для різнотипних значень використовуйте кортеж.\n> - `head []` — помилка під час виконання. Перш ніж брати голову, переконайтеся, що список непорожній (у розділі 2 ми робитимемо це зіставленням зі зразком). Детальніше — у врізці нижче.\n> - `!!` рахує з нуля, а в умовах практикуму позиції рахуються **з одиниці**. Будьте уважні в задачах ЛП1 про «позиції входжень».\n\n> [!note] Не всюди визначені функції і `error`\n> `head`, `tail`, `last`, `init`, `!!` визначені не для всіх аргументів — це **часткові** функції. Подивіться, як `head` записано у стандартному модулі `Prelude` (файл `Prelude.hs` зі звіту Haskell 2010):\n> ```haskell\n> head       :: [a] -> a\n> head (x:_) =  x\n> head []    =  error \"Prelude.head: empty list\"\n> ```\n> Функція `error :: String -> a` перериває обчислення з повідомленням. Її тип «повертає будь-що» — тому `error` можна поставити в будь-яку гілку. Так само можна позначати «заборонені» випадки у власних функціях:\n> ```haskell\n> safeDiv :: Int -> Int -> Int\n> safeDiv x y = if y == 0 then error \"safeDiv: ділення на нуль\" else x `div` y\n> ```\n> ```\n> ghci> safeDiv 7 0\n> *** Exception: safeDiv: ділення на нуль\n> CallStack (from HasCallStack):\n>   error, called at Err.hs:2:30 in main:Main\n> ```\n> `error` — крайній засіб: програма аварійно завершується. Кращий спосіб — повернути значення типу `Maybe` (розділи 5 і 7, задачі ЛП5).\n\n> [!example] Вправа 1.3. Визначте тип або знайдіть помилку\n> 1. `('x', \"x\")`\n> 2. `[(1, True), (2, False)]`\n> 3. `[[1, 2], [3]]`\n> 4. `[1, [2]]`\n> 5. `(\"a\", ['b'])`\n>\n> > [!success]- Відповіді\n> > 1. `(Char, String)` — `'x'` — символ, `\"x\"` — рядок.\n> > 2. `[(Integer, Bool)]` (точніше, `Num a => [(a, Bool)]`) — список пар.\n> > 3. Список списків чисел: `Num a => [[a]]`. Внутрішні списки можуть мати різну довжину.\n> > 4. Помилка: число і список в одному списку.\n> > 5. `(String, String)` — бо `['b']` і є рядок `\"b\"`.\n\n---\n\n## 1.4. Визначення функцій\n\nФункції пишуть у файлі з розширенням `.hs` і завантажують у GHCi командою `:l`. Створіть файл `Ch1.hs`:\n\n```haskell\nmodule Ch1 where\n\nsquare :: Int -> Int\nsquare x = x * x\n\naverage :: [Int] -> Double\naverage xs = fromIntegral (sum xs) / fromIntegral (length xs)\n```\n\nКожне визначення складається з двох частин:\n- **сигнатура типу** `square :: Int -> Int` — «`square` — функція з `Int` в `Int`»;\n- **рівняння** `square x = x * x` — «`square` від `x` дорівнює `x * x`».\n\nЦе саме **рівняння**, а не присвоєння: ліву частину завжди можна замінити правою. Обчислення `square (3 + 1)` — це послідовність таких замін:\n\n```\nsquare (3 + 1)\n= (3 + 1) * (3 + 1)\n= 4 * 4\n= 16\n```\n\nСигнатуру можна не писати — GHC виведе тип сам. Але **пишіть її завжди**: це документація, і помилки типів стають зрозумілішими. Критерії оцінювання лабораторних окремо оцінюють роботу з типами (30 %).\n\n> [!warning] Пастка: `Int` і `Double` не змішуються самі\n> `sum xs / length xs` не скомпілюється: `sum xs` і `length xs` — цілі, а `/` вимагає дробових чисел. Haskell ніколи не перетворює числа неявно. `fromIntegral` явно перетворює ціле число в будь-який числовий тип.\n\n### Локальні визначення: `where` і `let`\n\nДопоміжні значення можна назвати двома способами:\n\n```haskell\nhypotenuse :: Double -> Double -> Double\nhypotenuse a b = sqrt (a2 + b2)\n  where\n    a2 = a * a\n    b2 = b * b\n\ncylinderArea :: Double -> Double -> Double\ncylinderArea r h =\n  let side = 2 * pi * r * h\n      base = pi * r ^ 2\n  in  side + 2 * base\n```\n\n- `where` пишуть **після** виразу: спершу головна думка, потім деталі. Так найчастіше пишуть у Haskell.\n- `let … in …` — сам по собі вираз: спершу визначення, потім результат.\n\nОбидва визначення — не «змінні»: `a2` не можна змінити, це просто ім'я для значення.\n\n```\nghci> :l Ch1.hs\nghci> hypotenuse 3 4\n5.0\nghci> average [1, 2, 3, 4]\n2.5\n```\n\nПісля змін у файлі виконайте `:r` (`:reload`).\n\n> [!example] Вправа 1.4. Напишіть функції\n> 1. `cube :: Int -> Int` — куб числа.\n> 2. `isEven :: Int -> Bool` — чи парне число (без вбудованої `even`).\n> 3. `circleArea :: Double -> Double` — площа круга (константа `pi` вбудована).\n> 4. `max3 :: Int -> Int -> Int -> Int` — найбільше з трьох чисел (використайте `max`).\n>\n> > [!success]- Розв'язки\n> > ```haskell\n> > cube :: Int -> Int\n> > cube x = x * x * x\n> >\n> > isEven :: Int -> Bool\n> > isEven n = n `mod` 2 == 0\n> >\n> > circleArea :: Double -> Double\n> > circleArea r = pi * r * r\n> >\n> > max3 :: Int -> Int -> Int -> Int\n> > max3 a b c = max a (max b c)\n> > ```\n\n---\n\n## 1.5. Типи функцій і карінг\n\nПодивимося на функцію двох аргументів:\n\n```haskell\nadd :: Int -> Int -> Int\nadd x y = x + y\n```\n\nТип `Int -> Int -> Int` читається з урахуванням того, що стрілка `->` **право-асоціативна**:\n\n```\nInt -> Int -> Int   =   Int -> (Int -> Int)\n```\n\nТобто `add` — функція **одного** аргументу, яка повертає **функцію** одного аргументу. Застосування, навпаки, **ліво-асоціативне**:\n\n```\nadd 2 3   =   (add 2) 3\n```\n\n`add 2` — це вже готова функція «додати 2», і її можна використати окремо:\n\n```\nghci> :t add\nadd :: Int -> Int -> Int\nghci> :t add 1\nadd 1 :: Int -> Int\n```\n\nТакий спосіб подавати функції кількох аргументів називається **карінгом** (currying), на честь Гаскелла Каррі. Сам прийом раніше описав Мойсей Шейнфінкель (1924), тому зрідка трапляється й назва «шейнфінкелізація». А застосування функції до частини аргументів — **частковим застосуванням**:\n\n```haskell\ninc :: Int -> Int\ninc = add 1\n```\n\n```\nghci> inc 41\n42\n```\n\n### Каріровані та кортежні функції\n\nФункцію «двох аргументів» можна записати й інакше — як функцію одного аргументу-пари:\n\n```haskell\naddPair :: (Int, Int) -> Int\naddPair (x, y) = x + y\n```\n\n| | Карірована форма | Кортежна форма |\n|---|---|---|\n| Тип | `Int -> Int -> Int` | `(Int, Int) -> Int` |\n| Виклик | `add 2 3` | `addPair (2, 3)` |\n| Часткове застосування | `add 2` — функція | неможливе |\n| Коли використовувати | Майже завжди (стиль Haskell) | Коли дані вже є парою |\n\nМіж цими формами є стандартні перетворювачі `curry` та `uncurry` — їх розберемо в розділі 4.\n\n> [!tip] Навіщо це потрібно\n> Часткове застосування дає змогу «виготовляти» нові функції з наявних без жодного нового рівняння. У розділі 4 ви побачите, як `map (add 1) [1, 2, 3]` додає 1 до кожного елемента списку — без циклів і без лямбд.\n\n> [!example] Вправа 1.5. Типи часткових застосувань\n> Нехай `f :: Int -> Bool -> Char -> String`. Який тип мають вирази?\n> 1. `f 1`\n> 2. `f 1 True`\n> 3. `f 1 True 'x'`\n> 4. `f True`\n>\n> > [!success]- Відповіді\n> > 1. `Bool -> Char -> String`\n> > 2. `Char -> String`\n> > 3. `String`\n> > 4. Помилка типів: першим аргументом має бути `Int`, а не `Bool`.\n\n---\n\n## 1.6. Оператори й бінарні функції\n\nОператор у Haskell — це звичайна бінарна функція, ім'я якої складається із символів і записується між аргументами (**інфіксно**). Будь-яку бінарну функцію можна записати в обох формах:\n\n| Перетворення | Запис | Приклад |\n|---|---|---|\n| Оператор → префіксна функція | у дужках | `(+) 2 3` = `2 + 3` |\n| Функція → інфіксний оператор | у зворотних лапках | ``7 `div` 2`` = `div 7 2` |\n\n```\nghci> (+) 2 3\n5\nghci> :t (+)\n(+) :: Num a => a -> a -> a\nghci> div 7 2\n3\nghci> 7 `div` 2\n3\n```\n\n### Секції\n\nОскільки оператор — карірована функція, його можна частково застосувати, зафіксувавши лівий **або** правий аргумент. Такі вирази називаються **секціями**, або **січеннями** (sections):\n\n```\nghci> (2 ^) 10        -- 2 ^ 10: зафіксовано лівий аргумент\n1024\nghci> (^ 2) 10        -- 10 ^ 2: зафіксовано правий аргумент\n100\nghci> (`div` 2) 7     -- 7 `div` 2\n3\nghci> (2 `div`) 7     -- 2 `div` 7\n0\n```\n\n> [!warning] Пастка: секція з мінусом\n> `(- 1)` — це не «функція відняти 1», а число −1. Для віднімання є `subtract`:\n> ```\n> ghci> (subtract 1) 10\n> 9\n> ```\n\n### Власні оператори\n\nОператор можна визначити так само, як функцію. Наприклад, «конвеєр», що передає значення у функцію:\n\n```haskell\n(|>) :: Int -> (Int -> Int) -> Int\nx |> f = f x\ninfixl 1 |>\n```\n\n```\nghci> 3 |> square |> inc\n10\n```\n\nРядок `infixl 1 |>` задає асоціативність (ліва) і пріоритет (1 — низький; застосування функції має найвищий пріоритет, 10). У стандартній бібліотеці є схожі оператори `$` і `.` — їх розберемо в розділі 4.\n\n> [!example] Вправа 1.6. Перепишіть в іншій формі\n> 1. `mod 17 5` — в інфіксній формі.\n> 2. `3 * 4` — у префіксній формі.\n> 3. Функцію «поділити навпіл» (цілочисельно) — як секцію.\n> 4. Функцію «чи більше за 10?» — як секцію.\n>\n> > [!success]- Відповіді\n> > 1. ``17 `mod` 5``\n> > 2. `(*) 3 4`\n> > 3. ``(`div` 2)``\n> > 4. `(> 10)` — бо `(> 10) x` = `x > 10`. Зверніть увагу: `(10 >)` означає протилежне — «10 більше за x».\n\n---\n\n## 1.7. Умовні вирази\n\n### `if-then-else`\n\nУ Haskell `if` — це **вираз**: він має значення, тому гілка `else` обов'язкова, а обидві гілки мають бути одного типу.\n\n```haskell\nabsVal :: Int -> Int\nabsVal x = if x < 0 then negate x else x\n```\n\nБез `else` GHC видасть: `parse error (possibly incorrect indentation or mismatched brackets)`.\n\n### Охоронні вирази (guards)\n\nКоли варіантів більше двох, зручніше охоронні вирази:\n\n```haskell\ngrade :: Int -> String\ngrade score\n  | score >= 90 = \"Відмінно\"\n  | score >= 75 = \"Добре\"\n  | score >= 60 = \"Задовільно\"\n  | otherwise   = \"Незадовільно\"\n```\n\nУмови перевіряються згори вниз; спрацьовує перша істинна. `otherwise` — просто інша назва для `True`, «усі інші випадки».\n\n> [!warning] Пастка: кирилиця в GHCi\n> ```\n> ghci> grade 80\n> \"\\1044\\1086\\1073\\1088\\1077\"\n> ghci> putStrLn (grade 80)\n> Добре\n> ```\n> GHCi показує рядки через функцію `show`, яка записує не-ASCII символи кодами. Рядок при цьому правильний — щоб побачити його «по-людськи», виведіть його через `putStrLn`.\n\n### `case`\n\n`case` вибирає гілку за **значенням** виразу:\n\n```haskell\ndayType :: Int -> String\ndayType d = case d of\n  6 -> \"вихідний\"\n  7 -> \"вихідний\"\n  _ -> \"робочий\"\n```\n\nСимвол `_` означає «будь-яке значення». Справжня сила `case` — у зіставленні зі зразком структур даних (розділи 2 і 5).\n\n| Конструкція | Коли використовувати |\n|---|---|\n| `if-then-else` | Два варіанти, проста умова |\n| Охоронні вирази | Кілька варіантів за умовами (`>`, `<`, `elem`…) |\n| `case` | Вибір за конкретними значеннями або формою даних |\n\n> [!example]- Погляд наперед: факторіал п'ятьма способами\n> Ось одна функція, записана всіма конструкціями цього розділу, — і ще одним способом, кількома рівняннями, з якого почнеться розділ 2. Функція викликає сама себе — це рекурсія, теж тема розділу 2.\n> ```haskell\n> fact1, fact2, fact3, fact4, fact5 :: Integer -> Integer\n>\n> fact1 n = if n == 0 then 1 else n * fact1 (n - 1)\n>\n> fact2 n\n>   | n == 0    = 1\n>   | otherwise = n * fact2 (n - 1)\n>\n> fact3 n = case n == 0 of\n>   True  -> 1\n>   False -> n * fact3 (n - 1)\n>\n> fact4 n = case n of\n>   0 -> 1\n>   _ -> n * fact4 (n - 1)\n>\n> fact5 0 = 1\n> fact5 n = n * fact5 (n - 1)\n> ```\n> ```\n> ghci> map ($ 10) [fact1, fact2, fact3, fact4, fact5]\n> [3628800,3628800,3628800,3628800,3628800]\n> ```\n> Подумайте: що станеться з кожною з них для `n = -1`?\n\n> [!example] Вправа 1.7. Напишіть функції\n> 1. `signum' :: Int -> Int` — знак числа: 1, −1 або 0 (охоронними виразами).\n> 2. `ects :: Int -> Char` — літера шкали ECTS: A (90–100), B (82–89), C (74–81), D (64–73), E (60–63), F (менше 60).\n>\n> > [!success]- Розв'язки\n> > ```haskell\n> > signum' :: Int -> Int\n> > signum' x\n> >   | x > 0     = 1\n> >   | x < 0     = -1\n> >   | otherwise = 0\n> >\n> > ects :: Int -> Char\n> > ects s\n> >   | s >= 90   = 'A'\n> >   | s >= 82   = 'B'\n> >   | s >= 74   = 'C'\n> >   | s >= 64   = 'D'\n> >   | s >= 60   = 'E'\n> >   | otherwise = 'F'\n> > ```\n> > Порядок умов важливий: якби першою стояла `s >= 60`, усі оцінки від 60 стали б «E».\n\n---\n\n## 1.8. Двовимірна структуризація (layout rule)\n\nУ Haskell **відступи — частина синтаксису**. Блоки після `where`, `let`, `of` (і `do`, розділ 7) визначаються вирівнюванням: усі визначення блоку мають починатися в **одному стовпчику**.\n\n```haskell\nhypotenuse a b = sqrt (a2 + b2)\n  where\n    a2 = a * a      -- стовпчик 5\n    b2 = b * b      -- той самий стовпчик: новий рядок блоку\n```\n\nЦе правило називають **двовимірною структуризацією** (layout rule): компілятор сам розставляє фігурні дужки й крапки з комою за відступами. Те саме можна записати явно:\n\n```haskell\nhyp2 a b = sqrt (a2 + b2) where { a2 = a * a; b2 = b * b }\n```\n\nЯвні дужки трапляються рідко, але корисно знати, що відступи — лише зручніший запис тієї самої структури.\n\n**Правила, яких достатньо на практиці:**\n1. Визначення верхнього рівня починаються з першого стовпчика.\n2. Продовження визначення пишеться з відступом праворуч.\n3. Усі рядки одного блоку (`where`, `let`, гілки `case`, охоронні вирази) вирівнюються по одному стовпчику.\n4. Використовуйте **пробіли, а не табуляцію**.\n\n> [!warning] Пастка: зсув на один пробіл\n> ```haskell\n>   where\n>     a2 = a * a\n>      b2 = b * b\n> ```\n> Рядок `b2` зсунуто на один пробіл праворуч, тож GHC вважає його продовженням рядка `a2` і повідомляє:\n> ```\n> Bad.hs:7:9: error: [GHC-58481] parse error on input ‘=’\n> ```\n> Якщо бачите `parse error` у «правильному» коді — першим ділом перевірте вирівнювання.\n\n---\n\n## 1.9. Тестування функцій\n\n### Тести-приклади\n\nЯк і в розділі 0, найпростіший спосіб — список логічних перевірок:\n\n```haskell\ntests :: [Bool]\ntests =\n  [ square 5 == 25\n  , add 2 3 == 5\n  , addPair (2, 3) == 5\n  , inc 41 == 42\n  , hypotenuse 3 4 == 5\n  , signum' (-7) == -1\n  , grade 90 == \"Відмінно\"\n  , grade 59 == \"Незадовільно\"\n  ]\n```\n\n```\nghci> and tests\nTrue\n```\n\nЗвертайте увагу на **межі**: `grade 90` і `grade 89`, `grade 60` і `grade 59` — саме там найчастіше бувають помилки.\n\n### Тести-властивості\n\nКрім окремих прикладів, можна перевіряти **властивості**, що мають виконуватися для всіх аргументів. Наприклад, «квадрат числа невід'ємний» і «модуль від модуля — це модуль»:\n\n```haskell\nprop_squareNonNeg :: Int -> Bool\nprop_squareNonNeg x = square x >= 0\n\nprop_absIdem :: Int -> Bool\nprop_absIdem x = absVal (absVal x) == absVal x\n```\n\nПеревіримо їх на тисячах значень:\n\n```\nghci> all prop_squareNonNeg [-1000 .. 1000]\nTrue\nghci> prop_squareNonNeg 3037000500\nFalse\nghci> square 3037000500\n-9223372036709301616\n```\n\nВластивість виконується на малих числах, але для великих `Int` переповнюється, і квадрат стає від'ємним. Тест-властивість знайшов помилку, про яку ми й не думали.\n\n> [!tip] QuickCheck\n> Бібліотека **QuickCheck** робить те саме автоматично: сама генерує сотні випадкових аргументів і, знайшовши контрприклад, спрощує його. Встановлення і запуск:\n> ```\n> cabal install --lib QuickCheck\n> ghci> import Test.QuickCheck\n> ghci> quickCheck prop_absIdem\n> +++ OK, passed 100 tests.\n> ```\n> Детальніше про QuickCheck — у розділі 3, коли ми розберемося з класами типів, на яких він побудований.\n\n---\n\n## 1.10. До практикуму: перші кроки до варіанту ЛП5\n\nУ розділі 0 ви обчислювали варіант для ЛП5 вручну. Першу частину алгоритму — три останні цифри числа 421 · n — вже можна запрограмувати:\n\n```haskell\nlastDigits :: Int -> (Int, Int, Int)\nlastDigits n = (d `div` 100 `mod` 10, d `div` 10 `mod` 10, d `mod` 10)\n  where d = 421 * n\n```\n\n```\nghci> lastDigits 3\n(2,6,3)\nghci> lastDigits 19\n(9,9,9)\n```\n\nТут використано все з цього розділу: сигнатуру, кортеж як результат, інфіксні `div` і `mod`, `where`. Усунення повторів у трійці потребує розбору випадків і рекурсії — це задача розділу 2.\n\n> [!tip] Як розділ 1 готує до ЛП1\n> Задачі ЛП1 — про списки. Уже зараз ви знаєте функції `length`, `elem`, `take`, `drop`, `reverse`, `!!`, діапазони і вмієте писати умови. Спробуйте розв'язати свою задачу ЛП1 «на папері»: які функції знадобляться? Рекурсію, якої бракує, додамо в розділі 2.\n\n---\n\n## Підсумок\n\n- Функціональна парадигма: **чисті функції, незмінні дані, прозорість посилань, функції першого класу, вирази замість інструкцій, строга типізація з виведенням типів, лінивість**.\n- **Чиста функція:** результат визначають самі аргументи, а побічних ефектів немає. Виклик такої функції можна замінити її результатом (прозорість посилань). **Повна** функція визначена для всіх аргументів свого типу, **часткова** — не для всіх.\n- Застосування функції пишеться без дужок (`f x y`) і має найвищий пріоритет. Від'ємні аргументи беруться в дужки.\n- Елементарні типи: `Int`, `Integer`, `Double`, `Float`, `Char`, `Bool`. Складені: кортежі `(a, b)` і списки `[a]`; `String = [Char]`.\n- Функцію визначають сигнатурою і рівняннями; допоміжні імена — через `where` або `let`.\n- **Карінг:** `a -> b -> c` = `a -> (b -> c)`; функція кількох аргументів — це функція одного аргументу, що повертає функцію. Часткове застосування дає нові функції.\n- Оператор ↔ функція: `(+) 2 3`, ``7 `div` 2``; **секції** `(2 ^)`, `(^ 2)`.\n- Умовні вирази: `if-then-else` (з обов'язковим `else`), охоронні вирази, `case`.\n- **Layout rule:** відступи задають блоки; рядки блоку вирівнюються в один стовпчик.\n\n> [!question]- Самоперевірка (у форматі екзаменаційних питань)\n> 1. *(Пит. 1)* Назвіть основні концепції функціональної парадигми. Які елементарні та складені типи даних має Haskell?\n> 2. *(Пит. 2)* Що таке тип функції? Поясніть механізм карінгу на прикладі `add :: Int -> Int -> Int`.\n> 3. *(Пит. 7)* Як записати бінарну функцію інфіксно, а оператор — префіксно? Що таке секція?\n> 4. *(Пит. 8)* Які умовні конструкції є в Haskell? Що таке двовимірна структуризація?\n> 5. Чому `if` без `else` у Haskell неможливий?\n> 6. Чим відрізняються `(- 1)` і `(subtract 1)`?\n>\n> > [!success]- Короткі відповіді\n> > 1. Чисті функції, незмінність, прозорість посилань, функції першого класу, вирази замість інструкцій, строга статична типізація з виведенням, лінивість. Елементарні: `Int`, `Integer`, `Double`, `Float`, `Char`, `Bool`. Складені: кортежі, списки (рядки — списки символів).\n> > 2. Тип функції `A -> B` — множина функцій з `A` в `B`. `Int -> Int -> Int` = `Int -> (Int -> Int)`: `add` бере одне число і повертає функцію; `add 2 3` = `(add 2) 3`. Часткове застосування `add 1` дає функцію «додати 1».\n> > 3. ``x `f` y`` і `(op) x y`. Секція — часткове застосування оператора з одним зафіксованим аргументом: `(2 ^)`, `(^ 2)`.\n> > 4. `if-then-else`, охоронні вирази (`|`), `case`. Двовимірна структуризація: блоки визначаються відступами, а не дужками; рядки блоку вирівнюються в один стовпчик; компілятор сам вставляє `{ ; }`.\n> > 5. `if` — вираз, тож мусить мати значення в обох випадках.\n> > 6. `(- 1)` — число −1; `(subtract 1)` — функція, що віднімає 1.\n\n## Що далі\n\nУ **розділі 2** функції визначатимуться кількома рівняннями: ви навчитеся **зіставленню зі зразком** і **рекурсії** — головному «двигуну» функціонального програмування замість циклів. Там же почнемо задачі ЛП1 і допишемо обчислення варіанту ЛП5.\n\n## Література до розділу\n\n**Основна**\n\n- Hutton G. *Programming in Haskell.* 2nd ed. — Розділи 2 («First steps»), 3 («Types and classes»), 4 («Defining functions»).\n- Lipovača M. *Learn You a Haskell for Great Good!* — Розділи «Starting Out», «Types and Typeclasses», «Syntax in Functions».\n\n**Додаткова**\n\n- The Haskell 2010 Language Report — розділ 2.7 «Layout»: [haskell.org/onlinereport/haskell2010](https://www.haskell.org/onlinereport/haskell2010/).\n\nПопередній розділ: <a class=\"wikilink\" href=\"rozdil-0.html\">Розділ 0. Вступ<\/a> · Наступний розділ: <a class=\"wikilink\" href=\"rozdil-2.html\">Розділ 2. Визначення функцій кількома рівняннями<\/a>\n";
+const BOOK = {"chapters": [{"title": "Розділ 0. Вступ: парадигми, інструменти, правила гри", "href": "rozdil-0.html"}, {"title": "Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу", "href": "rozdil-1.html"}, {"title": "Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку", "href": "rozdil-2.html"}, {"title": "Розділ 3. Поліморфізм у Haskell. Поліморфні типи та функції, параметричний поліморфізм, автоматичне виведення типів", "href": "rozdil-3.html"}, {"title": "Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry", "href": "rozdil-4.html"}, {"title": "Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів", "href": "rozdil-5.html"}, {"title": "Розділ 6. Ефективна обробка даних. Ліниві обчислення, нескінченні списки та List comprehension", "href": "rozdil-6.html"}, {"title": "Розділ 7. Монадні обчислення. Введення-виведення та обробка виключень (Maybe)", "href": "rozdil-7.html"}, {"title": "Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація", "href": "rozdil-8.html"}, {"title": "Розділ 9. «Чистий» (недетермінований) Пролог. Синтаксис, логічна (декларативна) семантика, факти, правила та запити", "href": "rozdil-9.html"}, {"title": "Розділ 10. Операційна семантика Пролог-програм. Алгоритм уніфікації, стратегія пошуку та дерево виводу", "href": "rozdil-10.html"}, {"title": "Розділ 11. Пролог-процесори. Особливості обчислень, механізм відкатів (backtracking), керування відкатами", "href": "rozdil-11.html"}, {"title": "Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги", "href": "rozdil-12.html"}, {"title": "Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра", "href": "rozdil-13.html"}, {"title": "Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність", "href": "rozdil-14.html"}, {"title": "Практикум. Лабораторні роботи ЛП1–ЛП9", "href": "zadachi.html"}, {"title": "Практикум. ЛП1 — Списки", "href": "lp1.html"}, {"title": "Практикум. ЛП2 — Додаткові задачі про списки", "href": "lp2.html"}, {"title": "Практикум. ЛП3 — Скінченні автомати", "href": "lp3.html"}, {"title": "Практикум. ЛП4 — Контекстно-вільні граматики", "href": "lp4.html"}, {"title": "Практикум. ЛП5 — Maybe-функції", "href": "lp5.html"}, {"title": "Практикум. ЛП6 — Експертна система", "href": "lp6.html"}, {"title": "Практикум. ЛП7 — Власна анотація", "href": "lp7.html"}, {"title": "Практикум. ЛП8 — IoC-контейнер", "href": "lp8.html"}, {"title": "Практикум. ЛП9 — Сервіс за специфікацією OpenAPI", "href": "lp9.html"}, {"title": "Практикум. Той самий алгоритм у трьох парадигмах", "href": "praktykum.html"}, {"title": "Розділ 15. Метадані та анотації. Рефлексія об'єктів, декларативний стиль у Java, створення та використання власних анотацій", "href": "rozdil-15.html"}, {"title": "Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах", "href": "rozdil-16.html"}, {"title": "Розділ 17. Веб-сервіси та SOA. Декларативний опис сервісів (SOAP/REST), стандарти документування (WSDL/OpenAPI)", "href": "rozdil-17.html"}, {"title": "Екзамен. Задачі, критерії й тренувальні білети", "href": "ekzamen.html"}, {"title": "Додаток. Одна задача — 41 стиль", "href": "dodatok.html"}], "current": 1};   // [{file, title, href}], поточний розділ — BOOK.current
+const LANG_NAMES = { haskell: "Haskell", prolog: "Prolog", c: "C", java: "Java", markdown: "Markdown" };
+
+const root = document.getElementById("content");
+root.innerHTML = marked.parse(MD, { gfm: true });
+
+// callout-и Obsidian: > [!type]± Заголовок
+root.querySelectorAll("blockquote").forEach(bq => {
+  const p = bq.firstElementChild;
+  if (!p || p.tagName !== "P") return;
+  const m = p.innerHTML.match(/^\[!(\w+)\]([+-]?)\s*([^\n]*)\n?/);
+  if (!m) return;
+  const [whole, type, fold, title] = m;
+  const collapsible = fold !== "";
+  const box = document.createElement(collapsible ? "details" : "div");
+  box.className = "callout " + type.toLowerCase();
+  if (fold === "+") box.open = true;
+  const head = document.createElement(collapsible ? "summary" : "div");
+  if (!collapsible) head.className = "callout-title";
+  head.innerHTML = `<span>${title}</span>`;
+  const body = document.createElement("div");
+  body.className = "callout-body";
+  p.innerHTML = p.innerHTML.slice(whole.length);
+  if (!p.innerHTML.trim()) p.remove();
+  while (bq.firstChild) body.appendChild(bq.firstChild);
+  box.append(head, body);
+  bq.replaceWith(box);
+});
+
+// код: підсвітка, мітка мови, копіювання (з'являються при наведенні); mermaid
+root.querySelectorAll("pre > code").forEach(code => {
+  const pre = code.parentElement;
+  const lang = (code.className.match(/language-(\w+)/) || [])[1] || "";
+  if (lang === "mermaid") {
+    const div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent;
+    pre.replaceWith(div);
+    return;
+  }
+  if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  const tools = document.createElement("div");
+  tools.className = "tools";
+  tools.innerHTML = (lang ? `<span class="lang ${lang}">${LANG_NAMES[lang] || lang}</span>` : "")
+    + `<button title="Скопіювати">Скопіювати</button>`;
+  tools.querySelector("button").onclick = e => {
+    navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = "Скопійовано ✓";
+    setTimeout(() => e.target.textContent = "Скопіювати", 1500);
+  };
+  pre.replaceWith(wrap);
+  wrap.append(pre, tools);
+});
+
+// чекліст із збереженням стану
+root.querySelectorAll('input[type=checkbox]').forEach((cb, i) => {
+  const key = "ptp:" + document.title + ":cb" + i;
+  cb.disabled = false;
+  cb.checked = localStorage.getItem(key) === "1";
+  const li = cb.closest("li");
+  const sync = () => li && li.classList.toggle("done", cb.checked);
+  sync();
+  cb.onchange = () => { localStorage.setItem(key, cb.checked ? "1" : "0"); sync(); };
+});
+
+// бічний зміст: усі розділи книги, у поточному — його підрозділи
+const heads = [...root.querySelectorAll("h2, h3")];
+// сталий якір із назви; те саме правило — у build.py (slug)
+const headSlug = t => { const m = t.match(/^ЛП(\d)\. /); return m ? "lp" + m[1] : t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, ""); };
+heads.forEach((h, i) => {
+  const slug = headSlug(h.textContent.trim());
+  h.id = "s" + i;
+  h.innerHTML = `<span id="${slug}"></span><a class="anchor" href="#s${i}">${h.innerHTML}</a>`;
+});
+// текст малює скрипт, тож до якоря з адреси прокручуємо вже після цього
+// (і ще раз, коли довантажаться шрифти й сторінка, якщо читач сам не почав гортати)
+if (location.hash) {
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => addEventListener(e, () => touched = true, { once: true, passive: true }));
+  const go = () => touched || document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  setTimeout(go, 0);
+  document.fonts.ready.then(go);
+  addEventListener("load", () => document.fonts.ready.then(() => setTimeout(go, 50)));
+}
+const chapters = document.getElementById("chapters");
+let sectionLinks = [];
+BOOK.chapters.forEach((ch, i) => {
+  const li = document.createElement("li");
+  const m = ch.title.match(/^(Розділ\s+(\d+)|Практикум|Екзамен|Додаток)\.?\s*(.*)$/);
+  const num = m ? (m[2] !== undefined ? m[2] + "." : m[1][0] + ".") : "";
+  const name = m ? m[3].split(/[.:]\s/)[0] : ch.title;
+  const a = document.createElement(ch.href ? "a" : "span");
+  if (ch.href) a.href = i === BOOK.current ? "#" : ch.href;
+  a.innerHTML = `<span class="num">${num}</span><span>${name || ch.title}</span>`;
+  if (!ch.href) a.style.cssText = "display:flex;gap:8px;padding:6px 22px;color:var(--muted)";
+  li.appendChild(a);
+  if (i === BOOK.current) {
+    a.classList.add("current");
+    a.onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+    const ol = document.createElement("ol");
+    ol.className = "sections";
+    heads.forEach(h => {
+      const s = document.createElement("a");
+      s.href = "#" + h.id;
+      s.textContent = h.textContent;
+      s.className = h.tagName.toLowerCase();
+      ol.appendChild(document.createElement("li")).appendChild(s);
+      sectionLinks.push(s);
+    });
+    li.appendChild(ol);
+  }
+  chapters.appendChild(li);
+});
+setTimeout(() => document.querySelector(".sidebar a.current")?.scrollIntoView({ block: "center" }), 0);
+
+// попередній / наступний
+const prev = BOOK.chapters[BOOK.current - 1], next = BOOK.chapters[BOOK.current + 1];
+const short = t => { const m = t.match(/^((?:Розділ\s+\d+|Практикум|Екзамен|Додаток)\.\s*)?(.*)$/); return (m[1] || "") + m[2].split(/[.:]\s/)[0]; };
+const wide = document.getElementById("nav-wide"), narrow = document.getElementById("nav-narrow");
+if (prev && prev.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}" title="${short(prev.title)}">‹</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}"><small>‹ Попередній</small>${short(prev.title)}</a>`);
+} else narrow.insertAdjacentHTML("beforeend", "<span></span>");
+if (next && next.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}" title="${short(next.title)}">›</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}"><small>Наступний ›</small>${short(next.title)}</a>`);
+}
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowLeft" && prev?.href) location.href = prev.href;
+  if (e.key === "ArrowRight" && next?.href) location.href = next.href;
+});
+
+// прогрес читання, тінь панелі, активний підрозділ
+const menubar = document.getElementById("menubar");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  menubar.classList.toggle("scrolled", scrollY > 4);
+  let cur = -1;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+  sectionLinks.forEach((a, i) => a.classList.toggle("active", i === cur));
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// бічна панель
+const narrowScreen = () => innerWidth <= 900;
+if (localStorage.getItem("ptp:side") === "closed") document.body.classList.add("side-closed");
+document.getElementById("btn-side").onclick = () => {
+  if (narrowScreen()) { document.body.classList.toggle("side-open"); return; }
+  const closed = document.body.classList.toggle("side-closed");
+  localStorage.setItem("ptp:side", closed ? "closed" : "open");
+};
+document.getElementById("sidebar").addEventListener("click", e => {
+  if (narrowScreen() && e.target.closest("a")) document.body.classList.remove("side-open");
+});
+
+// пошук у розділі
+const searchBox = document.getElementById("search"), q = document.getElementById("q");
+let hits = [], hitIdx = -1;
+function clearHits() { root.querySelectorAll("mark.hit").forEach(m => m.replaceWith(m.textContent)); root.normalize(); hits = []; hitIdx = -1; }
+function find(text) {
+  clearHits();
+  if (text.length < 2) return;
+  const low = text.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    let i, node = n;
+    while ((i = node.textContent.toLowerCase().indexOf(low)) >= 0) {
+      const hit = node.splitText(i);
+      node = hit.splitText(text.length);
+      const mk = document.createElement("mark");
+      mk.className = "hit";
+      hit.replaceWith(mk);
+      mk.appendChild(hit);
+      hits.push(mk);
+    }
+  });
+}
+function jump() {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + 1) % hits.length;
+  const d = hits[hitIdx].closest("details");
+  if (d) d.open = true;
+  hits[hitIdx].scrollIntoView({ block: "center" });
+}
+q.addEventListener("input", () => { find(q.value.trim()); jump(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") jump(); if (e.key === "Escape") toggleSearch(false); });
+function toggleSearch(on) {
+  searchBox.classList.toggle("open", on);
+  if (on) { scrollTo({ top: 0 }); q.focus(); } else { q.value = ""; clearHits(); }
+}
+document.getElementById("btn-search").onclick = () => toggleSearch(!searchBox.classList.contains("open"));
+addEventListener("keydown", e => { if (e.key === "s" && !e.target.closest("input, textarea")) { e.preventDefault(); toggleSearch(true); } });
+
+document.getElementById("btn-print").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = true); print(); };
+
+
+
+// тема
+const pop = document.getElementById("theme-pop");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("hl-light").disabled = t === "dark";
+  document.getElementById("hl-dark").disabled = t !== "dark";
+  localStorage.setItem("ptp:theme", t);
+}
+setTheme(localStorage.getItem("ptp:theme") || "light");
+document.getElementById("btn-theme").onclick = e => { e.stopPropagation(); pop.classList.toggle("open"); };
+pop.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const had = document.querySelector(".mermaid") && b.dataset.t !== document.documentElement.dataset.theme;
+  setTheme(b.dataset.t);
+  pop.classList.remove("open");
+  if (had) location.reload();   // mermaid перемальовує схеми лише при завантаженні
+});
+addEventListener("click", () => pop.classList.remove("open"));
+
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "neutral",
+    themeVariables: { fontFamily: "PT Sans, sans-serif" } });
+  mermaid.run({ querySelector: ".mermaid" });
+}
+</script>
+</body>
+</html>

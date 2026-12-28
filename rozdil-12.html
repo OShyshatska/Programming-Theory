@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги · Парадигми та технології програмування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<style>
+/* Розкладка в дусі mdBook / Rust Book (Brown); світла палітра «сіро-синя» */
+:root {
+  --bg: #ffffff; --side-bg: #f5f6f8; --text: #222733; --muted: #6b7280; --line: #e4e6eb;
+  --accent: #34405a; --link: #3b63b8; --mark: #8fa3c7; --hover: #eceef3;
+  --code-bg: #f6f7f9; --inline-bg: #eef0f3;
+  --c-abstract: #5b6b8c; --c-question: #5b6b8c; --c-success: #5b6b8c; --c-warning: #b0731c;
+  --c-tip: #5b6b8c; --c-example: #5b6b8c; --c-note: #5b6b8c;
+  --haskell: #7a68a8; --prolog: #c45f2c; --java: #3471b8;
+  --side-w: 300px;
+}
+[data-theme="dark"] {
+  --bg: #1f2430; --side-bg: #1a1f29; --text: #dfe3ea; --muted: #9aa3b5; --line: #323a4a;
+  --accent: #b9c6e0; --link: #8fb0f5; --mark: #7f93b8; --hover: #283041;
+  --code-bg: #262c39; --inline-bg: #2b3240;
+  --c-abstract: #a3b3d1; --c-question: #a3b3d1; --c-success: #a3b3d1; --c-warning: #e0b35a;
+  --c-tip: #a3b3d1; --c-example: #a3b3d1; --c-note: #a3b3d1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "PT Sans", "Open Sans", system-ui, sans-serif; }
+
+/* бічна панель зі змістом книги */
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--side-w); overflow-y: auto;
+  background: var(--side-bg); border-right: 1px solid var(--line); padding: 20px 0 40px; font-size: 14.5px; line-height: 1.45;
+  transition: transform .25s; z-index: 20; }
+.sidebar .book { padding: 0 22px 14px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a { display: flex; gap: 8px; padding: 6px 22px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a .num { color: var(--muted); min-width: 1.6em; }
+.sidebar a.current { color: var(--accent); font-weight: 700; border-left-color: var(--mark); background: var(--hover); }
+.sidebar ol.sections a { padding: 4px 22px 4px 50px; font-size: 13.5px; color: var(--muted); }
+.sidebar ol.sections a.h3 { padding-left: 64px; font-size: 13px; }
+.sidebar ol.sections a.active { color: var(--accent); font-weight: 700; }
+body.side-closed .sidebar { transform: translateX(-100%); }
+
+/* верхня панель */
+.page { margin-left: var(--side-w); transition: margin-left .25s; min-height: 100vh; }
+body.side-closed .page { margin-left: 0; }
+.menubar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px;
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.menubar.scrolled { border-bottom-color: var(--line); }
+.menubar button { width: 38px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; font-size: 18px; display: grid; place-items: center; }
+.menubar button:hover { background: var(--hover); color: var(--text); }
+.menubar .title { flex: 1; text-align: center; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--mark); width: 0; }
+.menu-pop { position: absolute; top: 46px; left: 96px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(20,30,60,.1); padding: 4px; display: none; }
+.menu-pop.open { display: block; }
+.menu-pop button { width: auto; height: auto; padding: 6px 16px; font-size: 14px; display: block; text-align: left; width: 100%; color: var(--text); }
+.search { display: none; padding: 8px 0 0; }
+.search.open { display: block; }
+.search input { width: 100%; font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); }
+mark.hit { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 2px; }
+
+/* основний текст */
+main { max-width: 750px; margin: 0 auto; padding: 12px 24px 80px; }
+main h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 24px; color: var(--accent); }
+main h2 { font-size: 1.5rem; line-height: 1.3; margin: 52px 0 14px; color: var(--accent); }
+main h3 { font-size: 1.18rem; margin: 34px 0 10px; color: var(--accent); }
+main h2 a.anchor, main h3 a.anchor { color: inherit; text-decoration: none; }
+main h2 a.anchor:hover::after, main h3 a.anchor:hover::after { content: " #"; color: var(--muted); }
+main hr { display: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.wikilink { border-bottom: 1px dashed var(--link); }
+a.wikilink:hover { text-decoration: none; }
+.wikilink-off { font-style: italic; }
+strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; display: block; overflow-x: auto; }
+th, td { padding: 7px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side-bg); font-weight: 700; }
+code { font-family: "PT Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  font-size: .87em; background: var(--inline-bg); padding: 1px 5px; border-radius: 4px; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* код */
+.code { position: relative; margin: 18px 0; background: var(--code-bg); border-radius: 6px; }
+.code pre { margin: 0; padding: 14px 18px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 14.5px; line-height: 1.6; }
+.code pre code.hljs { background: none; padding: 0; }
+.code .tools { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .15s; }
+.code:hover .tools { opacity: 1; }
+.code .lang { font-size: 12px; color: #fff; padding: 0 8px; border-radius: 999px; background: var(--muted); }
+.code .lang.haskell { background: var(--haskell); } .code .lang.prolog { background: var(--prolog); } .code .lang.java { background: var(--java); }
+.code .tools button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 5px; cursor: pointer;
+  font: 12px "PT Sans", sans-serif; padding: 2px 8px; }
+
+/* callout-и: тонка рамка, світлий фон */
+.callout { --c: var(--c-note); margin: 22px 0; border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line));
+  border-radius: 6px; background: color-mix(in srgb, var(--c) 4%, var(--bg)); }
+.callout > summary, .callout > .callout-title { list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; font-weight: 700; color: var(--c); font-size: 15.5px; }
+.callout > summary { cursor: pointer; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::after { content: "›"; margin-left: auto; font-size: 20px; line-height: 1; transition: transform .2s; }
+.callout[open] > summary::after { transform: rotate(90deg); }
+.callout[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--line)); }
+.callout .callout-body { padding: 4px 16px 6px; }
+.callout .callout-body > :first-child { margin-top: 8px; }
+.callout.abstract { --c: var(--c-abstract); } .callout.question { --c: var(--c-question); }
+.callout.success { --c: var(--c-success); } .callout.warning { --c: var(--c-warning); }
+.callout.tip { --c: var(--c-tip); } .callout.example { --c: var(--c-example); } .callout.note { --c: var(--c-note); }
+.callout.question > summary .badge { margin-left: 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* чекліст */
+li:has(> input[type=checkbox]) { list-style: none; margin-left: -20px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--c-success); vertical-align: -3px; margin-right: 8px; cursor: pointer; }
+li.done { color: var(--muted); text-decoration: line-through; }
+.mermaid { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 18px 0; text-align: center; }
+
+/* попередній / наступний розділ */
+.nav-wide a { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+  font-size: 42px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-wide a:hover { color: var(--accent); background: var(--hover); text-decoration: none; }
+.nav-wide .prev { left: calc(var(--side-w) + 8px); } body.side-closed .nav-wide .prev { left: 8px; }
+.nav-wide .next { right: 16px; }
+.nav-narrow { display: none; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.nav-narrow a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+.nav-narrow a.next { text-align: right; }
+.nav-narrow small { display: block; color: var(--muted); }
+@media (max-width: 1200px) { .nav-wide { display: none; } .nav-narrow { display: flex; } }
+@media (max-width: 900px) {
+  .page { margin-left: 0; }
+  body:not(.side-open) .sidebar { transform: translateX(-100%); }
+  body.side-open .sidebar { box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+@media print { .sidebar, .menubar, .nav-wide, .nav-narrow { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+  <div class="book"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+  <ol id="chapters"></ol>
+</nav>
+<div class="page">
+  <header class="menubar" id="menubar">
+    <button id="btn-side" title="Зміст книги">☰</button>
+    <button id="btn-theme" title="Тема">◐</button>
+    <button id="btn-search" title="Пошук у розділі">⌕</button>
+    <div class="menu-pop" id="theme-pop">
+      <button data-t="light">Світла</button>
+      <button data-t="dark">Темна</button>
+    </div>
+    <div class="title"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+    <button id="btn-print" title="Друк">⎙</button>
+    <div class="progress" id="progress"></div>
+  </header>
+  <main>
+    <div class="search" id="search"><input id="q" type="search" placeholder="Пошук у розділі… (Enter — наступний збіг)"></div>
+    <article id="content"></article>
+    <div class="nav-narrow" id="nav-narrow"></div>
+  </main>
+  <div class="nav-wide" id="nav-wide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/haskell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/prolog.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+const MD = "\n# Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги\n\n> [!abstract] Про цей розділ\n> **Після розділу ви зможете:**\n> - моделювати дані складеними термами (структурами) і діставати з них поля уніфікацією;\n> - писати рекурсію по списках за типовими схемами: обхід, фільтр, розбиття, накопичувач;\n> - працювати з позиціями елементів і розуміти, в яких режимах працює предикат;\n> - сортувати списки вставками, бульбашкою, швидким сортуванням і вбудованими засобами;\n> - моделювати стек і чергу як значення-списки;\n> - розв'язувати задачу про 8 ферзів і порівнювати способи перебору.\n>\n> **Час:** ≈ 6 год самостійної роботи; без додаткового — ≈ 5 год.\n> **Тема програми:** Тема 10. **Екзаменаційні питання:** 32, 35.\n> **Практикум:** ЛП1–ЛП2 (задачі на списки) мовою Prolog.\n\n> [!question]- Вхідний міні-тест\n> 1. Як записати список з головою `a` і хвостом T (розділ 9)?\n> 2. Чим `is` відрізняється від `=`?\n> 3. Що робить відсікання в першій клаузі `my_max2` і чому воно «червоне» (розділ 11)?\n> 4. Як у Haskell перевернути список за лінійний час (розділ 4)?\n>\n> > [!success]- Відповіді\n> > 1. `[a|T]`.\n> > 2. `=` уніфікує терми без обчислень (`X = 1+2` дає `X = 1+2`); `is` обчислює праву частину й уніфікує результат з лівою (`X is 1+2` дає `X = 3`).\n> > 3. Відкидає другу клаузу, у якій немає перевірки; без відсікання програма дала б хибну другу відповідь, тобто зміст програми залежить від `!`.\n> > 4. `foldl (flip (:)) []` — з накопичувачем: кожен наступний елемент кладемо на початок.\n\n---\n\n## 12.1. Структури: терми як записи\n\nУ Prolog немає оголошень типів записів. Запис — це **складений терм** (структура): функтор і аргументи. Функтор грає роль назви «типу», позиція аргументу — роль назви «поля»:\n\n```prolog\nbook(book(title('Prolog Programming for AI'), author(bratko), year(2011))).\nbook(book(title('The Art of Prolog'), author(sterling), year(1994))).\nbook(book(title('Learn Prolog Now'), author(blackburn), year(2006))).\n```\n\nДоступ до полів — уніфікацією зі зразком. Невідомі поля замінюємо змінними, нецікаві — анонімною змінною `_`:\n\n```\n?- book(book(title(T), author(bratko), _)).\nT = 'Prolog Programming for AI'.\n\n?- book(book(title(T), _, year(Y))), Y > 2000.\nT = 'Prolog Programming for AI',\nY = 2011 ;\nT = 'Learn Prolog Now',\nY = 2006.\n```\n\nТой самий зразок і читає поля, і перевіряє їх: `author(bratko)` — умова, `title(T)` — вилучення. У Haskell для цього потрібні `data Book = Book {title, author, year}` і зіставлення зі зразком (розділ 5). У Prolog «тип» не оголошується, тож про узгодженість структур дбає програміст.\n\n### Розбір структур\n\nІноді структуру треба розібрати, не знаючи її функтора наперед. Для цього є три вбудовані предикати:\n\n```\n?- X = book(title(t), author(a)), functor(X, N, A), arg(2, X, Arg), X =.. L.\nX = book(title(t), author(a)),\nN = book,\nA = 2,\nArg = author(a),\nL = [book, title(t), author(a)].\n```\n\n- `functor(T, N, A)` — функтор N і арність A терма T;\n- `arg(I, T, X)` — I-й аргумент;\n- `T =.. L` («univ») — перетворення терма на список «функтор + аргументи» і назад.\n\nСписки — теж структури: `[a, b]` — це `'[|]'(a, '[|]'(b, []))` (розділ 9). Тому все, що ми робимо зі списками, — окремий випадок роботи зі структурами.\n\n> [!tip] Структура чи список?\n> Структура — фіксована кількість полів різного змісту (точка `pos(X, Y)`, будинок у задачі Ейнштейна `house(Колір, Національність, …)`). Список — довільна кількість однорідних елементів. Позицію ферзя записуємо як `pos(1, 3)`, а розстановку — як список таких позицій.\n\n> [!example] Вправа 12.1. Структури\n> 1. Запишіть запит: назви всіх книжок, виданих до 2000 року.\n> 2. Що дасть `?- T =.. [point, 1, 2].`?\n>\n> > [!success]- Відповіді\n> > 1. `?- book(book(title(T), _, year(Y))), Y < 2000.` → `T = 'The Art of Prolog', Y = 1994`.\n> > 2. `T = point(1, 2)`: «univ» працює в обидва боки.\n\n---\n\n## 12.2. Схеми рекурсії по списках\n\nБільшість предикатів над списками будуються за кількома схемами. Ми вже бачили їх у Haskell (розділи 2 і 4). У Prolog вони ті самі, але результат — не значення функції, а останній аргумент предиката.\n\n### Обхід: сума\n\n```prolog\nsum([], 0).\nsum([H|T], S) :- sum(T, S1), S is S1+H.\n```\n\nЦе `foldr (+) 0`: спершу рекурсія для хвоста, потім дія з головою. `?- sum([1, 2, 3, 4], S).` дає `S = 10`.\n\n### Побудова: відрізок чисел\n\nСписок можна не лише обходити, а й будувати. `from_to(I, J, L)`: L — список чисел від I до J.\n\n```prolog\nfrom_to(I, J, []) :- I > J.\nfrom_to(I, J, [I|L]) :- I =< J, I1 is I+1, from_to(I1, J, L).\n```\n\n```\n?- from_to(3, 7, L).\nL = [3, 4, 5, 6, 7] ;\nfalse.\n\n?- from_to(5, 1, L).\nL = [] ;\nfalse.\n```\n\nУмови `I > J` та `I =< J` взаємно виключні, тому другої відповіді не буде. У бібліотеці SWI-Prolog є схожий предикат `numlist/3`, але для I > J він дає невдачу, а не порожній список.\n\n### Фільтр і розбиття\n\n```prolog\nevens([], []).\nevens([H|T], [H|R]) :- H mod 2 =:= 0, !, evens(T, R).\nevens([_|T], R) :- evens(T, R).\n\nsplit([], _, [], []).\nsplit([H|T], X, [H|L1], L2) :- H =< X, split(T, X, L1, L2).\nsplit([H|T], X, L1, [H|L2]) :- H > X, split(T, X, L1, L2).\n```\n\n```\n?- evens([1, 2, 3, 4, 6], R).\nR = [2, 4, 6].\n\n?- split([5, 1, 8, 3], 4, A, B).\nA = [1, 3],\nB = [5, 8].\n```\n\nЗверніть увагу на голову другої клаузи `evens`: результат `[H|R]` будується **в голові** клаузи, ще до того, як `R` обчислено. Це звичайний прийом Prolog: структура результату створюється відразу, а «дірка» R заповнюється рекурсивним викликом.\n\n### Накопичувач\n\nОбернення списку «в лоб»:\n\n```prolog\nrev([], []).\nrev([H|T], R) :- rev(T, RT), append(RT, [H], R).\n```\n\nНа кожному кроці `append` проходить увесь уже обернений хвіст, тому час квадратичний. Версія з **накопичувачем** (додатковим аргументом, у якому збирається результат):\n\n```prolog\ninv(L, R) :- inv1(L, R, []).\ninv1([], L, L).\ninv1([H|T], X, Acc) :- inv1(T, X, [H|Acc]).\n```\n\nКожен елемент кладемо на початок накопичувача, і коли вхідний список закінчився, накопичувач — це вже обернений список. Різниця відчутна:\n\n```\n?- numlist(1, 1000, L), time(inv(L, _)).\n% 1,001 inferences, ...\n\n?- numlist(1, 1000, L), time(rev(L, _)).\n% 501,696 inferences, ...\n```\n\nТисяча кроків проти пів мільйона. Це той самий `foldl (flip (:)) []` з Haskell: накопичувач — це параметр-акумулятор лівої згортки. Ще одна перевага: рекурсивний виклик `inv1` — останній у тілі клаузи, тож SWI-Prolog не нарощує стек (оптимізація останнього виклику).\n\nТак само з накопичувачем пишеться сума:\n\n```prolog\nsum_acc(L, S) :- sum_acc(L, 0, S).\nsum_acc([], S, S).\nsum_acc([H|T], A, S) :- A1 is A+H, sum_acc(T, A1, S).\n```\n\n> [!warning] Пастка: зайва точка вибору в базовому випадку\n> ```prolog\n> last_([X], X).\n> last_([_|T], X) :- last_(T, X).\n> ```\n> ```\n> ?- last_([3, 1, 2], X).\n> X = 2 ;\n> false.\n> ```\n> Останній елемент знайдено правильно, але список з одного елемента підходить під **обидві** клаузи (`[X]` — це `[X|[]]`), тому Prolog лишає точку вибору. Виправлення: тримати голову в окремому аргументі, щоб клаузи розрізнялися вже за першим, — `[]` проти `[H|T]`:\n> ```prolog\n> last2([H|T], X) :- last2(T, H, X).\n> last2([], X, X).\n> last2([H|T], _, X) :- last2(T, H, X).\n> ```\n> Тепер відповідь одна: `X = 2.`\n\n> [!example] Вправа 12.2. Схеми рекурсії\n> 1. Напишіть `count_pos(L, N)` — кількість додатних елементів — у двох версіях: звичайній і з накопичувачем.\n> 2. Напишіть `partition_sign(L, Neg, NonNeg)`, що розбиває список на від'ємні й невід'ємні елементи зі збереженням порядку.\n>\n> > [!success]- Відповіді\n> > 1. Звичайна: `count_pos([], 0). count_pos([H|T], N) :- count_pos(T, N1), ( H > 0 -> N is N1+1 ; N = N1 ).` З накопичувачем: `count_pos(L, N) :- cp(L, 0, N). cp([], N, N). cp([H|T], A, N) :- ( H > 0 -> A1 is A+1 ; A1 = A ), cp(T, A1, N).`\n> > 2. За схемою `split`: `partition_sign([], [], []). partition_sign([H|T], [H|N], P) :- H < 0, !, partition_sign(T, N, P). partition_sign([H|T], N, [H|P]) :- partition_sign(T, N, P).` Відсікання тут зелене? Ні: друга клауза не перевіряє `H >= 0`, отже відсікання червоне. Зелений варіант — додати `H >= 0` у третю клаузу.\n\n---\n\n## 12.3. Позиції елементів\n\nБагато задач ЛП1 вимагають позицій: «знайти позиції всіх входжень», «вилучити елементи, значення яких збігається з номером позиції». Перший спосіб — рекурсія з лічильником:\n\n```prolog\npos(1, [H|_], H).\npos(N, [_|T], E) :- N > 1, K is N-1, pos(K, T, E).\n```\n\n`?- pos(2, [a, b, c], E).` дає `E = b`. Але в іншому режимі:\n\n```\n?- pos(N, [a, b, c], c).\nERROR: Arguments are not sufficiently instantiated\nERROR: In:\nERROR:   [13] _2046>1\n```\n\nПерша клауза не підходить (`a ≠ c`), а в другій `N > 1` порівнює невідоме число. Арифметика Prolog (розділ 9) не вміє працювати з невідомими, тому `pos` працює лише в режимі «позиція відома». Вбудований `nth1/3` написаний так, що працює в обидва боки:\n\n```\n?- nth1(N, [a, b, c], c).\nN = 3.\n```\n\n### Усі позиції входжень\n\nЗ лічильником, що зростає разом з проходом списку:\n\n```prolog\npositions(L, X, Ps) :- positions(L, X, 1, Ps).\npositions([], _, _, []).\npositions([X|T], X, P, [P|Ps]) :- !, P1 is P+1, positions(T, X, P1, Ps).\npositions([_|T], X, P, Ps) :- P1 is P+1, positions(T, X, P1, Ps).\n```\n\nАбо декларативно, через `findall` і `nth1`:\n\n```prolog\npos2(L, X, Ps) :- findall(P, nth1(P, L, X), Ps).\n```\n\nОбидва дають `Ps = [1, 3, 5]` для `positions([3, 1, 3, 2, 3], 3, Ps)`. Друга версія коротша й не має відсікання, але будує список відповідей через відкат. За часом обидві лінійні: `nth1` з невідомою позицією проходить список один раз і на кожному відкаті продовжує з наступного елемента.\n\n> [!example] Вправа 12.3. Позиції\n> 1. Перепишіть `pos/3` так, щоб запит `pos(N, [a, b, c], c)` давав `N = 3`.\n> 2. Що відповість `positions([a, b, a], X, Ps)` і чому?\n>\n> > [!success]- Відповіді\n> > 1. Рахувати позицію знизу вгору, а не зменшувати N: `pos(N, L, E) :- pos(L, E, 1, N). pos([E|_], E, P, P). pos([_|T], E, P, N) :- P1 is P+1, pos(T, E, P1, N).` Тепер P завжди відоме, а N лише уніфікується з ним. (Такий `pos` працює в обох режимах, але запит `pos(5, [a, b], E)` закінчиться невдачею лише після проходу всього списку.)\n> > 2. `X = a, Ps = [1, 3]`. Перша клауза зв'язує X з першим елементом, відсікання фіксує вибір. Предикат задумано для відомого X, а з невідомим він вибирає значення «випадково». Режими використання варто писати в коментарі: `% positions(+L, +X, -Ps)`.\n\n### Перший елемент, більший за X (додатково)\n\n*Додатковий матеріал: можна пропустити, в основному тексті далі він не потрібен.*\n\n```prolog\nfind(L, X, Zn, PosZn) :- find1(L, X, Zn, PosZn, 1).\nfind1([], _, _, 0, _).                     % позиція 0 — ознака відсутності\nfind1([H|_], X, H, P, P) :- H > X, !.\nfind1([H|T], X, Zn, PosZn, P) :- H =< X, Y is P+1, find1(T, X, Zn, PosZn, Y).\n```\n\n```\n?- find([1, 5, 2, 7], 3, Z, P).\nZ = 5,\nP = 2.\n\n?- find([1, 2], 3, Z, P).\nP = 0.\n```\n\nТут «перестраховка» подвійна: і відсікання, і умова `H =< X` у третій клаузі. Кожна з них окремо робить відповідь єдиною. Якщо прибрати обидві, програма зламається, і помітно це лише при пошуку **всіх** розв'язків:\n\n```prolog\nfind1_([H|_], X, H, P, P) :- H > X.\nfind1_([_|T], X, Zn, PosZn, P) :- Y is P+1, find1_(T, X, Zn, PosZn, Y).\n```\n\n```\n?- find1_([1, 5, 2, 7], 3, Z, P, 1), write(Z-P), nl, fail.\n5-2\n7-4\nfalse.\n```\n\nДруга відповідь `7-4` — не «перший елемент, більший за 3». Прийом перевірки з розділу 11 (`…, write(…), nl, fail`) варто застосовувати до кожного свого предиката: він показує всі відповіді, які Prolog може видати при відкаті.\n\n---\n\n## 12.4. Сортування\n\n### Вставками\n\n```prolog\nins_sort([], []).\nins_sort([H|T], R) :- ins_sort(T, RT), ins(H, RT, R).\n\nins(X, [], [X]).\nins(X, [H|T], [X,H|T]) :- X =< H.\nins(X, [H|T], [H|R]) :- X > H, ins(X, T, R).\n```\n\nВідсортувати хвіст, а потім вставити голову на своє місце. Це `foldr ins []` з Haskell:\n\n```haskell\nins x [] = [x]\nins x (h:t) | x <= h    = x:h:t\n            | otherwise = h : ins x t\n\nfoldr ins [] [3,1,2]    -- [1,2,3]\n```\n\nУмови `X =< H` і `X > H` взаємовиключні, тож відсікання не потрібне.\n\n### Бульбашкою (додатково)\n\n*Додатковий матеріал: можна пропустити, в основному тексті далі він не потрібен.*\n\n```prolog\nbubl(L, LSort) :- trans(L, L1), !, bubl(L1, LSort).\nbubl(L, L).\n\ntrans([X,Y|Tail], [Y,X|Tail]) :- X > Y.\ntrans([X|T], [X|T1]) :- trans(T, T1).\n```\n\n`trans` знаходить першу пару сусідів, що стоять не в тому порядку, і міняє їх місцями. `bubl` повторює це, доки `trans` вдається. Друга клауза `bubl(L, L)` означає «якщо переставляти нічого — список відсортовано». Але це правда лише тому, що до неї доходять тільки після невдачі `trans`. Відсікання **червоне**: без нього на `;` Prolog повертав би невідсортовані проміжні списки.\n\nВерсія без відсікання використовує заперечення:\n\n```prolog\nbubl0(L, LSort) :- trans(L, L1), bubl0(L1, LSort).\nbubl0(L, L) :- \\+ trans(L, _).\n```\n\nТепер кожна відповідь правильна, але їх забагато:\n\n```\n?- findall(R, bubl0([4, 3, 2, 1], R), Rs), length(Rs, N).\nRs = [[1, 2, 3, 4], [1, 2, 3, 4], …],\nN = 16.\n```\n\n`trans` недетермінований: у списку може бути кілька неправильних пар, і різні порядки обмінів ведуть до одного результату різними шляхами. Відсікання в `bubl` фіксує перший знайдений обмін.\n\n### Швидке сортування\n\n```prolog\nquick([], []).\nquick([H|T], L) :-\n    split(T, H, L1, L2),\n    quick(L1, S1), quick(L2, S2),\n    append(S1, [H|S2], L).\n```\n\n`split` з 12.2 ділить хвіст на «не більші за H» і «більші за H». `?- quick([3, 1, 4, 1, 5, 9, 2, 6], R).` дає `R = [1, 1, 2, 3, 4, 5, 6, 9]`.\n\n### Вбудовані засоби\n\n| Предикат | Повтори | Приклад для `[3, 1, 4, 1, 5]` |\n|---|---|---|\n| `msort(L, S)` | зберігає | `[1, 1, 3, 4, 5]` |\n| `sort(L, S)` | вилучає | `[1, 3, 4, 5]` |\n| `sort(0, @>=, L, S)` | зберігає, за спаданням | `[5, 4, 3, 1, 1]` |\n\nПерший аргумент `sort/4` — номер аргументу структури, за яким сортувати (0 — увесь елемент). Наприклад, `sort(2, @=<, Ps, S)` впорядкує список `pos(X, Y)` за Y.\n\n> [!warning] Пастка: `sort` вилучає повтори\n> Найчастіша помилка в задачах на медіану або N найменших елементів — `sort/2` там, де потрібен `msort/2`. Для `[3, 1, 3]` медіана 3, а `sort` дасть `[1, 3]`. У розв'язках ЛП1–ЛП2 вбудоване сортування заборонено, але в тестах ця різниця так само важлива.\n\n> [!example] Вправа 12.4. Сортування\n> 1. Відсортуйте список пар `[b-2, a-3, c-1]` за другим компонентом.\n> 2. Чому в `ins` друга клауза записана з `X =< H`, а не з `X < H`? Що зміниться, якщо записати `X < H` у другій і `X >= H` у третій?\n>\n> > [!success]- Відповіді\n> > 1. `?- sort(2, @=<, [b-2, a-3, c-1], S).` → `S = [c-1, b-2, a-3]`. (`b-2` — це структура `-(b, 2)`.)\n> > 2. Результат той самий, змінюється лише місце вставки рівних елементів: X стає перед рівним H або після нього. Для чисел різниці не видно, для структур, які порівнюють за ключем, змінюється стійкість сортування.\n\n---\n\n## 12.5. Стек і черга як списки\n\nУ розділі 11 стек і черга жили в динамічній базі. Декларативний спосіб — передавати їх **як значення**: кожна операція отримує стару структуру й повертає нову.\n\n### Стек\n\nСписок і є стек: вершина — голова.\n\n```prolog\npush(X, S, [X|S]).\npop([X|S], X, S).\n```\n\n```\n?- push(1, [], S1), push(2, S1, S2), pop(S2, X, S3).\nS1 = S3, S3 = [1],\nS2 = [2, 1],\nX = 2.\n```\n\nОбидві операції — один крок уніфікації. Предикати можна навіть не писати: `S2 = [2|S1]` і `S2 = [X|S3]` роблять те саме.\n\n### Черга з двох списків\n\nДодавання в кінець списку коштує проходу всього списку (`append(Q, [X], Q1)`). Класичний прийом — тримати чергу як **два** списки: передній F, з якого беремо, і задній B, у який кладемо (у зворотному порядку). Коли F порожній, обертаємо B:\n\n```prolog\nempty_queue(q([], [])).\nenqueue(X, q(F, B), q(F, [X|B])).\ndequeue(q([X|F], B), X, q(F, B)).\ndequeue(q([], B), X, q(F, [])) :- B \\= [], reverse(B, [X|F]).\n```\n\n```\n?- empty_queue(Q0), enqueue(1, Q0, Q1), enqueue(2, Q1, Q2),\n   dequeue(Q2, X, Q3), enqueue(3, Q3, Q4), dequeue(Q4, Y, Q5).\nQ0 = q([], []),\nQ1 = q([], [1]),\nQ2 = q([], [2, 1]),\nX = 1,\nQ3 = q([2], []),\nQ4 = q([2], [3]),\nY = 2,\nQ5 = q([], [3]).\n```\n\nКожен елемент один раз потрапляє в B, один раз переходить при оберненні у F і один раз вилучається. Тому в середньому операція виконується за сталий час (амортизована оцінка). Цю саму чергу використовують у Haskell, де теж немає змінних масивів.\n\n> [!tip] Порівняння двох підходів\n> | | Динамічна база (розділ 11) | Значення-список |\n> |---|---|---|\n> | Де живе | глобально, у базі | в аргументах предикатів |\n> | Відкат | зміни не скасовує | скасовує разом з прив'язками |\n> | Кілька стеків одночасно | окремі предикати або ключі | просто різні змінні |\n> | Відповідність парадигмі | імперативний стан | декларативно |\n>\n> Для ЛП1–ЛП2 вибирайте значення-списки. Рядок «Відкат» вирішальний: стек-значення разом з пошуком «відмотується» до точки вибору, а стек у базі — ні, і після невдалої гілки в ньому лишається сміття.\n\n> [!example] Вправа 12.5. Черга\n> 1. Напишіть `queue_list(Q, L)`: перелік елементів черги від першого до останнього.\n> 2. Чому в другій клаузі `dequeue` стоїть `B \\= []`?\n>\n> > [!success]- Відповіді\n> > 1. `queue_list(q(F, B), L) :- reverse(B, RB), append(F, RB, L).`\n> > 2. Без неї `dequeue(q([], []), X, Q)` викликав би `reverse([], [X|F])`, що просто не вдається. Умова робить намір явним: з порожньої черги вилучати нічого, і читач коду бачить це одразу.\n\n---\n\n## 12.6. Вісім ферзів\n\nРозставити на шаховій дошці N×N N ферзів так, щоб жодні два не били один одного. Класична задача на перебір з поверненням.\n\n### Подання\n\nУ кожному рядку рівно один ферзь, тому розстановка — список позицій `pos(X, Y)`, де X — номер рядка (відомий наперед), Y — номер стовпця (шуканий):\n\n```prolog\nboard(N, L) :- findall(pos(X, _), between(1, N, X), L).\n```\n\n```\n?- board(4, L).\nL = [pos(1, _), pos(2, _), pos(3, _), pos(4, _)].\n```\n\nШаблон з невідомими стовпцями — це і є задача: заповнити «дірки» так, щоб умова виконувалася.\n\n### Умова «не б'є»\n\nФерзі `pos(X, Y)` і `pos(X1, Y1)` у різних рядках б'ють один одного, якщо вони в одному стовпці (Y = Y1) або на одній діагоналі (|X − X1| = |Y − Y1|):\n\n```prolog\nno_dang(_, []).\nno_dang(pos(X, Y), [pos(X1, Y1)|T]) :-\n    no_dang(pos(X, Y), T),\n    Y =\\= Y1, X-X1 =\\= Y-Y1, X-X1 =\\= Y1-Y.\n```\n\nДві діагональні нерівності замінюють модуль: X − X1 ≠ Y − Y1 і X − X1 ≠ Y1 − Y.\n\n### Розстановка\n\n```prolog\nplace(_, []).\nplace(N, [pos(X, Y)|T]) :-\n    place(N, T),\n    between(1, N, Y),\n    no_dang(pos(X, Y), T).\n\nqueens(N, L) :- board(N, L), place(N, L).\n```\n\nСпершу рекурсивно розставляємо ферзів у решті рядків, потім вибираємо стовпець для поточного й перевіряємо його проти вже поставлених. `between(1, N, Y)` — генератор, `no_dang` — перевірка, і при невдачі відкат повертається до найближчого генератора по наступний стовпець.\n\n```\n?- queens(4, L).\nL = [pos(1, 3), pos(2, 1), pos(3, 4), pos(4, 2)] ;\nL = [pos(1, 2), pos(2, 4), pos(3, 1), pos(4, 3)] ;\nfalse.\n\n?- once(queens(8, L)).\nL = [pos(1, 4), pos(2, 2), pos(3, 7), pos(4, 3), pos(5, 6), pos(6, 8), pos(7, 5), pos(8, 1)].\n\n?- aggregate_all(count, queens(8, _), N).\nN = 92.\n```\n\nПерший розв'язок для 8×8 (рядок — номер X, Ф — ферзь):\n\n| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |\n|---|---|---|---|---|---|---|---|---|\n| **1** | · | · | · | Ф | · | · | · | · |\n| **2** | · | Ф | · | · | · | · | · | · |\n| **3** | · | · | · | · | · | · | Ф | · |\n| **4** | · | · | Ф | · | · | · | · | · |\n| **5** | · | · | · | · | · | Ф | · | · |\n| **6** | · | · | · | · | · | · | · | Ф |\n| **7** | · | · | · | · | Ф | · | · | · |\n| **8** | Ф | · | · | · | · | · | · | · |\n\n> [!example] Вправа 12.6. Ферзі\n> 1. Скільки розв'язків має задача для N = 6? Для N = 3? Перевірте запитом.\n> 2. У `place` поміняйте місцями `place(N, T)` і `between(1, N, Y), no_dang(…)`. Чому програма перестає працювати?\n> 3. Як вивести всі 92 розв'язки, кожен з номером? (Підказка: лічильник можна тримати в базі через `assert`; знайдіть спосіб без нього.)\n>\n> > [!success]- Відповіді\n> > 1. 4 і 0: `aggregate_all(count, queens(6, _), N)` дає `N = 4`, для N = 3 — `N = 0`.\n> > 2. `no_dang(pos(X, Y), T)` тоді викликається, коли стовпці в T ще невідомі, і порівняння `Y =\\= Y1` дає помилку `Arguments are not sufficiently instantiated`. Перевірка потребує вже розставлених ферзів, тому рекурсія має йти першою.\n> > 3. `?- findall(L, queens(8, L), Ls), forall(nth1(I, Ls, L), (write(I), write(': '), write(L), nl)).` Лічильник дає `nth1`.\n\n### Згенеруй і перевір проти вплітання перевірок (додатково)\n\n*Додатковий матеріал: можна пропустити, в основному тексті далі він не потрібен.*\n\nІнший підхід: стовпці всіх ферзів — це перестановка чисел 1…N (у кожному стовпці один ферзь). Генеруємо перестановки й перевіряємо діагоналі:\n\n```prolog\nqueens_perm(N, Ys) :- numlist(1, N, Ns), permutation(Ns, Ys), safe(Ys).\n\nsafe([]).\nsafe([Y|Ys]) :- no_attack(Y, Ys, 1), safe(Ys).\n\nno_attack(_, [], _).\nno_attack(Y, [Y1|Ys], D) :-\n    Y1 - Y =\\= D, Y - Y1 =\\= D, D1 is D+1, no_attack(Y, Ys, D1).\n```\n\nТут D — відстань між рядками. Обидва підходи знаходять 92 розв'язки, але ціна різна:\n\n```\n?- time(aggregate_all(count, queens(8, _), N)).\n% 235,898 inferences, ...\nN = 92.\n\n?- time(aggregate_all(count, queens_perm(8, _), N)).\n% 1,081,296 inferences, ...\nN = 92.\n```\n\n`queens_perm` спершу будує повну перестановку з 8 чисел (їх 8! = 40 320) і лише потім перевіряє. `queens` перевіряє кожного ферзя одразу після вибору стовпця й відкидає невдалий префікс разом з усіма його продовженнями. Принцип «перевіряй якомога раніше» — головний прийом переборних задач. До нього повернемося в розділі 13 (задача Ейнштейна).\n\n---\n\n## 12.7. До практикуму ЛП1–ЛП2\n\nЗадачі ЛП1 («Списки») і ЛП2 («Списки. Додаткові задачі») мовою Prolog складаються з тих самих цеглинок. Частину з них розділ уже дав, решту треба скласти самостійно.\n\nУ розв'язках ЛП1–ЛП2 **готові бібліотечні предикати заборонено**: `nth1`, `min_list`, `exclude`, `aggregate_all`, `maplist`, а також `sort`, `msort` і `setof` (він теж сортує) пишемо самі або обходимося без них. Дозволено `append`, `member`, `reverse`, `last`, `between`, `length`, `findall`, арифметику й порівняння. У тестах можна все: порівняти свій предикат з бібліотечним — найпростіша перевірка.\n\n| Що потрібно | Як написати самостійно |\n|---|---|\n| Мінімум, максимум | Накопичувач: за зразком `sum_acc` (12.2), але замість суми — найкраще значення на цю мить |\n| N-ий елемент, позиції | Лічильник позиції (`pos`, `positions`, 12.3) |\n| Скільки разів X входить у L | Обхід з лічильником або накопичувачем, за зразком `count_pos` (вправа 12.2) |\n| N найменших, медіана | Власне сортування (12.4), яке **зберігає повтори**, потім N-ий елемент |\n| Вилучити всі X | Фільтр за зразком `evens` (12.2), умова — `H =:= X` |\n| Перший примірник кожного елемента | Рекурсія з накопичувачем «уже бачені» |\n| Розбити на підсписки за умовою | Рекурсія, що повертає поточний підсписок і решту |\n| Переставити групу елементів на початок | Розбиття на дві частини + `append` |\n\nКілька порад, що випливають із цього й попереднього розділів:\n\n- **Пишіть режими в коментарях**: `% positions(+L, +X, -Ps)`. Тести — для кожного режиму, який ви заявили.\n- **Перевіряйте всі відповіді**: `?- p(…), write(…), nl, fail.` Якщо предикат дає більше одного результату, а мав би один, то десь бракує перевірки або відсікання.\n- **Відсікання — лише після умови**, а результат уніфікуйте після `!` (розділ 11).\n- **Без `assert`** там, де досить рекурсії чи `findall`: це вимога «код відповідає парадигмі».\n- **Збереження порядку**: якщо задача не дозволяє змінювати порядок, не сортуйте для зручності; накопичувач у кінці обертайте.\n\n---\n\n## Підсумок\n\n- **Структура** — складений терм; поля читаються й перевіряються одним зразком. `functor/3`, `arg/3`, `=..` розбирають терм без знання його функтора. Списки — окремий випадок структур.\n- **Схеми рекурсії**: обхід (`sum`), фільтр (`evens`), розбиття (`split`), накопичувач (`inv`, `sum_acc`). Накопичувач робить обернення лінійним і дозволяє оптимізацію останнього виклику.\n- **Режими**: арифметика вимагає відомих значень, тому `pos(N, L, c)` дає помилку; `nth1/3` працює в обидва боки.\n- **Сортування**: вставками (`foldr ins []`), бульбашкою (червоне відсікання), швидке (`split` + `append`); вбудовані `msort`, `sort/2` (без повторів), `sort/4`.\n- **Стек** — список з вершиною в голові; **черга** — пара списків з оберненням заднього. Як значення вони «відмотуються» при відкаті.\n- **8 ферзів**: розстановка — список `pos(X, Y)`, рядки відомі, стовпці шукаються; перевірка одразу після вибору (235 тис. кроків) замість перебору перестановок (1,08 млн). 92 розв'язки.\n\n> [!question]- Самоперевірка (у форматі екзаменаційних питань)\n> 1. *(Пит. 32)* Які структури даних є в Prolog? Як подати запис з полями і як дістати поле?\n> 2. *(Пит. 32)* Як подано список у Prolog? Напишіть предикат обернення списку з накопичувачем і поясніть, чому він швидший за наївний.\n> 3. *(Пит. 32)* Розв'яжіть задачу про 8 ферзів. Яке подання розстановки ви обрали і чому?\n> 4. *(Пит. 35)* Як моделювати стек і чергу в Prolog? Порівняйте подання списком і через динамічну базу.\n> 5. *(Пит. 35)* Як моделюють цикл «для кожного елемента списку»? Наведіть дві реалізації.\n>\n> > [!success]- Короткі відповіді\n> > 1. Атоми, числа, змінні, складені терми (структури), списки як окремий вид структур. Запис — `book(title(T), author(A), year(Y))`; поле дістають уніфікацією зі зразком.\n> > 2. `[H|T]` — структура `'[|]'(H, T)`; `inv1([], L, L). inv1([H|T], X, A) :- inv1(T, X, [H|A]).` Лінійна, бо кожен елемент один раз переходить у накопичувач; наївна викликає `append` на кожному кроці — квадратична.\n> > 3. Список `pos(X, Y)` з відомими X; `place` спершу розставляє решту, потім `between` + `no_dang`. Подання з відомими рядками одразу виключає два ферзі в одному рядку.\n> > 4. Стек — `[X|S]`, черга — `q(F, B)` з оберненням B. База: `asserta`/`assertz` + `retract`. Список — декларативно, відмотується при відкаті; база — глобальний стан.\n> > 5. Рекурсією по списку (`[H|T]` → дія з H, рекурсія для T) або відкатом (`member(X, L), дія, fail` чи `forall`). Перша може накопичувати результат, друга — лише побічні ефекти.\n\n> [!example]- Картки для повторення\n> - **Структура** — функтор + аргументи; зразок і читає, і перевіряє.\n> - **`=..`** — `f(a, b) =.. [f, a, b]`.\n> - **Накопичувач** — додатковий аргумент; `inv` за 1 001 крок замість 501 696.\n> - **`nth1/3`** — позиція в обидва боки.\n> - **`msort`** — з повторами; **`sort/2`** — без.\n> - **Бульбашка** *(додатково)* — відсікання в `bubl` червоне; без нього 16 відповідей для `[4,3,2,1]`.\n> - **Стек** — `[X|S]`; **черга** — `q(Front, Back)`.\n> - **8 ферзів** — 92 розв'язки; перевіряй одразу після вибору.\n\n---\n\n## Що далі\n\nУ **розділі 13** — головоломки: задача Ейнштейна (структури `house(…)` у списку) і задачі про стани (човняр, вовк, коза й капуста). Там принцип «перевіряй якомога раніше» стане вирішальним.\n\n## Література до розділу\n\n**Основна**\n\n- Bratko I. *Prolog Programming for Artificial Intelligence.* 4th ed. — Pearson, 2011. — Розділи 3 («Lists, Operators, Arithmetic»), 4 («Programming Examples»: задача про 8 ферзів) і 9 («Operations on Data Structures»: сортування).\n- Blackburn P., Bos J., Striegnitz K. *Learn Prolog Now!* — Розділи 4 («Lists»), 5 («Arithmetic»: накопичувачі) і 6 («More Lists»): http://www.learnprolognow.org\n\n**Додаткова**\n\n- Sterling L., Shapiro E. *The Art of Prolog.* 2nd ed. — MIT Press, 1994. — Розділи 3 («Recursive Programming»), 7 («Programming in Pure Prolog»: накопичувачі) і 14 («Nondeterministic Programming»: ферзі).\n- Okasaki C. *Purely Functional Data Structures.* — Cambridge University Press, 1998. — Черга з двох списків і амортизований аналіз.\n\nПопередній розділ: <a class=\"wikilink\" href=\"rozdil-11.html\">Розділ 11. Пролог-процесори<\/a> · Наступний розділ: <a class=\"wikilink\" href=\"rozdil-13.html\">Розділ 13. Логічні задачі та пошук у просторі станів<\/a>\n";
+const BOOK = {"chapters": [{"title": "Розділ 0. Вступ: парадигми, інструменти, правила гри", "href": "rozdil-0.html"}, {"title": "Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу", "href": "rozdil-1.html"}, {"title": "Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку", "href": "rozdil-2.html"}, {"title": "Розділ 3. Поліморфізм у Haskell. Поліморфні типи та функції, параметричний поліморфізм, автоматичне виведення типів", "href": "rozdil-3.html"}, {"title": "Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry", "href": "rozdil-4.html"}, {"title": "Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів", "href": "rozdil-5.html"}, {"title": "Розділ 6. Ефективна обробка даних. Ліниві обчислення, нескінченні списки та List comprehension", "href": "rozdil-6.html"}, {"title": "Розділ 7. Монадні обчислення. Введення-виведення та обробка виключень (Maybe)", "href": "rozdil-7.html"}, {"title": "Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація", "href": "rozdil-8.html"}, {"title": "Розділ 9. «Чистий» (недетермінований) Пролог. Синтаксис, логічна (декларативна) семантика, факти, правила та запити", "href": "rozdil-9.html"}, {"title": "Розділ 10. Операційна семантика Пролог-програм. Алгоритм уніфікації, стратегія пошуку та дерево виводу", "href": "rozdil-10.html"}, {"title": "Розділ 11. Пролог-процесори. Особливості обчислень, механізм відкатів (backtracking), керування відкатами", "href": "rozdil-11.html"}, {"title": "Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги", "href": "rozdil-12.html"}, {"title": "Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра", "href": "rozdil-13.html"}, {"title": "Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність", "href": "rozdil-14.html"}, {"title": "Практикум. Лабораторні роботи ЛП1–ЛП9", "href": "zadachi.html"}, {"title": "Практикум. ЛП1 — Списки", "href": "lp1.html"}, {"title": "Практикум. ЛП2 — Додаткові задачі про списки", "href": "lp2.html"}, {"title": "Практикум. ЛП3 — Скінченні автомати", "href": "lp3.html"}, {"title": "Практикум. ЛП4 — Контекстно-вільні граматики", "href": "lp4.html"}, {"title": "Практикум. ЛП5 — Maybe-функції", "href": "lp5.html"}, {"title": "Практикум. ЛП6 — Експертна система", "href": "lp6.html"}, {"title": "Практикум. ЛП7 — Власна анотація", "href": "lp7.html"}, {"title": "Практикум. ЛП8 — IoC-контейнер", "href": "lp8.html"}, {"title": "Практикум. ЛП9 — Сервіс за специфікацією OpenAPI", "href": "lp9.html"}, {"title": "Практикум. Той самий алгоритм у трьох парадигмах", "href": "praktykum.html"}, {"title": "Розділ 15. Метадані та анотації. Рефлексія об'єктів, декларативний стиль у Java, створення та використання власних анотацій", "href": "rozdil-15.html"}, {"title": "Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах", "href": "rozdil-16.html"}, {"title": "Розділ 17. Веб-сервіси та SOA. Декларативний опис сервісів (SOAP/REST), стандарти документування (WSDL/OpenAPI)", "href": "rozdil-17.html"}, {"title": "Екзамен. Задачі, критерії й тренувальні білети", "href": "ekzamen.html"}, {"title": "Додаток. Одна задача — 41 стиль", "href": "dodatok.html"}], "current": 12};   // [{file, title, href}], поточний розділ — BOOK.current
+const LANG_NAMES = { haskell: "Haskell", prolog: "Prolog", c: "C", java: "Java", markdown: "Markdown" };
+
+const root = document.getElementById("content");
+root.innerHTML = marked.parse(MD, { gfm: true });
+
+// callout-и Obsidian: > [!type]± Заголовок
+root.querySelectorAll("blockquote").forEach(bq => {
+  const p = bq.firstElementChild;
+  if (!p || p.tagName !== "P") return;
+  const m = p.innerHTML.match(/^\[!(\w+)\]([+-]?)\s*([^\n]*)\n?/);
+  if (!m) return;
+  const [whole, type, fold, title] = m;
+  const collapsible = fold !== "";
+  const box = document.createElement(collapsible ? "details" : "div");
+  box.className = "callout " + type.toLowerCase();
+  if (fold === "+") box.open = true;
+  const head = document.createElement(collapsible ? "summary" : "div");
+  if (!collapsible) head.className = "callout-title";
+  head.innerHTML = `<span>${title}</span>`;
+  const body = document.createElement("div");
+  body.className = "callout-body";
+  p.innerHTML = p.innerHTML.slice(whole.length);
+  if (!p.innerHTML.trim()) p.remove();
+  while (bq.firstChild) body.appendChild(bq.firstChild);
+  box.append(head, body);
+  bq.replaceWith(box);
+});
+
+// код: підсвітка, мітка мови, копіювання (з'являються при наведенні); mermaid
+root.querySelectorAll("pre > code").forEach(code => {
+  const pre = code.parentElement;
+  const lang = (code.className.match(/language-(\w+)/) || [])[1] || "";
+  if (lang === "mermaid") {
+    const div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent;
+    pre.replaceWith(div);
+    return;
+  }
+  if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  const tools = document.createElement("div");
+  tools.className = "tools";
+  tools.innerHTML = (lang ? `<span class="lang ${lang}">${LANG_NAMES[lang] || lang}</span>` : "")
+    + `<button title="Скопіювати">Скопіювати</button>`;
+  tools.querySelector("button").onclick = e => {
+    navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = "Скопійовано ✓";
+    setTimeout(() => e.target.textContent = "Скопіювати", 1500);
+  };
+  pre.replaceWith(wrap);
+  wrap.append(pre, tools);
+});
+
+// чекліст із збереженням стану
+root.querySelectorAll('input[type=checkbox]').forEach((cb, i) => {
+  const key = "ptp:" + document.title + ":cb" + i;
+  cb.disabled = false;
+  cb.checked = localStorage.getItem(key) === "1";
+  const li = cb.closest("li");
+  const sync = () => li && li.classList.toggle("done", cb.checked);
+  sync();
+  cb.onchange = () => { localStorage.setItem(key, cb.checked ? "1" : "0"); sync(); };
+});
+
+// бічний зміст: усі розділи книги, у поточному — його підрозділи
+const heads = [...root.querySelectorAll("h2, h3")];
+// сталий якір із назви; те саме правило — у build.py (slug)
+const headSlug = t => { const m = t.match(/^ЛП(\d)\. /); return m ? "lp" + m[1] : t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, ""); };
+heads.forEach((h, i) => {
+  const slug = headSlug(h.textContent.trim());
+  h.id = "s" + i;
+  h.innerHTML = `<span id="${slug}"></span><a class="anchor" href="#s${i}">${h.innerHTML}</a>`;
+});
+// текст малює скрипт, тож до якоря з адреси прокручуємо вже після цього
+// (і ще раз, коли довантажаться шрифти й сторінка, якщо читач сам не почав гортати)
+if (location.hash) {
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => addEventListener(e, () => touched = true, { once: true, passive: true }));
+  const go = () => touched || document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  setTimeout(go, 0);
+  document.fonts.ready.then(go);
+  addEventListener("load", () => document.fonts.ready.then(() => setTimeout(go, 50)));
+}
+const chapters = document.getElementById("chapters");
+let sectionLinks = [];
+BOOK.chapters.forEach((ch, i) => {
+  const li = document.createElement("li");
+  const m = ch.title.match(/^(Розділ\s+(\d+)|Практикум|Екзамен|Додаток)\.?\s*(.*)$/);
+  const num = m ? (m[2] !== undefined ? m[2] + "." : m[1][0] + ".") : "";
+  const name = m ? m[3].split(/[.:]\s/)[0] : ch.title;
+  const a = document.createElement(ch.href ? "a" : "span");
+  if (ch.href) a.href = i === BOOK.current ? "#" : ch.href;
+  a.innerHTML = `<span class="num">${num}</span><span>${name || ch.title}</span>`;
+  if (!ch.href) a.style.cssText = "display:flex;gap:8px;padding:6px 22px;color:var(--muted)";
+  li.appendChild(a);
+  if (i === BOOK.current) {
+    a.classList.add("current");
+    a.onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+    const ol = document.createElement("ol");
+    ol.className = "sections";
+    heads.forEach(h => {
+      const s = document.createElement("a");
+      s.href = "#" + h.id;
+      s.textContent = h.textContent;
+      s.className = h.tagName.toLowerCase();
+      ol.appendChild(document.createElement("li")).appendChild(s);
+      sectionLinks.push(s);
+    });
+    li.appendChild(ol);
+  }
+  chapters.appendChild(li);
+});
+setTimeout(() => document.querySelector(".sidebar a.current")?.scrollIntoView({ block: "center" }), 0);
+
+// попередній / наступний
+const prev = BOOK.chapters[BOOK.current - 1], next = BOOK.chapters[BOOK.current + 1];
+const short = t => { const m = t.match(/^((?:Розділ\s+\d+|Практикум|Екзамен|Додаток)\.\s*)?(.*)$/); return (m[1] || "") + m[2].split(/[.:]\s/)[0]; };
+const wide = document.getElementById("nav-wide"), narrow = document.getElementById("nav-narrow");
+if (prev && prev.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}" title="${short(prev.title)}">‹</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}"><small>‹ Попередній</small>${short(prev.title)}</a>`);
+} else narrow.insertAdjacentHTML("beforeend", "<span></span>");
+if (next && next.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}" title="${short(next.title)}">›</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}"><small>Наступний ›</small>${short(next.title)}</a>`);
+}
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowLeft" && prev?.href) location.href = prev.href;
+  if (e.key === "ArrowRight" && next?.href) location.href = next.href;
+});
+
+// прогрес читання, тінь панелі, активний підрозділ
+const menubar = document.getElementById("menubar");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  menubar.classList.toggle("scrolled", scrollY > 4);
+  let cur = -1;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+  sectionLinks.forEach((a, i) => a.classList.toggle("active", i === cur));
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// бічна панель
+const narrowScreen = () => innerWidth <= 900;
+if (localStorage.getItem("ptp:side") === "closed") document.body.classList.add("side-closed");
+document.getElementById("btn-side").onclick = () => {
+  if (narrowScreen()) { document.body.classList.toggle("side-open"); return; }
+  const closed = document.body.classList.toggle("side-closed");
+  localStorage.setItem("ptp:side", closed ? "closed" : "open");
+};
+document.getElementById("sidebar").addEventListener("click", e => {
+  if (narrowScreen() && e.target.closest("a")) document.body.classList.remove("side-open");
+});
+
+// пошук у розділі
+const searchBox = document.getElementById("search"), q = document.getElementById("q");
+let hits = [], hitIdx = -1;
+function clearHits() { root.querySelectorAll("mark.hit").forEach(m => m.replaceWith(m.textContent)); root.normalize(); hits = []; hitIdx = -1; }
+function find(text) {
+  clearHits();
+  if (text.length < 2) return;
+  const low = text.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    let i, node = n;
+    while ((i = node.textContent.toLowerCase().indexOf(low)) >= 0) {
+      const hit = node.splitText(i);
+      node = hit.splitText(text.length);
+      const mk = document.createElement("mark");
+      mk.className = "hit";
+      hit.replaceWith(mk);
+      mk.appendChild(hit);
+      hits.push(mk);
+    }
+  });
+}
+function jump() {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + 1) % hits.length;
+  const d = hits[hitIdx].closest("details");
+  if (d) d.open = true;
+  hits[hitIdx].scrollIntoView({ block: "center" });
+}
+q.addEventListener("input", () => { find(q.value.trim()); jump(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") jump(); if (e.key === "Escape") toggleSearch(false); });
+function toggleSearch(on) {
+  searchBox.classList.toggle("open", on);
+  if (on) { scrollTo({ top: 0 }); q.focus(); } else { q.value = ""; clearHits(); }
+}
+document.getElementById("btn-search").onclick = () => toggleSearch(!searchBox.classList.contains("open"));
+addEventListener("keydown", e => { if (e.key === "s" && !e.target.closest("input, textarea")) { e.preventDefault(); toggleSearch(true); } });
+
+document.getElementById("btn-print").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = true); print(); };
+
+
+
+// тема
+const pop = document.getElementById("theme-pop");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("hl-light").disabled = t === "dark";
+  document.getElementById("hl-dark").disabled = t !== "dark";
+  localStorage.setItem("ptp:theme", t);
+}
+setTheme(localStorage.getItem("ptp:theme") || "light");
+document.getElementById("btn-theme").onclick = e => { e.stopPropagation(); pop.classList.toggle("open"); };
+pop.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const had = document.querySelector(".mermaid") && b.dataset.t !== document.documentElement.dataset.theme;
+  setTheme(b.dataset.t);
+  pop.classList.remove("open");
+  if (had) location.reload();   // mermaid перемальовує схеми лише при завантаженні
+});
+addEventListener("click", () => pop.classList.remove("open"));
+
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "neutral",
+    themeVariables: { fontFamily: "PT Sans, sans-serif" } });
+  mermaid.run({ querySelector: ".mermaid" });
+}
+</script>
+</body>
+</html>

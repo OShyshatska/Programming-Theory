@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність · Парадигми та технології програмування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<style>
+/* Розкладка в дусі mdBook / Rust Book (Brown); світла палітра «сіро-синя» */
+:root {
+  --bg: #ffffff; --side-bg: #f5f6f8; --text: #222733; --muted: #6b7280; --line: #e4e6eb;
+  --accent: #34405a; --link: #3b63b8; --mark: #8fa3c7; --hover: #eceef3;
+  --code-bg: #f6f7f9; --inline-bg: #eef0f3;
+  --c-abstract: #5b6b8c; --c-question: #5b6b8c; --c-success: #5b6b8c; --c-warning: #b0731c;
+  --c-tip: #5b6b8c; --c-example: #5b6b8c; --c-note: #5b6b8c;
+  --haskell: #7a68a8; --prolog: #c45f2c; --java: #3471b8;
+  --side-w: 300px;
+}
+[data-theme="dark"] {
+  --bg: #1f2430; --side-bg: #1a1f29; --text: #dfe3ea; --muted: #9aa3b5; --line: #323a4a;
+  --accent: #b9c6e0; --link: #8fb0f5; --mark: #7f93b8; --hover: #283041;
+  --code-bg: #262c39; --inline-bg: #2b3240;
+  --c-abstract: #a3b3d1; --c-question: #a3b3d1; --c-success: #a3b3d1; --c-warning: #e0b35a;
+  --c-tip: #a3b3d1; --c-example: #a3b3d1; --c-note: #a3b3d1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "PT Sans", "Open Sans", system-ui, sans-serif; }
+
+/* бічна панель зі змістом книги */
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--side-w); overflow-y: auto;
+  background: var(--side-bg); border-right: 1px solid var(--line); padding: 20px 0 40px; font-size: 14.5px; line-height: 1.45;
+  transition: transform .25s; z-index: 20; }
+.sidebar .book { padding: 0 22px 14px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a { display: flex; gap: 8px; padding: 6px 22px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a .num { color: var(--muted); min-width: 1.6em; }
+.sidebar a.current { color: var(--accent); font-weight: 700; border-left-color: var(--mark); background: var(--hover); }
+.sidebar ol.sections a { padding: 4px 22px 4px 50px; font-size: 13.5px; color: var(--muted); }
+.sidebar ol.sections a.h3 { padding-left: 64px; font-size: 13px; }
+.sidebar ol.sections a.active { color: var(--accent); font-weight: 700; }
+body.side-closed .sidebar { transform: translateX(-100%); }
+
+/* верхня панель */
+.page { margin-left: var(--side-w); transition: margin-left .25s; min-height: 100vh; }
+body.side-closed .page { margin-left: 0; }
+.menubar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px;
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.menubar.scrolled { border-bottom-color: var(--line); }
+.menubar button { width: 38px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; font-size: 18px; display: grid; place-items: center; }
+.menubar button:hover { background: var(--hover); color: var(--text); }
+.menubar .title { flex: 1; text-align: center; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--mark); width: 0; }
+.menu-pop { position: absolute; top: 46px; left: 96px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(20,30,60,.1); padding: 4px; display: none; }
+.menu-pop.open { display: block; }
+.menu-pop button { width: auto; height: auto; padding: 6px 16px; font-size: 14px; display: block; text-align: left; width: 100%; color: var(--text); }
+.search { display: none; padding: 8px 0 0; }
+.search.open { display: block; }
+.search input { width: 100%; font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); }
+mark.hit { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 2px; }
+
+/* основний текст */
+main { max-width: 750px; margin: 0 auto; padding: 12px 24px 80px; }
+main h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 24px; color: var(--accent); }
+main h2 { font-size: 1.5rem; line-height: 1.3; margin: 52px 0 14px; color: var(--accent); }
+main h3 { font-size: 1.18rem; margin: 34px 0 10px; color: var(--accent); }
+main h2 a.anchor, main h3 a.anchor { color: inherit; text-decoration: none; }
+main h2 a.anchor:hover::after, main h3 a.anchor:hover::after { content: " #"; color: var(--muted); }
+main hr { display: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.wikilink { border-bottom: 1px dashed var(--link); }
+a.wikilink:hover { text-decoration: none; }
+.wikilink-off { font-style: italic; }
+strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; display: block; overflow-x: auto; }
+th, td { padding: 7px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side-bg); font-weight: 700; }
+code { font-family: "PT Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  font-size: .87em; background: var(--inline-bg); padding: 1px 5px; border-radius: 4px; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* код */
+.code { position: relative; margin: 18px 0; background: var(--code-bg); border-radius: 6px; }
+.code pre { margin: 0; padding: 14px 18px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 14.5px; line-height: 1.6; }
+.code pre code.hljs { background: none; padding: 0; }
+.code .tools { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .15s; }
+.code:hover .tools { opacity: 1; }
+.code .lang { font-size: 12px; color: #fff; padding: 0 8px; border-radius: 999px; background: var(--muted); }
+.code .lang.haskell { background: var(--haskell); } .code .lang.prolog { background: var(--prolog); } .code .lang.java { background: var(--java); }
+.code .tools button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 5px; cursor: pointer;
+  font: 12px "PT Sans", sans-serif; padding: 2px 8px; }
+
+/* callout-и: тонка рамка, світлий фон */
+.callout { --c: var(--c-note); margin: 22px 0; border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line));
+  border-radius: 6px; background: color-mix(in srgb, var(--c) 4%, var(--bg)); }
+.callout > summary, .callout > .callout-title { list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; font-weight: 700; color: var(--c); font-size: 15.5px; }
+.callout > summary { cursor: pointer; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::after { content: "›"; margin-left: auto; font-size: 20px; line-height: 1; transition: transform .2s; }
+.callout[open] > summary::after { transform: rotate(90deg); }
+.callout[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--line)); }
+.callout .callout-body { padding: 4px 16px 6px; }
+.callout .callout-body > :first-child { margin-top: 8px; }
+.callout.abstract { --c: var(--c-abstract); } .callout.question { --c: var(--c-question); }
+.callout.success { --c: var(--c-success); } .callout.warning { --c: var(--c-warning); }
+.callout.tip { --c: var(--c-tip); } .callout.example { --c: var(--c-example); } .callout.note { --c: var(--c-note); }
+.callout.question > summary .badge { margin-left: 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* чекліст */
+li:has(> input[type=checkbox]) { list-style: none; margin-left: -20px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--c-success); vertical-align: -3px; margin-right: 8px; cursor: pointer; }
+li.done { color: var(--muted); text-decoration: line-through; }
+.mermaid { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 18px 0; text-align: center; }
+
+/* попередній / наступний розділ */
+.nav-wide a { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+  font-size: 42px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-wide a:hover { color: var(--accent); background: var(--hover); text-decoration: none; }
+.nav-wide .prev { left: calc(var(--side-w) + 8px); } body.side-closed .nav-wide .prev { left: 8px; }
+.nav-wide .next { right: 16px; }
+.nav-narrow { display: none; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.nav-narrow a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+.nav-narrow a.next { text-align: right; }
+.nav-narrow small { display: block; color: var(--muted); }
+@media (max-width: 1200px) { .nav-wide { display: none; } .nav-narrow { display: flex; } }
+@media (max-width: 900px) {
+  .page { margin-left: 0; }
+  body:not(.side-open) .sidebar { transform: translateX(-100%); }
+  body.side-open .sidebar { box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+@media print { .sidebar, .menubar, .nav-wide, .nav-narrow { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+  <div class="book"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+  <ol id="chapters"></ol>
+</nav>
+<div class="page">
+  <header class="menubar" id="menubar">
+    <button id="btn-side" title="Зміст книги">☰</button>
+    <button id="btn-theme" title="Тема">◐</button>
+    <button id="btn-search" title="Пошук у розділі">⌕</button>
+    <div class="menu-pop" id="theme-pop">
+      <button data-t="light">Світла</button>
+      <button data-t="dark">Темна</button>
+    </div>
+    <div class="title"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+    <button id="btn-print" title="Друк">⎙</button>
+    <div class="progress" id="progress"></div>
+  </header>
+  <main>
+    <div class="search" id="search"><input id="q" type="search" placeholder="Пошук у розділі… (Enter — наступний збіг)"></div>
+    <article id="content"></article>
+    <div class="nav-narrow" id="nav-narrow"></div>
+  </main>
+  <div class="nav-wide" id="nav-wide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/haskell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/prolog.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+const MD = "\n# Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність\n\n> [!abstract] Про цей розділ\n> **Після розділу ви зможете:**\n> - пояснити, з чого складається експертна система: база знань і оболонка;\n> - записувати знання правилами Prolog і будувати мережу знань з проміжними поняттями;\n> - реалізувати діалог з користувачем, що не ставить того самого питання двічі;\n> - розрізняти обернену (від гіпотез) і пряму (від даних) стратегії виведення й реалізувати обидві над однією базою знань;\n> - відповідати на питання користувача «Навіщо?» і «Як?»;\n> - оцінювати висновки в умовах невизначеності за допомогою коефіцієнтів впевненості.\n>\n> **Час:** ≈ 6 год самостійної роботи; без додаткового — ≈ 5,5 год.\n> **Теми програми:** Тема 11 (пряма та обернена стратегії, подання знань правилами), Тема 12 (пояснення «Як?» і «Навіщо?», невизначеність). **Екзаменаційні питання:** 36, 37, 38.\n> **Практикум:** ЛП6 — проста експертна система.\n\n> [!question]- Вхідний міні-тест\n> 1. Що робить пара `retract`/`assertz` і чому зміни в базі не скасовуються відкатом (розділ 11)?\n> 2. Як працює цикл `repeat, …, умова, !` (розділ 11)?\n> 3. Що поверне `prove`-подібний предикат, якщо замість `true`/`false` будувати структуру, яка описує, як доведено ціль (розділ 10)?\n> 4. Що означає заперечення як невдача і чому воно коректне лише за припущення замкненого світу?\n>\n> > [!success]- Відповіді\n> > 1. Додає й вилучає клаузи процедури під час виконання. База — глобальний стан поза деревом виводу, тому відкат її не відновлює.\n> > 2. `repeat` нескінченно дає точку вибору; невдача після нього повертає до `repeat`; `!` після виконаної умови виходу зрізає ці точки й завершує цикл.\n> > 3. Дерево доведення: які правила й факти використано для кожної цілі. Саме таке дерево потрібне для пояснення «Як?».\n> > 4. `\\+ G` вдається, якщо G не вдалося довести. Це правильно, лише якщо все істинне міститься в базі.\n\n---\n\n## 14.1. Що таке експертна система\n\n**Експертна система** (ЕС) — програма, що розв'язує задачі певної предметної області на рівні фахівця, використовуючи формалізовані знання цього фахівця. Класичний приклад — задача **ідентифікації**: за ознаками, які повідомляє користувач, визначити об'єкт (тварину, хворобу, несправність, гриб).\n\nЕС складається з двох частин:\n\n| Частина | Зміст | У Prolog |\n|---|---|---|\n| **База знань** | первинні знання (факти) і правила отримання нових знань | факти й правила предметної області |\n| **Оболонка** (інваріантна частина) | механізм виведення, діалог з користувачем, пояснення | предикати `do_consulting`, `posit`, `ask`, `why`, `how` |\n\nГоловна ідея — **відокремлення знань від механізму**. Оболонку пишуть один раз. Щоб ЕС про тварин перетворилася на ЕС про гриби, міняють лише базу знань. Prolog для цього природний: його механізм виведення (розділ 10) уже є «оболонкою» для бази правил.\n\nЕС відрізняється від звичайної програми з багатьма `if` трьома властивостями:\n\n- **розумний діалог**: питає лише те, що потрібне, і не повторює питань;\n- **пояснення**: може відповісти, *навіщо* ставить питання і *як* отримано висновок;\n- **відкрита база знань**: правила можна читати, перевіряти й доповнювати без зміни оболонки.\n\n---\n\n## 14.2. Знання як правила\n\nНайпростіша ЕС: кожна гіпотеза — правило, умови якого — ознаки.\n\n```prolog\nobject_is('зебра')   :- posit('чорні смуги'), posit('копита').\nobject_is('тигр')    :- posit('чорні смуги'), posit('кігті').\nobject_is('восьминіг') :- posit('щупальця').\n```\n\n`posit(X)` означає «у об'єкта є ознака X». Значення `posit` невідоме наперед: його дізнаються у користувача. Запит `object_is(X)` змушує Prolog перебирати гіпотези в порядку правил і для кожної перевіряти ознаки. Це **обернене виведення**: від гіпотези до фактів, які її підтверджують.\n\n### Діалог, що не повторює питань\n\nЯкщо користувач відповів «так» на «чорні смуги», перевіряючи зебру, то, перевіряючи тигра, питати знову не можна. Відповіді запам'ятовуються в динамічній базі:\n\n```prolog\n:- dynamic yes/1, no/1.\n\ndo_consulting :- clear_answers, object_is(X), !,\n    format(\"Об'єкт ідентифікується як ~w.~n\", [X]).\ndo_consulting :- writeln('Вибачте, ми не можемо Вам допомогти!').\n\nclear_answers :- retractall(yes(_)), retractall(no(_)).\n\nposit(X) :- yes(X), !.\nposit(X) :- \\+ no(X), ask(X).\n\nask(X) :- repeat,\n    format(\"Чи має об'єкт ознаку «~w» (y/n)? \", [X]),\n    read_line_to_string(user_input, S),\n    ( memberchk(S, [\"y\", \"n\"]) -> ! ; writeln('Відповідайте y або n.'), fail ),\n    remember(X, S).\n\nremember(X, \"y\") :- assertz(yes(X)).\nremember(X, \"n\") :- assertz(no(X)), fail.\n```\n\nРозберімо кожне рішення, бо саме про них питають на екзамені:\n\n- **`posit(X) :- yes(X), !.`** Відповідь «так» уже відома, тож питати не треба. Відсікання не дає перейти до другої клаузи, яка поставила б питання вдруге.\n- **`posit(X) :- \\+ no(X), ask(X).`** Якщо відповідь «ні» вже відома, `posit` не вдається одразу, без питання. Заперечення як невдача тут доречне: змінна X уже відома.\n- **`remember(X, \"n\") :- assertz(no(X)), fail.`** Навіщо `fail`? Відповідь «ні» означає, що ознаки немає, тобто `posit(X)` має **не вдатися**. Але спершу відповідь треба запам'ятати, а запис у базу відкат не скасовує.\n- **`repeat` у `ask`.** Цикл з розділу 11: питати, доки не прийде допустима відповідь. Без нього відповідь «так» замість «y» мовчки дала б невдачу обох клауз `remember`, і гіпотеза була б відкинута без жодного запису в базу.\n- **`!` у `do_consulting`.** Навіщо? Після першої знайденої гіпотези шукати далі не потрібно, а без відсікання відкат міг би повернутися в `object_is` і продовжити діалог.\n\n> [!warning] Пастка: відповідь не з переліку\n> Без перевірки в `ask` (наприклад, якщо користувач набрав «так» або просто натиснув Enter) жодна клауза `remember` не підходить, `ask` не вдається, і система переходить до наступної гіпотези так, ніби користувач відповів «ні». Але `no(X)` не записано, тож те саме питання буде поставлено знову для наступної гіпотези. Користувач бачить «зациклене» питання і не розуміє чому.\n\n---\n\n## 14.3. Мережа знань\n\nПравила вище перевіряють ознаки «напряму». Справжні знання мають **проміжні поняття**: хижак — це ссавець, що їсть м'ясо; ссавець — той, хто має шерсть або годує молоком. Такі правила утворюють **мережу знань** (семантичну мережу): вершини — поняття й ознаки, зв'язки — правила.\n\n```prolog\nobject_is('тигр')    :- it_is('хижак'),    posit('чорні смуги').\nobject_is('гепард')  :- it_is('хижак'),    posit('темні плями').\nobject_is('зебра')   :- it_is('копитний'), posit('чорні смуги').\nobject_is('жираф')   :- it_is('копитний'), posit('довга шия').\nobject_is('орел')    :- it_is('птах'),     posit('добре літає').\nobject_is('пінгвін') :- it_is('птах'),     posit('плаває').\n\nit_is('ссавець')  :- posit('має шерсть').\nit_is('ссавець')  :- posit('годує молоком').\nit_is('хижак')    :- it_is('ссавець'), posit('їсть м''ясо').\nit_is('копитний') :- it_is('ссавець'), posit('має копита').\nit_is('птах')     :- posit('має пір''я').\n```\n\n```mermaid\nflowchart BT\n    sh[\"має шерсть\"] --> ss([\"ссавець\"])\n    ml[\"годує молоком\"] --> ss\n    ss --> hy([\"хижак\"])\n    me[\"їсть м'ясо\"] --> hy\n    ss --> ko([\"копитний\"])\n    kp[\"має копита\"] --> ko\n    pi[\"має пір'я\"] --> pt([\"птах\"])\n    hy --> T[\"тигр\"]\n    hy --> G[\"гепард\"]\n    ko --> Z[\"зебра\"]\n    ko --> J[\"жираф\"]\n    pt --> O[\"орел\"]\n    pt --> P[\"пінгвін\"]\n    sm[\"чорні смуги\"] --> T\n    sm --> Z\n```\n\n(На схемі показано не всі ознаки нижнього рівня.) Мережа дає три переваги. Знання не дублюються: «ссавець» описано один раз, а використано в чотирьох гіпотезах. Діалог стає коротшим: якщо об'єкт не ссавець, усі чотири гіпотези про ссавців відпадають після двох питань. Мережа також служить **класифікатором**: проміжні поняття — це класи, а гіпотези — їхні представники.\n\nДіалог для зебри (відповіді користувача — після знака питання):\n\n```\nЧи має об'єкт ознаку «має шерсть» (y/n)? y\nЧи має об'єкт ознаку «їсть м'ясо» (y/n)? n\nЧи має об'єкт ознаку «годує молоком» (y/n)? y\nЧи має об'єкт ознаку «має копита» (y/n)? y\nЧи має об'єкт ознаку «чорні смуги» (y/n)? y\nОб'єкт ідентифікується як зебра.\n```\n\n> [!warning] Пастка: зайве питання через відкат\n> Питання «годує молоком?» тут зайве: те, що об'єкт ссавець, уже встановлено (має шерсть). Причина в дереві виводу. `it_is('хижак')` довів `it_is('ссавець')` першим правилом, потім `posit('їсть м''ясо')` не вдався, і **відкат повернувся в `it_is('ссавець')`** — по друге правило. Prolog шукає інший спосіб довести «ссавця», хоча результат той самий. Виправлення — довести проміжне поняття один раз:\n> ```prolog\n> it_is('хижак')    :- once(it_is('ссавець')), posit('їсть м''ясо').\n> it_is('копитний') :- once(it_is('ссавець')), posit('має копита').\n> ```\n> Тепер для зебри потрібно 4 питання замість 5. Загальне правило: якщо проміжне поняття — **властивість**, а не генератор варіантів, доводьте його через `once/1`.\n\n> [!example] Вправа 14.1. Мережа знань\n> 1. Змініть у мережі правило для жирафа так, щоб у ньому використовувалось заперечення: жираф — **не** хижак, має темні плями й довгу шию.\n> 2. Скільки питань поставить система (з `once`), якщо загадано орла? Перелічіть їх.\n>\n> > [!success]- Відповіді\n> > 1. `object_is('жираф') :- \\+ it_is('хижак'), posit('темні плями'), posit('довга шия').` Заперечення безпечне: у цілі немає вільних змінних. Але зверніть увагу: `\\+ it_is('хижак')` може ставити питання (про шерсть, молоко, м'ясо) — заперечення теж веде діалог.\n> > 2. Чотири: «має шерсть» (n), «годує молоком» (n) — і всі чотири гіпотези про ссавців відпадають; «має пір'я» (y), «добре літає» (y) — орел. Для пінгвіна питань п'ять: ще «плаває».\n\n---\n\n## 14.4. Знання як факти\n\nУ мережі вище знання — це код. Інший підхід: записати знання **даними**, а виведення — одним загальним предикатом. Тоді базу можна зберігати в окремому файлі й завантажувати через `consult`:\n\n```prolog\n% rule(Номер, Висновок, Умови)\nrule(1, 'тигр',     ['хижак', 'чорні смуги']).\nrule(2, 'гепард',   ['хижак', 'темні плями']).\nrule(3, 'зебра',    ['копитний', 'чорні смуги']).\nrule(4, 'жираф',    ['копитний', 'довга шия']).\nrule(5, 'орел',     ['птах', 'добре літає']).\nrule(6, 'пінгвін',  ['птах', 'плаває']).\nrule(7, 'ссавець',  ['має шерсть']).\nrule(8, 'ссавець',  ['годує молоком']).\nrule(9, 'хижак',    ['ссавець', 'їсть м''ясо']).\nrule(10, 'копитний', ['ссавець', 'має копита']).\nrule(11, 'птах',     ['має пір''я']).\n\nhypothesis(H) :- member(H, ['тигр', 'гепард', 'зебра', 'жираф', 'орел', 'пінгвін']).\n```\n\nОзнака — це те, що не є висновком жодного правила: `\\+ rule(_, F, _)`. Її з'ясовують у користувача. Решта — поняття, які треба довести.\n\nТепер оболонка — це маленький **метаінтерпретатор**: Prolog-програма, що виконує правила, записані як дані. Виграш у тому, що інтерпретатор можна доповнити тим, чого немає у вбудованому механізмі Prolog: стеком правил для пояснення «Навіщо?» і деревом доведення для «Як?».\n\n```prolog\n% prove(+Ціль, +Стек, -Доведення)\nprove(G, Stack, by(N, G, Ps)) :-\n    rule(N, G, Conds),\n    prove_all(Conds, [N|Stack], Ps).\nprove(F, Stack, told(F)) :-\n    \\+ rule(_, F, _),\n    posit(F, Stack).\n\nprove_all([], _, []).\nprove_all([C|Cs], Stack, [P|Ps]) :- prove(C, Stack, P), prove_all(Cs, Stack, Ps).\n```\n\nПорівняйте з інтерпретатором Prolog на Haskell з розділу 10: та сама схема «взяти правило, довести всі умови», тільки уніфікація тут не потрібна (поняття — атоми), а натомість ми ведемо **стек** і будуємо **доведення**.\n\n---\n\n## 14.5. Пояснення «Навіщо?» і «Як?»\n\n### «Навіщо?» (Why?)\n\nКоли система питає «чи їсть об'єкт м'ясо?», користувач має право спитати: **навіщо** вам це знати? Чесна відповідь — ланцюжок правил, які зараз перевіряються: «перевіряю, чи це хижак (правило 9), бо перевіряю, чи це тигр (правило 1)». Цей ланцюжок — **стек досліджуваних правил**: кожне правило, у яке зайшов `prove`, кладеться на вершину; коли правило доведено або відкинуто, воно зникає (у нашому інтерпретаторі — автоматично, бо стек є аргументом, а не глобальною змінною).\n\n```prolog\nposit(F, _) :- yes(F), !.\nposit(F, _) :- no(F), !, fail.\nposit(F, Stack) :- ask(F, Stack).\n\nask(F, Stack) :- repeat,\n    format(\"Чи має об'єкт ознаку «~w» (y/n/w)? \", [F]),\n    read_line_to_string(user_input, S),\n    ( S == \"w\" -> why(Stack), fail\n    ; memberchk(S, [\"y\", \"n\"]) -> !\n    ; writeln('Відповідайте y, n або w.'), fail ),\n    remember(F, S).\n\nwhy([]) :- writeln('  Це питання поставлено напряму.').\nwhy(Stack) :- Stack \\= [], forall(member(N, Stack), explain_rule(N)).\n\nexplain_rule(N) :- rule(N, G, Conds), atomic_list_concat(Conds, ' і ', C),\n    format(\"  перевіряю правило ~w: якщо ~w, то ~w~n\", [N, C, G]).\n```\n\nПісля пояснення `fail` повертає до `repeat`, і питання ставиться знову.\n\n### «Як?» (How?)\n\nПісля висновку користувач може спитати: **як** ви це встановили? Відповідь — дерево доведення, яке `prove` будує в третьому аргументі: `by(Правило, Висновок, Доведення_умов)` або `told(Ознака)` для фактів від користувача.\n\n```prolog\nhow(P) :- how(P, 0).\nhow(told(F), D) :- tab(D), format(\"~w: так сказав користувач~n\", [F]).\nhow(by(N, G, Ps), D) :- tab(D), format(\"~w: за правилом ~w, бо~n\", [G, N]),\n    D1 is D+2, forall(member(P, Ps), how(P, D1)).\n\ndo_consulting :- retractall(yes(_)), retractall(no(_)),\n    hypothesis(H), prove(H, [], P), !,\n    format(\"Об'єкт ідентифікується як ~w.~n\", [H]),\n    writeln('Як отримано висновок:'), how(P).\ndo_consulting :- writeln('Вибачте, ми не можемо Вам допомогти!').\n```\n\n### Сеанс з поясненнями\n\n```\nЧи має об'єкт ознаку «має шерсть» (y/n/w)? y\nЧи має об'єкт ознаку «їсть м'ясо» (y/n/w)? w\n  перевіряю правило 9: якщо ссавець і їсть м'ясо, то хижак\n  перевіряю правило 1: якщо хижак і чорні смуги, то тигр\nЧи має об'єкт ознаку «їсть м'ясо» (y/n/w)? y\nЧи має об'єкт ознаку «чорні смуги» (y/n/w)? w\n  перевіряю правило 1: якщо хижак і чорні смуги, то тигр\nЧи має об'єкт ознаку «чорні смуги» (y/n/w)? y\nОб'єкт ідентифікується як тигр.\nЯк отримано висновок:\nтигр: за правилом 1, бо\n  хижак: за правилом 9, бо\n    ссавець: за правилом 7, бо\n      має шерсть: так сказав користувач\n    їсть м'ясо: так сказав користувач\n  чорні смуги: так сказав користувач\n```\n\nЗверніть увагу на друге «навіщо»: правила 9 у стеку вже немає. «Хижака» доведено, і тепер система перевіряє лише другу умову правила 1.\n\n> [!tip] Стек як аргумент проти стеку в базі\n> Стек досліджуваних правил можна тримати й у динамічній базі (`asserta` при вході в правило, `retract` при виході). Але тоді доводиться вручну прибирати стек при відкаті: якщо правило не вдалося, його запис треба вилучити, а якщо відкат повертається всередину правила — відновити. Звідси громіздкі схеми з двома копіями стеку й прапорцями. Стек-аргумент відмотується разом з відкатом сам — це те саме порівняння «значення проти глобального стану», що й для стеків і черг у розділі 12.\n\n> [!example] Вправа 14.2. Пояснення\n> 1. Що відповість система на «w», якщо питання «має пір'я» поставлено, коли перевіряється орел?\n> 2. Як змінити `how`, щоб пояснення не показувало факти від користувача, а лише правила?\n> 3. Що побачить користувач у поясненні «Як?» для пінгвіна?\n>\n> > [!success]- Відповіді\n> > 1. Два рядки: «перевіряю правило 11: якщо має пір'я, то птах» і «перевіряю правило 5: якщо птах і добре літає, то орел».\n> > 2. Замінити другу клаузу першої: `how(told(_), _).` — нічого не друкувати.\n> > 3. ```\n> >    пінгвін: за правилом 6, бо\n> >      птах: за правилом 11, бо\n> >        має пір'я: так сказав користувач\n> >      плаває: так сказав користувач\n> >    ```\n\n---\n\n## 14.6. Обернена і пряма стратегії\n\nДосі ЕС працювала **від гіпотез**: брала гіпотезу «тигр» і з'ясовувала, чи підтверджують її ознаки. Це **обернене виведення** (backward chaining, «згори вниз» від мети до фактів). Воно природне для Prolog, бо так працює сама мова.\n\nПротилежна стратегія — **пряме виведення** (forward chaining, від даних до гіпотез): узяти відомі факти, застосовувати всі правила, чиї умови виконано, додавати їхні висновки до фактів і повторювати, доки нові висновки з'являються. Над тією самою базою `rule/3`:\n\n```prolog\nforward(Known, Result) :-\n    rule(_, C, Conds), \\+ memberchk(C, Known),\n    subset(Conds, Known), !,\n    forward([C|Known], Result).\nforward(Known, Known).\n\nidentify(Facts, H) :- forward(Facts, All), hypothesis(H), memberchk(H, All).\n```\n\n```\n?- forward(['має шерсть', 'їсть м''ясо', 'чорні смуги'], A).\nA = [тигр, хижак, ссавець, 'має шерсть', 'їсть м\\'ясо', 'чорні смуги'].\n\n?- findall(H, identify(['годує молоком', 'має копита', 'чорні смуги', 'довга шия'], H), Hs).\nHs = [зебра, жираф].\n```\n\nЦе знову **обчислення нерухомої точки** (розділ 11): множина відомих фактів зростає, доки не стабілізується. Завершення гарантоване, бо висновків скінченно багато, і кожен додається лише раз (`\\+ memberchk`).\n\n| | Обернена (від гіпотез) | Пряма (від даних) |\n|---|---|---|\n| Початок | гіпотеза | відомі факти |\n| Напрямок | від мети до фактів | від фактів до висновків |\n| Питання користувачу | лише ті, що потрібні для поточної гіпотези | усі дані збирають наперед |\n| Результат | перша підтверджена гіпотеза | усі висновки, що випливають з даних |\n| Коли зручна | діагностика: гіпотез мало, ознак багато | моніторинг: дані надходять самі (датчики, події) |\n| У Prolog | вбудований механізм виведення | цикл до нерухомої точки |\n\n> [!example] Вправа 14.3. Стратегії\n> 1. Що дасть `forward(['має пір''я', 'плаває'], A)`?\n> 2. Чому в `forward` стоїть `!` після `subset`? Що буде без нього?\n> 3. Користувач визначає тварину за фотографією, на якій видно всі ознаки одразу. Яку стратегію обрати?\n>\n> > [!success]- Відповіді\n> > 1. `A = [пінгвін, птах, 'має пір\\'я', плаває]`: спершу правило 11 дає «птах», потім правило 6 — «пінгвін».\n> > 2. Без відсікання на відкаті Prolog пробував би застосувати правила в іншому порядку й видавав би ту саму множину фактів у різному порядку: для фактів «має шерсть», «їсть м'ясо», «чорні смуги», «має копита» — 20 відповідей замість однієї. Порядок застосування правил на результат не впливає, тож досить одного.\n> > 3. Пряму: дані вже є, питати нічого не треба, а знайти можна всі гіпотези, які їм відповідають.\n\n### Дерево рішень (додатково)\n\n*Додатковий матеріал: можна пропустити, в основному тексті далі він не потрібен.*\n\nЩе одна форма руху «від даних» — **дерево рішень**: кожне наступне питання залежить від відповіді на попереднє, а листки дерева — висновки. Визначення риби:\n\n```prolog\nhas_it(X) :- format(\"Чи має риба ознаку «~w» (y/n)? \", [X]),\n    read_line_to_string(user_input, \"y\").\n\nfish(F) :- has_it('смуги по боках'), !, striped(F).\nfish(F) :- has_it('вусики'), !, barbels(F).\nfish('карась').\n\nstriped('окунь') :- has_it('червоні плавники'), !.\nstriped('щука').\n\nbarbels('линь') :- has_it('дрібна луска'), !.\nbarbels('короп').\n```\n\n```mermaid\nflowchart TD\n    A{\"смуги по боках?\"} -->|так| B{\"червоні плавники?\"}\n    A -->|ні| C{\"вусики?\"}\n    B -->|так| O[\"окунь\"]\n    B -->|ні| S[\"щука\"]\n    C -->|так| D{\"дрібна луска?\"}\n    C -->|ні| K[\"карась\"]\n    D -->|так| L[\"линь\"]\n    D -->|ні| R[\"короп\"]\n```\n\nТут відсікання червоні й необхідні: `fish('карась')` — це «якщо ні смуг, ні вусиків». Дерево рішень дає найкоротший діалог (не більше трьох питань), але знання в ньому «зашиті» в порядок питань: додати нову рибу — означає перебудувати дерево. У мережі знань досить додати правило.\n\n---\n\n## 14.7. Невизначеність: коефіцієнти впевненості\n\nУ реальних задачах правила не абсолютні: «якщо A, то C» виконується, скажімо, у 75% випадків, і в самому A користувач упевнений на 80%. Одна з класичних схем — **коефіцієнти впевненості** (certainty factors) на відрізку [−1; +1]: +1 — напевно так, −1 — напевно ні, 0 — нічого не відомо.\n\nПравила обчислення:\n\n- для правила «якщо A, то B» з впевненістю c(p): c(B) = c(p) · c(A);\n- c(A і B) = min(c(A), c(B)); c(A або B) = max(c(A), c(B)); c(не A) = −c(A);\n- два незалежні свідчення c₁, c₂ на користь одного висновку:\n  - обидва ≥ 0: c = c₁ + c₂ − c₁c₂;\n  - обидва < 0: c = c₁ + c₂ + c₁c₂;\n  - різних знаків: c = (c₁ + c₂) / (1 − min(|c₁|, |c₂|));\n  - повна суперечність, c₁ · c₂ = −1 (одне «напевно так», друге «напевно ні»): c = 0. Попередня формула тут ділила б на нуль.\n\n```prolog\ncf_rule(CfRule, CfCond, Cf) :- Cf is CfRule * CfCond.\n\ncf_combine(C1, C2, C) :- C1 >= 0, C2 >= 0, !, C is C1 + C2 - C1*C2.\ncf_combine(C1, C2, C) :- C1 < 0, C2 < 0, !, C is C1 + C2 + C1*C2.\ncf_combine(C1, C2, 0) :- C1*C2 =:= -1, !.\ncf_combine(C1, C2, C) :- C is (C1 + C2) / (1 - min(abs(C1), abs(C2))).\n```\n\n**Приклад.** Правило «A → C» має впевненість 0,75, правило «B → C» — 0,8. Впевненість в A — 0,8, у B — 0,85. Яка впевненість у C?\n\n```\n?- cf_rule(0.75, 0.8, C1), cf_rule(0.8, 0.85, C2), cf_combine(C1, C2, C).\nC1 = 0.6000000000000001,\nC2 = 0.68,\nC = 0.8720000000000001.\n```\n\nКожне свідчення окремо дає 0,6 і 0,68, а разом — 0,872: два незалежні підтвердження посилюють одне одне, але ніколи не дають більше 1. Свідчення різних знаків послаблюють одне одного: `cf_combine(0.6, -0.4, D)` дає `D = 0.33333333333333326`, тобто приблизно 0,333.\n\n> [!warning] Пастка: коефіцієнти — не ймовірності\n> Формули коефіцієнтів впевненості — евристика, а не теорія ймовірностей. Вони не враховують залежності між свідченнями: якщо A і B — по суті одне спостереження, записане двічі, `cf_combine` все одно «посилить» впевненість. Для строгих оцінок використовують байєсові мережі.\n\n---\n\n## 14.8. До практикуму ЛП6\n\nЛП6 — проста експертна система ідентифікації. Вимоги (8–10 балів):\n\n1. **Не менше 8 об'єктів**, назви яких починаються з літери вашого варіанта (8 балів).\n2. **Класифікатори, узагальнювальні поняття** (+1 бал): мережа знань з проміжними поняттями (14.3), наприклад гриби пластинчасті й трубчасті, їстівні й неїстівні.\n3. **Вибір з трьох і більше альтернатив** (+1 бал): питання, на яке відповідають не «так/ні», а вибором варіанта.\n\nДля пункту 3 — питання-меню з запам'ятовуванням вибору:\n\n```prolog\n:- dynamic known/2.\noptions('забарвлення', ['смуги', 'плями', 'однотонне']).\n\nvalue(A, V) :- known(A, V0), !, V = V0.\nvalue(A, V) :- options(A, Opts),\n    format(\"Яке ~w?~n\", [A]),\n    forall(nth1(I, Opts, O), format(\"  ~w. ~w~n\", [I, O])),\n    repeat, write('Номер: '),\n    read_line_to_string(user_input, S),\n    number_string(I, S), nth1(I, Opts, V0), !,\n    assertz(known(A, V0)), V = V0.\n\nobject_is('тигр')   :- value('забарвлення', 'смуги').\nobject_is('гепард') :- value('забарвлення', 'плями').\nobject_is('лев')    :- value('забарвлення', 'однотонне').\n```\n\n```\nЯке забарвлення?\n  1. смуги\n  2. плями\n  3. однотонне\nНомер: 5\nНомер: абв\nНомер: 2\nОб'єкт ідентифікується як гепард.\n```\n\nОдне питання замінює три питання «так/ні»: для тигра система спитає, для гепарда й лева візьме відповідь з `known/2`. Зверніть увагу на `V = V0` **після** відсікання в обох клаузах `value`: якщо записати `value(A, V) :- known(A, V), !.`, то виклик `value('забарвлення', 'плями')` при відомому значенні «смуги» не знайшов би факту `known` і перейшов би до другої клаузи — і питання прозвучало б удруге (пастка «відсікання в голові» з розділу 11).\n\nПоради до звіту:\n\n- **База знань окремо від оболонки**: в окремому файлі або хоча б в окремому розділі програми. Перевірка: чи можна замінити тварин на гриби, не чіпаючи `do_consulting`, `posit`, `ask`?\n- **Тести — повні діалоги**: для кожного об'єкта сеанс, що до нього приводить, плюс сеанс «Вибачте, ми не можемо Вам допомогти!». Для кожного діалогу — скільки питань поставлено і чи немає повторів.\n- **Мережа знань — у вигляді схеми** у звіті (як Mermaid-схема в 14.3).\n- **Пояснення «Навіщо?» і «Як?»** не обов'язкові для ЛП6, але 14.5 показує, що з оболонкою на `rule/3` вони займають кілька рядків.\n\n---\n\n## Підсумок\n\n- **ЕС** = **база знань** (факти й правила предметної області) + **оболонка** (виведення, діалог, пояснення). Їх відокремлення дає змогу міняти знання без зміни механізму.\n- **Діалог**: відповіді «так» і «ні» запам'ятовуються (`yes/1`, `no/1`); `posit` спершу шукає відповідь у базі; `remember(_, \"n\")` записує й дає невдачу; `repeat` захищає від неприпустимих відповідей.\n- **Мережа знань**: проміжні поняття (ссавець, хижак, птах) — класифікатор; скорочує діалог і усуває дублювання. Проміжні поняття-властивості доводять через `once/1`.\n- **Знання як факти** `rule(N, Висновок, Умови)` + **метаінтерпретатор** `prove/3` зі стеком і деревом доведення.\n- **«Навіщо?»** — стек досліджуваних правил; **«Як?»** — дерево доведення.\n- **Обернена** стратегія — від гіпотез (природна для Prolog); **пряма** — від даних до нерухомої точки; **дерево рішень** — найкоротший діалог, але жорстка структура.\n- **Невизначеність**: коефіцієнти впевненості, c₁ + c₂ − c₁c₂ для двох підтверджень.\n\n> [!question]- Самоперевірка (у форматі екзаменаційних питань)\n> 1. *(Пит. 36)* Що таке експертна система? З яких частин вона складається? Що таке база знань?\n> 2. *(Пит. 36)* Опишіть пряму й обернену стратегії пошуку відповіді. Яка з них вбудована в Prolog?\n> 3. *(Пит. 37)* Як подати знання правилами Prolog? Що таке мережа знань і які її переваги?\n> 4. *(Пит. 37)* Поясніть роль `!` і `fail` у предикатах `posit` і `remember`.\n> 5. *(Пит. 38)* Як реалізувати відповідь на питання «Навіщо?»? Яку структуру даних для цього використовують?\n> 6. *(Пит. 38)* Як реалізувати відповідь на питання «Як?»?\n>\n> > [!success]- Короткі відповіді\n> > 1. Програма, що розв'язує задачі предметної області на рівні фахівця. База знань (факти + правила) і оболонка (виведення, діалог, пояснення). База знань — формалізовані знання експерта: первинні факти й правила отримання нових знань.\n> > 2. Обернена: від гіпотези до ознак, що її підтверджують (backward chaining; це механізм Prolog). Пряма: від відомих фактів застосовувати правила, доки з'являються нові висновки (forward chaining).\n> > 3. Гіпотеза — голова правила, ознаки й поняття — умови. Мережа знань — правила з проміжними поняттями (ссавець, хижак); знання не дублюються, діалог коротшає, поняття утворюють класифікатор.\n> > 4. `posit(X) :- yes(X), !.` — відповідь відома, друга клауза (з питанням) не потрібна. `remember(X, \"n\") :- assertz(no(X)), fail.` — запам'ятати «ні» і повідомити, що ознаки немає (`posit` не вдається).\n> > 5. Стек правил, що досліджуються: при вході в правило його номер кладуть на вершину, при виході прибирають. На «Навіщо?» друкують стек від вершини. Зручно передавати стек аргументом `prove/3`, тоді відкат прибирає його автоматично.\n> > 6. Будувати дерево доведення: для кожної доведеної цілі — номер правила й доведення його умов, для ознак — «так сказав користувач». Після висновку обійти дерево й надрукувати з відступами.\n\n> [!example]- Картки для повторення\n> - **ЕС** — база знань + оболонка.\n> - **`posit`** — спершу пам'ять (`yes`/`no`), потім питання.\n> - **`remember(X, \"n\")`** — `assertz(no(X)), fail`.\n> - **Мережа знань** — проміжні поняття, класифікатор.\n> - **`once(it_is(…))`** — без зайвих питань при відкаті.\n> - **Обернена** — від гіпотез; **пряма** — від даних до нерухомої точки.\n> - **Навіщо?** — стек досліджуваних правил.\n> - **Як?** — дерево доведення.\n> - **CF** — c₁ + c₂ − c₁c₂ для двох підтверджень.\n\n---\n\n## Що далі\n\nРозділ 14 завершує частину про логічне програмування. Далі — <a class=\"wikilink\" href=\"praktykum.html\">практикум «Той самий алгоритм у трьох парадигмах»<\/a>, який допоможе із задачами ЛП3–ЛП4. А в **частині 3** повернемося до знайомих ООП-мов і подивимося, як декларативні ідеї живуть у Java і .NET: метадані (анотації, атрибути), рефлексія і декларативні фреймворки.\n\n## Література до розділу\n\n**Основна**\n\n- Bratko I. *Prolog Programming for Artificial Intelligence.* 4th ed. — Pearson, 2011. — Розділ 15 («Knowledge Representation and Expert Systems»: правила, пряме й обернене виведення, пояснення «how» і «why», коефіцієнти впевненості).\n\n**Додаткова**\n\n- Sterling L., Shapiro E. *The Art of Prolog.* 2nd ed. — MIT Press, 1994. — Розділ 17 («Interpreters»: метаінтерпретатори, оболонка ЕС з поясненнями).\n- Merritt D. *Building Expert Systems in Prolog.* — Springer, 1989. — Оболонки з поясненнями, пряме виведення, невизначеність. Вільний доступ: https://www.amzi.com/ExpertSystemsInProlog/\n- Shortliffe E. H., Buchanan B. G. *A Model of Inexact Reasoning in Medicine* // Mathematical Biosciences. — 1975. — Vol. 23. — P. 351–379. — Коефіцієнти впевненості системи MYCIN.\n- Triska M. *The Power of Prolog* (вільно доступна онлайн-книга): https://www.metalevel.at/prolog — Розділи «Expert Systems» і «Meta-interpreters».\n\nПопередній розділ: <a class=\"wikilink\" href=\"rozdil-13.html\">Розділ 13. Логічні задачі та пошук у просторі станів<\/a> · Наступний розділ: <a class=\"wikilink\" href=\"zadachi.html\">Практикум. Лабораторні роботи ЛП1–ЛП9<\/a>\n";
+const BOOK = {"chapters": [{"title": "Розділ 0. Вступ: парадигми, інструменти, правила гри", "href": "rozdil-0.html"}, {"title": "Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу", "href": "rozdil-1.html"}, {"title": "Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку", "href": "rozdil-2.html"}, {"title": "Розділ 3. Поліморфізм у Haskell. Поліморфні типи та функції, параметричний поліморфізм, автоматичне виведення типів", "href": "rozdil-3.html"}, {"title": "Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry", "href": "rozdil-4.html"}, {"title": "Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів", "href": "rozdil-5.html"}, {"title": "Розділ 6. Ефективна обробка даних. Ліниві обчислення, нескінченні списки та List comprehension", "href": "rozdil-6.html"}, {"title": "Розділ 7. Монадні обчислення. Введення-виведення та обробка виключень (Maybe)", "href": "rozdil-7.html"}, {"title": "Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація", "href": "rozdil-8.html"}, {"title": "Розділ 9. «Чистий» (недетермінований) Пролог. Синтаксис, логічна (декларативна) семантика, факти, правила та запити", "href": "rozdil-9.html"}, {"title": "Розділ 10. Операційна семантика Пролог-програм. Алгоритм уніфікації, стратегія пошуку та дерево виводу", "href": "rozdil-10.html"}, {"title": "Розділ 11. Пролог-процесори. Особливості обчислень, механізм відкатів (backtracking), керування відкатами", "href": "rozdil-11.html"}, {"title": "Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги", "href": "rozdil-12.html"}, {"title": "Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра", "href": "rozdil-13.html"}, {"title": "Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність", "href": "rozdil-14.html"}, {"title": "Практикум. Лабораторні роботи ЛП1–ЛП9", "href": "zadachi.html"}, {"title": "Практикум. ЛП1 — Списки", "href": "lp1.html"}, {"title": "Практикум. ЛП2 — Додаткові задачі про списки", "href": "lp2.html"}, {"title": "Практикум. ЛП3 — Скінченні автомати", "href": "lp3.html"}, {"title": "Практикум. ЛП4 — Контекстно-вільні граматики", "href": "lp4.html"}, {"title": "Практикум. ЛП5 — Maybe-функції", "href": "lp5.html"}, {"title": "Практикум. ЛП6 — Експертна система", "href": "lp6.html"}, {"title": "Практикум. ЛП7 — Власна анотація", "href": "lp7.html"}, {"title": "Практикум. ЛП8 — IoC-контейнер", "href": "lp8.html"}, {"title": "Практикум. ЛП9 — Сервіс за специфікацією OpenAPI", "href": "lp9.html"}, {"title": "Практикум. Той самий алгоритм у трьох парадигмах", "href": "praktykum.html"}, {"title": "Розділ 15. Метадані та анотації. Рефлексія об'єктів, декларативний стиль у Java, створення та використання власних анотацій", "href": "rozdil-15.html"}, {"title": "Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах", "href": "rozdil-16.html"}, {"title": "Розділ 17. Веб-сервіси та SOA. Декларативний опис сервісів (SOAP/REST), стандарти документування (WSDL/OpenAPI)", "href": "rozdil-17.html"}, {"title": "Екзамен. Задачі, критерії й тренувальні білети", "href": "ekzamen.html"}, {"title": "Додаток. Одна задача — 41 стиль", "href": "dodatok.html"}], "current": 14};   // [{file, title, href}], поточний розділ — BOOK.current
+const LANG_NAMES = { haskell: "Haskell", prolog: "Prolog", c: "C", java: "Java", markdown: "Markdown" };
+
+const root = document.getElementById("content");
+root.innerHTML = marked.parse(MD, { gfm: true });
+
+// callout-и Obsidian: > [!type]± Заголовок
+root.querySelectorAll("blockquote").forEach(bq => {
+  const p = bq.firstElementChild;
+  if (!p || p.tagName !== "P") return;
+  const m = p.innerHTML.match(/^\[!(\w+)\]([+-]?)\s*([^\n]*)\n?/);
+  if (!m) return;
+  const [whole, type, fold, title] = m;
+  const collapsible = fold !== "";
+  const box = document.createElement(collapsible ? "details" : "div");
+  box.className = "callout " + type.toLowerCase();
+  if (fold === "+") box.open = true;
+  const head = document.createElement(collapsible ? "summary" : "div");
+  if (!collapsible) head.className = "callout-title";
+  head.innerHTML = `<span>${title}</span>`;
+  const body = document.createElement("div");
+  body.className = "callout-body";
+  p.innerHTML = p.innerHTML.slice(whole.length);
+  if (!p.innerHTML.trim()) p.remove();
+  while (bq.firstChild) body.appendChild(bq.firstChild);
+  box.append(head, body);
+  bq.replaceWith(box);
+});
+
+// код: підсвітка, мітка мови, копіювання (з'являються при наведенні); mermaid
+root.querySelectorAll("pre > code").forEach(code => {
+  const pre = code.parentElement;
+  const lang = (code.className.match(/language-(\w+)/) || [])[1] || "";
+  if (lang === "mermaid") {
+    const div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent;
+    pre.replaceWith(div);
+    return;
+  }
+  if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  const tools = document.createElement("div");
+  tools.className = "tools";
+  tools.innerHTML = (lang ? `<span class="lang ${lang}">${LANG_NAMES[lang] || lang}</span>` : "")
+    + `<button title="Скопіювати">Скопіювати</button>`;
+  tools.querySelector("button").onclick = e => {
+    navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = "Скопійовано ✓";
+    setTimeout(() => e.target.textContent = "Скопіювати", 1500);
+  };
+  pre.replaceWith(wrap);
+  wrap.append(pre, tools);
+});
+
+// чекліст із збереженням стану
+root.querySelectorAll('input[type=checkbox]').forEach((cb, i) => {
+  const key = "ptp:" + document.title + ":cb" + i;
+  cb.disabled = false;
+  cb.checked = localStorage.getItem(key) === "1";
+  const li = cb.closest("li");
+  const sync = () => li && li.classList.toggle("done", cb.checked);
+  sync();
+  cb.onchange = () => { localStorage.setItem(key, cb.checked ? "1" : "0"); sync(); };
+});
+
+// бічний зміст: усі розділи книги, у поточному — його підрозділи
+const heads = [...root.querySelectorAll("h2, h3")];
+// сталий якір із назви; те саме правило — у build.py (slug)
+const headSlug = t => { const m = t.match(/^ЛП(\d)\. /); return m ? "lp" + m[1] : t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, ""); };
+heads.forEach((h, i) => {
+  const slug = headSlug(h.textContent.trim());
+  h.id = "s" + i;
+  h.innerHTML = `<span id="${slug}"></span><a class="anchor" href="#s${i}">${h.innerHTML}</a>`;
+});
+// текст малює скрипт, тож до якоря з адреси прокручуємо вже після цього
+// (і ще раз, коли довантажаться шрифти й сторінка, якщо читач сам не почав гортати)
+if (location.hash) {
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => addEventListener(e, () => touched = true, { once: true, passive: true }));
+  const go = () => touched || document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  setTimeout(go, 0);
+  document.fonts.ready.then(go);
+  addEventListener("load", () => document.fonts.ready.then(() => setTimeout(go, 50)));
+}
+const chapters = document.getElementById("chapters");
+let sectionLinks = [];
+BOOK.chapters.forEach((ch, i) => {
+  const li = document.createElement("li");
+  const m = ch.title.match(/^(Розділ\s+(\d+)|Практикум|Екзамен|Додаток)\.?\s*(.*)$/);
+  const num = m ? (m[2] !== undefined ? m[2] + "." : m[1][0] + ".") : "";
+  const name = m ? m[3].split(/[.:]\s/)[0] : ch.title;
+  const a = document.createElement(ch.href ? "a" : "span");
+  if (ch.href) a.href = i === BOOK.current ? "#" : ch.href;
+  a.innerHTML = `<span class="num">${num}</span><span>${name || ch.title}</span>`;
+  if (!ch.href) a.style.cssText = "display:flex;gap:8px;padding:6px 22px;color:var(--muted)";
+  li.appendChild(a);
+  if (i === BOOK.current) {
+    a.classList.add("current");
+    a.onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+    const ol = document.createElement("ol");
+    ol.className = "sections";
+    heads.forEach(h => {
+      const s = document.createElement("a");
+      s.href = "#" + h.id;
+      s.textContent = h.textContent;
+      s.className = h.tagName.toLowerCase();
+      ol.appendChild(document.createElement("li")).appendChild(s);
+      sectionLinks.push(s);
+    });
+    li.appendChild(ol);
+  }
+  chapters.appendChild(li);
+});
+setTimeout(() => document.querySelector(".sidebar a.current")?.scrollIntoView({ block: "center" }), 0);
+
+// попередній / наступний
+const prev = BOOK.chapters[BOOK.current - 1], next = BOOK.chapters[BOOK.current + 1];
+const short = t => { const m = t.match(/^((?:Розділ\s+\d+|Практикум|Екзамен|Додаток)\.\s*)?(.*)$/); return (m[1] || "") + m[2].split(/[.:]\s/)[0]; };
+const wide = document.getElementById("nav-wide"), narrow = document.getElementById("nav-narrow");
+if (prev && prev.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}" title="${short(prev.title)}">‹</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}"><small>‹ Попередній</small>${short(prev.title)}</a>`);
+} else narrow.insertAdjacentHTML("beforeend", "<span></span>");
+if (next && next.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}" title="${short(next.title)}">›</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}"><small>Наступний ›</small>${short(next.title)}</a>`);
+}
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowLeft" && prev?.href) location.href = prev.href;
+  if (e.key === "ArrowRight" && next?.href) location.href = next.href;
+});
+
+// прогрес читання, тінь панелі, активний підрозділ
+const menubar = document.getElementById("menubar");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  menubar.classList.toggle("scrolled", scrollY > 4);
+  let cur = -1;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+  sectionLinks.forEach((a, i) => a.classList.toggle("active", i === cur));
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// бічна панель
+const narrowScreen = () => innerWidth <= 900;
+if (localStorage.getItem("ptp:side") === "closed") document.body.classList.add("side-closed");
+document.getElementById("btn-side").onclick = () => {
+  if (narrowScreen()) { document.body.classList.toggle("side-open"); return; }
+  const closed = document.body.classList.toggle("side-closed");
+  localStorage.setItem("ptp:side", closed ? "closed" : "open");
+};
+document.getElementById("sidebar").addEventListener("click", e => {
+  if (narrowScreen() && e.target.closest("a")) document.body.classList.remove("side-open");
+});
+
+// пошук у розділі
+const searchBox = document.getElementById("search"), q = document.getElementById("q");
+let hits = [], hitIdx = -1;
+function clearHits() { root.querySelectorAll("mark.hit").forEach(m => m.replaceWith(m.textContent)); root.normalize(); hits = []; hitIdx = -1; }
+function find(text) {
+  clearHits();
+  if (text.length < 2) return;
+  const low = text.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    let i, node = n;
+    while ((i = node.textContent.toLowerCase().indexOf(low)) >= 0) {
+      const hit = node.splitText(i);
+      node = hit.splitText(text.length);
+      const mk = document.createElement("mark");
+      mk.className = "hit";
+      hit.replaceWith(mk);
+      mk.appendChild(hit);
+      hits.push(mk);
+    }
+  });
+}
+function jump() {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + 1) % hits.length;
+  const d = hits[hitIdx].closest("details");
+  if (d) d.open = true;
+  hits[hitIdx].scrollIntoView({ block: "center" });
+}
+q.addEventListener("input", () => { find(q.value.trim()); jump(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") jump(); if (e.key === "Escape") toggleSearch(false); });
+function toggleSearch(on) {
+  searchBox.classList.toggle("open", on);
+  if (on) { scrollTo({ top: 0 }); q.focus(); } else { q.value = ""; clearHits(); }
+}
+document.getElementById("btn-search").onclick = () => toggleSearch(!searchBox.classList.contains("open"));
+addEventListener("keydown", e => { if (e.key === "s" && !e.target.closest("input, textarea")) { e.preventDefault(); toggleSearch(true); } });
+
+document.getElementById("btn-print").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = true); print(); };
+
+
+
+// тема
+const pop = document.getElementById("theme-pop");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("hl-light").disabled = t === "dark";
+  document.getElementById("hl-dark").disabled = t !== "dark";
+  localStorage.setItem("ptp:theme", t);
+}
+setTheme(localStorage.getItem("ptp:theme") || "light");
+document.getElementById("btn-theme").onclick = e => { e.stopPropagation(); pop.classList.toggle("open"); };
+pop.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const had = document.querySelector(".mermaid") && b.dataset.t !== document.documentElement.dataset.theme;
+  setTheme(b.dataset.t);
+  pop.classList.remove("open");
+  if (had) location.reload();   // mermaid перемальовує схеми лише при завантаженні
+});
+addEventListener("click", () => pop.classList.remove("open"));
+
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "neutral",
+    themeVariables: { fontFamily: "PT Sans, sans-serif" } });
+  mermaid.run({ querySelector: ".mermaid" });
+}
+</script>
+</body>
+</html>

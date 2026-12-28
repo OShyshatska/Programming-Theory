@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра · Парадигми та технології програмування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<style>
+/* Розкладка в дусі mdBook / Rust Book (Brown); світла палітра «сіро-синя» */
+:root {
+  --bg: #ffffff; --side-bg: #f5f6f8; --text: #222733; --muted: #6b7280; --line: #e4e6eb;
+  --accent: #34405a; --link: #3b63b8; --mark: #8fa3c7; --hover: #eceef3;
+  --code-bg: #f6f7f9; --inline-bg: #eef0f3;
+  --c-abstract: #5b6b8c; --c-question: #5b6b8c; --c-success: #5b6b8c; --c-warning: #b0731c;
+  --c-tip: #5b6b8c; --c-example: #5b6b8c; --c-note: #5b6b8c;
+  --haskell: #7a68a8; --prolog: #c45f2c; --java: #3471b8;
+  --side-w: 300px;
+}
+[data-theme="dark"] {
+  --bg: #1f2430; --side-bg: #1a1f29; --text: #dfe3ea; --muted: #9aa3b5; --line: #323a4a;
+  --accent: #b9c6e0; --link: #8fb0f5; --mark: #7f93b8; --hover: #283041;
+  --code-bg: #262c39; --inline-bg: #2b3240;
+  --c-abstract: #a3b3d1; --c-question: #a3b3d1; --c-success: #a3b3d1; --c-warning: #e0b35a;
+  --c-tip: #a3b3d1; --c-example: #a3b3d1; --c-note: #a3b3d1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "PT Sans", "Open Sans", system-ui, sans-serif; }
+
+/* бічна панель зі змістом книги */
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--side-w); overflow-y: auto;
+  background: var(--side-bg); border-right: 1px solid var(--line); padding: 20px 0 40px; font-size: 14.5px; line-height: 1.45;
+  transition: transform .25s; z-index: 20; }
+.sidebar .book { padding: 0 22px 14px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a { display: flex; gap: 8px; padding: 6px 22px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a .num { color: var(--muted); min-width: 1.6em; }
+.sidebar a.current { color: var(--accent); font-weight: 700; border-left-color: var(--mark); background: var(--hover); }
+.sidebar ol.sections a { padding: 4px 22px 4px 50px; font-size: 13.5px; color: var(--muted); }
+.sidebar ol.sections a.h3 { padding-left: 64px; font-size: 13px; }
+.sidebar ol.sections a.active { color: var(--accent); font-weight: 700; }
+body.side-closed .sidebar { transform: translateX(-100%); }
+
+/* верхня панель */
+.page { margin-left: var(--side-w); transition: margin-left .25s; min-height: 100vh; }
+body.side-closed .page { margin-left: 0; }
+.menubar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px;
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.menubar.scrolled { border-bottom-color: var(--line); }
+.menubar button { width: 38px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; font-size: 18px; display: grid; place-items: center; }
+.menubar button:hover { background: var(--hover); color: var(--text); }
+.menubar .title { flex: 1; text-align: center; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--mark); width: 0; }
+.menu-pop { position: absolute; top: 46px; left: 96px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(20,30,60,.1); padding: 4px; display: none; }
+.menu-pop.open { display: block; }
+.menu-pop button { width: auto; height: auto; padding: 6px 16px; font-size: 14px; display: block; text-align: left; width: 100%; color: var(--text); }
+.search { display: none; padding: 8px 0 0; }
+.search.open { display: block; }
+.search input { width: 100%; font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); }
+mark.hit { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 2px; }
+
+/* основний текст */
+main { max-width: 750px; margin: 0 auto; padding: 12px 24px 80px; }
+main h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 24px; color: var(--accent); }
+main h2 { font-size: 1.5rem; line-height: 1.3; margin: 52px 0 14px; color: var(--accent); }
+main h3 { font-size: 1.18rem; margin: 34px 0 10px; color: var(--accent); }
+main h2 a.anchor, main h3 a.anchor { color: inherit; text-decoration: none; }
+main h2 a.anchor:hover::after, main h3 a.anchor:hover::after { content: " #"; color: var(--muted); }
+main hr { display: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.wikilink { border-bottom: 1px dashed var(--link); }
+a.wikilink:hover { text-decoration: none; }
+.wikilink-off { font-style: italic; }
+strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; display: block; overflow-x: auto; }
+th, td { padding: 7px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side-bg); font-weight: 700; }
+code { font-family: "PT Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  font-size: .87em; background: var(--inline-bg); padding: 1px 5px; border-radius: 4px; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* код */
+.code { position: relative; margin: 18px 0; background: var(--code-bg); border-radius: 6px; }
+.code pre { margin: 0; padding: 14px 18px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 14.5px; line-height: 1.6; }
+.code pre code.hljs { background: none; padding: 0; }
+.code .tools { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .15s; }
+.code:hover .tools { opacity: 1; }
+.code .lang { font-size: 12px; color: #fff; padding: 0 8px; border-radius: 999px; background: var(--muted); }
+.code .lang.haskell { background: var(--haskell); } .code .lang.prolog { background: var(--prolog); } .code .lang.java { background: var(--java); }
+.code .tools button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 5px; cursor: pointer;
+  font: 12px "PT Sans", sans-serif; padding: 2px 8px; }
+
+/* callout-и: тонка рамка, світлий фон */
+.callout { --c: var(--c-note); margin: 22px 0; border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line));
+  border-radius: 6px; background: color-mix(in srgb, var(--c) 4%, var(--bg)); }
+.callout > summary, .callout > .callout-title { list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; font-weight: 700; color: var(--c); font-size: 15.5px; }
+.callout > summary { cursor: pointer; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::after { content: "›"; margin-left: auto; font-size: 20px; line-height: 1; transition: transform .2s; }
+.callout[open] > summary::after { transform: rotate(90deg); }
+.callout[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--line)); }
+.callout .callout-body { padding: 4px 16px 6px; }
+.callout .callout-body > :first-child { margin-top: 8px; }
+.callout.abstract { --c: var(--c-abstract); } .callout.question { --c: var(--c-question); }
+.callout.success { --c: var(--c-success); } .callout.warning { --c: var(--c-warning); }
+.callout.tip { --c: var(--c-tip); } .callout.example { --c: var(--c-example); } .callout.note { --c: var(--c-note); }
+.callout.question > summary .badge { margin-left: 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* чекліст */
+li:has(> input[type=checkbox]) { list-style: none; margin-left: -20px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--c-success); vertical-align: -3px; margin-right: 8px; cursor: pointer; }
+li.done { color: var(--muted); text-decoration: line-through; }
+.mermaid { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 18px 0; text-align: center; }
+
+/* попередній / наступний розділ */
+.nav-wide a { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+  font-size: 42px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-wide a:hover { color: var(--accent); background: var(--hover); text-decoration: none; }
+.nav-wide .prev { left: calc(var(--side-w) + 8px); } body.side-closed .nav-wide .prev { left: 8px; }
+.nav-wide .next { right: 16px; }
+.nav-narrow { display: none; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.nav-narrow a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+.nav-narrow a.next { text-align: right; }
+.nav-narrow small { display: block; color: var(--muted); }
+@media (max-width: 1200px) { .nav-wide { display: none; } .nav-narrow { display: flex; } }
+@media (max-width: 900px) {
+  .page { margin-left: 0; }
+  body:not(.side-open) .sidebar { transform: translateX(-100%); }
+  body.side-open .sidebar { box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+@media print { .sidebar, .menubar, .nav-wide, .nav-narrow { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+  <div class="book"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+  <ol id="chapters"></ol>
+</nav>
+<div class="page">
+  <header class="menubar" id="menubar">
+    <button id="btn-side" title="Зміст книги">☰</button>
+    <button id="btn-theme" title="Тема">◐</button>
+    <button id="btn-search" title="Пошук у розділі">⌕</button>
+    <div class="menu-pop" id="theme-pop">
+      <button data-t="light">Світла</button>
+      <button data-t="dark">Темна</button>
+    </div>
+    <div class="title"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+    <button id="btn-print" title="Друк">⎙</button>
+    <div class="progress" id="progress"></div>
+  </header>
+  <main>
+    <div class="search" id="search"><input id="q" type="search" placeholder="Пошук у розділі… (Enter — наступний збіг)"></div>
+    <article id="content"></article>
+    <div class="nav-narrow" id="nav-narrow"></div>
+  </main>
+  <div class="nav-wide" id="nav-wide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/haskell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/prolog.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+const MD = "\n# Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра\n\n> [!abstract] Про цей розділ\n> **Після розділу ви зможете:**\n> - записувати логічну головоломку як шаблон розв'язку з «дірками» й набір умов на нього;\n> - розв'язувати задачу Ейнштейна в Prolog і пояснювати, як знайдено відповідь;\n> - оцінювати розмір простору перебору й звужувати його, вплітаючи перевірки в генерацію;\n> - описувати задачу як простір станів (стан, хід, заборонені стани, ціль) і шукати шлях у ньому;\n> - захищати пошук від зациклення списком відвіданих станів і знаходити найкоротший розв'язок ітеративним поглибленням *(останнє — додатково)*.\n>\n> **Час:** ≈ 5 год самостійної роботи; без додаткового — ≈ 4 год.\n> **Тема програми:** Тема 10 (техніки програмування). **Екзаменаційне питання:** 33.\n> **Практикум:** прийоми розділу — основа переборних задач і задач на автомати (ЛП3).\n\n> [!question]- Вхідний міні-тест\n> 1. Що робить `member(house(red, english, _, _, _), H)`, якщо H — список з п'яти структур з невідомими полями?\n> 2. Чому розстановка ферзів з перевіркою після кожного ферзя швидша, ніж перебір перестановок (розділ 12)?\n> 3. Чому `visit0(home, item)` у розділі 11 зациклювався?\n> 4. Як знайти найкоротший список-відповідь, якщо пошук може піти в нескінченну гілку?\n>\n> > [!success]- Відповіді\n> > 1. Перебирає будинки списку й уніфікує один з них зі зразком: якщо поля ще невідомі, вони **отримують** значення red і english. Це не лише пошук, а й заповнення шаблону.\n> > 2. Невдалий префікс відкидається одразу разом з усіма продовженнями. Перебір перестановок будує кожен повний варіант і лише потім перевіряє.\n> > 3. У графі посилань є цикл home → catalog → home, і обхід у глибину ходить по ньому без кінця.\n> > 4. Ітеративне поглиблення: `length(L, _)` перебирає довжини 0, 1, 2, …, і для кожної довжини дерево пошуку скінченне.\n\n---\n\n## 13.1. Задача Ейнштейна\n\nЦя головоломка ходить під іменем Ейнштейна. Кажуть, він вважав, що її здатні розв'язати лише 2% людей (авторство легендарне). Умова:\n\n> На вулиці п'ять будинків різного кольору. У кожному живе людина іншої національності, і кожен мешканець має свою тварину, свій напій і свою марку цигарок.\n> 1. Норвежець мешкає в першому будинку.\n> 2. Англієць мешкає в червоному будинку.\n> 3. Зелений будинок розташований безпосередньо ліворуч від білого.\n> 4. Данець п'є чай.\n> 5. Той, хто курить Marlboro, мешкає поруч з тим, хто розводить котів.\n> 6. Той, хто мешкає в жовтому будинку, курить Dunhill.\n> 7. Німець курить Rothmans.\n> 8. Той, хто мешкає в центральному будинку, п'є молоко.\n> 9. Сусід того, хто курить Marlboro, п'є воду.\n> 10. Той, хто курить Pall Mall, розводить пташок.\n> 11. Швед розводить собак.\n> 12. Норвежець мешкає поруч із синім будинком.\n> 13. Той, хто розводить коней, мешкає в синьому будинку.\n> 14. Той, хто курить Philip Morris, п'є пиво.\n> 15. У зеленому будинку п'ють каву.\n>\n> **Хто розводить рибок?**\n\nРозв'язувати вручну — пів години з олівцем. У Prolog розв'язок — майже дослівний переклад умови.\n\n### Подання\n\nБудинок — структура з п'ятьма полями (розділ 12):\n\n```prolog\n% house(Колір, Національність, Тварина, Напій, Цигарки)\n```\n\nВулиця — список з п'яти будинків. Номер будинку — позиція в списку, тому окреме поле для нього не потрібне. Розв'язок задачі — це список, у якому всі 25 полів заповнено так, що всі 15 умов виконуються.\n\n### Відношення «поруч» і «праворуч»\n\nУмови на кшталт «зелений ліворуч від білого» стосуються сусідніх елементів списку:\n\n```prolog\nright_of(A, B, [B, A | _]).                  % A одразу праворуч від B\nright_of(A, B, [_ | Y]) :- right_of(A, B, Y).\n\nnext_to(A, B, L) :- right_of(A, B, L).\nnext_to(A, B, L) :- right_of(B, A, L).\n```\n\n`right_of` — той самий шаблон, що й `member`, тільки шукає не один елемент, а пару сусідів.\n\n### Умови як цілі\n\n```prolog\neinstein(H) :-\n    H = [house(_, norwegian, _, _, _), _, house(_, _, _, milk, _), _, _],  % 1, 8\n    member(house(red, english, _, _, _), H),                            % 2\n    right_of(house(white, _, _, _, _), house(green, _, _, _, _), H),    % 3\n    member(house(_, dane, _, tea, _), H),                               % 4\n    next_to(house(_, _, _, _, marlboro), house(_, _, cat, _, _), H),    % 5\n    member(house(yellow, _, _, _, dunhill), H),                         % 6\n    member(house(_, german, _, _, rothmans), H),                        % 7\n    next_to(house(_, _, _, _, marlboro), house(_, _, _, water, _), H),  % 9\n    member(house(_, _, bird, _, pallmall), H),                          % 10\n    member(house(_, swede, dog, _, _), H),                              % 11\n    next_to(house(_, norwegian, _, _, _), house(blue, _, _, _, _), H),  % 12\n    member(house(blue, _, horse, _, _), H),                             % 13\n    member(house(_, _, _, beer, philipmorris), H),                      % 14\n    member(house(green, _, _, coffee, _), H).                           % 15\n\nfish_owner(N) :- einstein(H), member(house(_, N, fish, _, _), H).\n```\n\n```\n?- fish_owner(N).\nN = german.\n```\n\nРозв'язок єдиний: `aggregate_all(count, einstein(_), C)` дає `C = 1`. Уся вулиця:\n\n| Будинок | Колір | Національність | Тварина | Напій | Цигарки |\n|---|---|---|---|---|---|\n| 1 | yellow | norwegian | cat | water | dunhill |\n| 2 | blue | dane | horse | tea | marlboro |\n| 3 | red | english | bird | milk | pallmall |\n| 4 | green | german | **?** | coffee | rothmans |\n| 5 | white | swede | dog | beer | philipmorris |\n\n### Як Prolog «знайшов» рибок\n\nЖодна умова не згадує рибок. Після `einstein(H)` у четвертому будинку поле «тварина» лишається **вільною змінною**: усі 15 умов виконано, і жодна не вимагає конкретного значення. Запит `member(house(_, N, fish, _, _), H)` перебирає будинки: у будинках 1, 2, 3, 5 тварини вже відомі й не уніфікуються з `fish`, а в четвертому вільна змінна уніфікується, і N стає `german`. Відповідь отримано тому, що для рибок лишилося єдине вільне місце, а не тому, що умову про рибок перевірено.\n\nЦе наслідок подання. Ми ніде не записали, що тварин рівно п'ять і всі різні (`cat`, `horse`, `bird`, `dog`, `fish`). Умова «кожен має свою тварину» виконується лише тому, що розв'язок єдиний. Повніше подання (13.2) перераховує всі значення явно.\n\n> [!warning] Пастка: «ліворуч» у різних записах задачі\n> У популярних варіантах задачі умову 3 формулюють то як «зелений ліворуч від білого», то як «зелений праворуч від білого», а відношення `right_of(A, B, …)` легко прочитати навпаки. Варто перевірити на маленькому прикладі: `?- right_of(X, Y, [a, b, c]).` дає першою відповіддю `X = b, Y = a`, тобто «b праворуч від a». Помилка напрямку не обов'язково дає `false`: тут обидва варіанти мають розв'язок, і рибки однаково в німця, але вулиця виходить інша. Перевіряйте кожну умову окремо, а не лише остаточну відповідь.\n\n> [!warning] Пастка: одна помилка в умові — і розв'язку немає\n> Якщо в умові 9 замість Marlboro написати Rothmans (так трапляється в переказах задачі), Prolog відповідає `false`. Це не помилка програми: така система умов несумісна. Знайти, яка умова «зайва», допомагає прийом налагодження: закоментувати умови з кінця по одній і дивитися, коли з'являється розв'язок.\n\n> [!example] Вправа 13.1. Ще одна версія\n> Умова (варіант журналу *Life*, 1962): п'ять будинків; англієць живе в червоному; в іспанця є собака; у зеленому п'ють каву; українець п'є чай; зелений будинок безпосередньо праворуч від білого; той, хто курить Old Gold, розводить равликів; у жовтому курять Kool; у центральному п'ють молоко; норвежець живе в першому; сусід того, хто курить Chesterfield, тримає лисицю; Kool курять у будинку поруч з тим, де тримають коня; той, хто курить Lucky Strike, п'є апельсиновий сік; японець курить Parliament; норвежець живе поруч із синім будинком. **Хто п'є воду? Хто тримає зебру?**\n>\n> Запишіть предикат `zebra(H)` за зразком `einstein/1`.\n>\n> > [!success]- Відповідь\n> > ```prolog\n> > zebra(H) :-\n> >     H = [house(_, norwegian, _, _, _), _, house(_, _, _, milk, _), _, _],\n> >     member(house(red, english, _, _, _), H),\n> >     member(house(_, spanish, dog, _, _), H),\n> >     member(house(green, _, _, coffee, _), H),\n> >     member(house(_, ukrainian, _, tea, _), H),\n> >     right_of(house(green, _, _, _, _), house(white, _, _, _, _), H),\n> >     member(house(_, _, snails, _, oldgold), H),\n> >     member(house(yellow, _, _, _, kool), H),\n> >     next_to(house(_, _, _, _, chesterfield), house(_, _, fox, _, _), H),\n> >     next_to(house(_, _, _, _, kool), house(_, _, horse, _, _), H),\n> >     member(house(_, _, _, orange_juice, luckystrike), H),\n> >     member(house(_, japanese, _, _, parliament), H),\n> >     next_to(house(_, norwegian, _, _, _), house(blue, _, _, _, _), H).\n> > ```\n> > Запит `zebra(H), member(house(_, W, _, water, _), H), member(house(_, Z, zebra, _, _), H)` дає `W = norwegian, Z = japanese`. Розв'язок єдиний. Тут обидві відповіді отримано через вільні змінні: ні води, ні зебри в умовах немає.\n\n---\n\n## 13.2. Скільки варіантів перебирає Prolog\n\nПорахуймо простір пошуку «в лоб». Кожна з п'яти ознак — перестановка п'яти значень: 5! = 120 варіантів. Усіх вулиць — 120⁵ ≈ 2,5 · 10¹⁰. Якщо генерувати кожну повністю й потім перевіряти 15 умов, навіть мільйон перевірок на секунду займе близько семи годин.\n\n`einstein/1` знаходить розв'язок за 9 233 кроки виведення (`time(einstein(_))`). Чому так швидко?\n\n1. **Шаблон замість генерації.** Prolog не перебирає значень, яких ніхто не вимагає. `member(house(red, english, _, _, _), H)` пробує лише 5 будинків, а не 120 розфарбувань.\n2. **Кожна умова — одразу перевірка і генерація.** Якщо будинок уже має колір `blue`, уніфікація з `red` не вдається, і гілку відкинуто негайно.\n3. **Перші умови — найсильніші.** Умови 1 і 8 фіксують позиції без жодного перебору, і всі наступні цілі працюють з частково заповненим шаблоном.\n\n### Порядок умов (додатково)\n\n*Додатковий матеріал: можна пропустити, в основному тексті далі він не потрібен.*\n\nТі самі умови, але позиційні (1, 3, 5, 8, 9, 12) поставлено в кінець, а `H` спершу лише оголошено списком довжини 5:\n\n```prolog\neinstein_bad(H) :-\n    length(H, 5),\n    member(house(red, english, _, _, _), H),\n    % ... умови 4, 6, 7, 10, 11, 13, 14, 15 ...\n    H = [house(_, norwegian, _, _, _), _, house(_, _, _, milk, _), _, _],\n    % ... умови 3, 5, 9, 12 ...\n```\n\nРозв'язок той самий, але пошук усіх розв'язків коштує 37 166 кроків замість 25 407. Різниця помірна, бо `member` зі зразком і тут працює як «розумний» генератор.\n\n### Генерація перестановками\n\nІнше подання: кожна ознака — окремий список-перестановка, позиція в списку — номер будинку:\n\n```prolog\nsame(X, Xs, Y, Ys)      :- nth1(I, Xs, X), nth1(I, Ys, Y).\nneighbors(X, Xs, Y, Ys) :- nth1(I, Xs, X), nth1(J, Ys, Y), 1 =:= abs(I-J).\n\nleft_of(A, B, [A, B | _]).\nleft_of(A, B, [_ | T]) :- left_of(A, B, T).\n\neinstein_perm(Col, Nat, Pet, Dri, Smo) :-\n    permutation([red, green, white, yellow, blue], Col),\n    left_of(green, white, Col),                                 % 3\n    permutation([norwegian, english, dane, german, swede], Nat),\n    Nat = [norwegian | _],                                      % 1\n    same(english, Nat, red, Col),                               % 2\n    neighbors(norwegian, Nat, blue, Col),                       % 12\n    permutation([tea, coffee, milk, beer, water], Dri),\n    Dri = [_, _, milk, _, _],                                   % 8\n    same(dane, Nat, tea, Dri),                                  % 4\n    same(green, Col, coffee, Dri),                              % 15\n    permutation([pallmall, dunhill, rothmans, marlboro, philipmorris], Smo),\n    same(yellow, Col, dunhill, Smo),                            % 6\n    same(german, Nat, rothmans, Smo),                           % 7\n    same(beer, Dri, philipmorris, Smo),                         % 14\n    neighbors(marlboro, Smo, water, Dri),                       % 9\n    permutation([cat, bird, dog, horse, fish], Pet),\n    neighbors(marlboro, Smo, cat, Pet),                         % 5\n    same(bird, Pet, pallmall, Smo),                             % 10\n    same(swede, Nat, dog, Pet),                                 % 11\n    same(blue, Col, horse, Pet).                                % 13\n```\n\n```\n?- einstein_perm(C, N, P, D, S).\nC = [yellow, blue, red, green, white],\nN = [norwegian, dane, english, german, swede],\nP = [cat, horse, bird, fish, dog],\nD = [water, tea, milk, coffee, beer],\nS = [dunhill, marlboro, pallmall, rothmans, philipmorris].\n```\n\nТепер рибки явно присутні серед значень, і розв'язок їх чесно розміщує. Повний перебір: 67 986 кроків. Головне — **розташування перевірок**: кожна умова стоїть одразу після генерації останньої з потрібних їй ознак. Перевірки кольорів відсіюють 120 розфарбувань до кількох ще до того, як почнеться перебір національностей. Якби всі перевірки стояли після всіх п'яти `permutation`, Prolog перебирав би ті самі 2,5 · 10¹⁰ варіантів.\n\nЦе загальний принцип **«згенеруй і перевір»** (generate and test) з розділу 11, доведений до робочого стану: **перевіряй якомога раніше**, щойно всі змінні умови мають значення.\n\n> [!tip] Зв'язок з Haskell\n> У Haskell те саме записують у монаді списків (розділ 7): кожен рядок `col <- permutations [...]` — генератор, кожен `guard (...)` — перевірка. Принцип той самий: `guard` якомога ближче до генератора, від якого він залежить.\n\n> [!example] Вправа 13.2. Оцінка простору\n> 1. У `einstein_perm` перенесіть `left_of(green, white, Col)` у самий кінець предиката. Як це вплине на кількість кроків? Перевірте `time/1`.\n> 2. Скільки варіантів для списку `Col` лишається після умови 3? А після умов 2 і 12 разом з `Nat`?\n>\n> > [!success]- Відповіді\n> > 1. Повний перебір коштуватиме 591 959 кроків замість 67 986, майже вдев'ятеро більше. Розфарбування з «неправильними» зеленим і білим доживають до кінця, і для кожного з них Prolog перебирає національності, напої, цигарки й тварин. Розв'язок, звісно, той самий.\n> > 2. Пар «зелений одразу ліворуч від білого» 4 (позиції 1–2, 2–3, 3–4, 4–5), решту трьох кольорів можна розставити 3! = 6 способами: 24 варіанти з 120. Разом з умовами 1, 2, 12 комбінацій (`Col`, `Nat`) лишається небагато: норвежець у першому будинку, синій — другий, отже, зелено-біла пара — на позиціях 3–4 або 4–5, а англієць прив'язаний до червоного.\n\n---\n\n## 13.3. Простір станів: човняр, вовк, коза й капуста\n\nДругий тип головоломок — **пошук шляху**: з початкового стану треба дійти до цільового, роблячи дозволені ходи й оминаючи заборонені стани.\n\n> Човняр має переправити через річку вовка, козу й капусту. У човні вміщується човняр і ще щось одне. Без човняра не можна залишати вовка з козою (вовк з'їсть козу) і козу з капустою (коза з'їсть капусту).\n\nЧотири складники задачі:\n\n| Складник | У задачі | У Prolog |\n|---|---|---|\n| Стан | хто на якому березі | `state(Човняр, Вовк, Коза, Капуста)`, значення `east`/`west` |\n| Хід | човняр перепливає сам або з кимось | `move(Стан, НовийСтан, Назва)` |\n| Заборонені стани | вовк з козою чи коза з капустою без човняра | `unsafe(Стан)` |\n| Ціль | усі на західному березі | `state(west, west, west, west)` |\n\n```prolog\nopposite(east, west).\nopposite(west, east).\n\nmove(state(X, X, G, C), state(Y, Y, G, C), wolf)    :- opposite(X, Y).\nmove(state(X, W, X, C), state(Y, W, Y, C), goat)    :- opposite(X, Y).\nmove(state(X, W, G, X), state(Y, W, G, Y), cabbage) :- opposite(X, Y).\nmove(state(X, W, G, C), state(Y, W, G, C), alone)   :- opposite(X, Y).\n\nunsafe(state(F, X, X, _)) :- opposite(F, X).   % вовк з козою без човняра\nunsafe(state(F, _, X, X)) :- opposite(F, X).   % коза з капустою без човняра\n```\n\nПодивіться на голови `move`: `state(X, X, G, C)` — «човняр і вовк на одному березі» записано не умовою, а повторенням змінної X. Уніфікація перевіряє рівність сама.\n\n### Пошук шляху зі списком відвіданих\n\n```prolog\n% path(+Стан, +Ціль, +Відвідані, -Ходи)\npath(G, G, _, []).\npath(S, G, Visited, [M|Ms]) :-\n    move(S, S1, M),\n    \\+ unsafe(S1),\n    \\+ member(S1, Visited),\n    path(S1, G, [S1|Visited], Ms).\n\nsolve(Ms) :-\n    S = state(east, east, east, east), G = state(west, west, west, west),\n    path(S, G, [S], Ms).\n```\n\n```\n?- solve(Ms).\nMs = [goat, alone, wolf, goat, cabbage, alone, goat] ;\nMs = [goat, alone, cabbage, goat, wolf, alone, goat] ;\nfalse.\n```\n\nДва розв'язки по 7 переправ, вони відрізняються тим, кого везти третім: вовка чи капусту. Зверніть увагу на хід `goat` посередині: козу доводиться **везти назад**, і саме цей неочевидний крок робить задачу головоломкою.\n\n```mermaid\nflowchart TD\n    S0[\"усі на сході\"] -->|goat| S1[\"на заході: коза\"]\n    S1 -->|alone| S2[\"на заході: коза; човняр повернувся\"]\n    S2 -->|wolf| S3[\"на заході: вовк, коза\"]\n    S3 -->|goat| S4[\"на заході: вовк; коза повернулася\"]\n    S4 -->|cabbage| S5[\"на заході: вовк, капуста\"]\n    S5 -->|alone| S6[\"на заході: вовк, капуста; човняр повернувся\"]\n    S6 -->|goat| S7[\"усі на заході\"]\n```\n\n`\\+ unsafe(S1)` і `\\+ member(S1, Visited)` — заперечення, і стоять вони **після** `move`, коли S1 уже повністю відомий (розділ 11: спершу генеруй, потім заперечуй).\n\n> [!warning] Пастка: без списку відвіданих\n> Граф станів має цикли: човняр може без кінця плавати туди й назад сам. Без `\\+ member(S1, Visited)` після першого ходу `goat` найперший дозволений хід — знову `goat`, назад на схід, і обхід у глибину ходить по колу, доки не переповниться стек. Список відвіданих робить кожну гілку скінченною: станів лише 2⁴ = 16, і жоден не повторюється.\n\n---\n\n## 13.4. Глечики з водою і найкоротший шлях (додатково)\n\n*Додатковий матеріал: можна пропустити, в основному тексті далі він не потрібен.*\n\n> Як відміряти рівно 1 літр води, маючи 3-літрову банку і 5-літрове відро?\n\nСтан — `s(Банка, Відро)`. Ходів вісім:\n\n```prolog\nmove(s(X, Y), s(0, Y), n1) :- X > 0.                                % вилити банку\nmove(s(X, Y), s(X, 0), n2) :- Y > 0.                                % вилити відро\nmove(s(X, Y), s(3, Y), n3) :- X < 3.                                % наповнити банку\nmove(s(X, Y), s(X, 5), n4) :- Y < 5.                                % наповнити відро\nmove(s(X, Y), s(3, Y1), n5) :- X < 3, Y >= 3-X, Y1 is Y-(3-X).      % доповнити банку з відра\nmove(s(X, Y), s(X1, 5), n6) :- Y < 5, X >= 5-Y, X1 is X-(5-Y).      % доповнити відро з банки\nmove(s(X, Y), s(0, Y1), n7) :- X > 0, Y1 is Y+X, Y1 < 5.            % перелити всю банку у відро\nmove(s(X, Y), s(X1, 0), n8) :- Y > 0, X1 is Y+X, X1 < 3.            % перелити все відро в банку\n\npath(G, G, _, []).\npath(S, G, Visited, [M|Ms]) :-\n    move(S, S1, M), \\+ member(S1, Visited), path(S1, G, [S1|Visited], Ms).\n\ngoal(Res) :- path(s(0, 0), s(1, 0), [s(0, 0)], Res).\n```\n\nПерша знайдена відповідь:\n\n```\n?- goal(R), print(R), nl.\n[n3,n4,n1,n5,n1,n8,n4,n5,n1,n5,n1,n8]\n```\n\nДванадцять ходів! Обхід у глибину знаходить **перший** шлях за порядком клауз, а не найкоротший. Усього шляхів без повторення станів 16, довжиною від 5 до 15 ходів.\n\n### Найкоротший шлях\n\nПрийом з розділу 11 — ітеративне поглиблення. Цього разу навіть без списку відвіданих:\n\n```prolog\npath0(G, G, []).\npath0(S, G, [M|Ms]) :- move(S, S1, M), path0(S1, G, Ms).\n```\n\n```\n?- path0(s(0, 0), s(1, 0), R).\nERROR: Stack limit (1.0Gb) exceeded\n\n?- length(R, _), path0(s(0, 0), s(1, 0), R), !.\nR = [n3, n7, n3, n6, n2].\n```\n\nБез обмеження довжини `path0` зациклюється (n3, n1, n3, n1, …). Коли `length(R, _)` фіксує довжину списку ходів, кожна гілка скінченна, і перший знайдений розв'язок — найкоротший: наповнити банку (3, 0), перелити у відро (0, 3), наповнити банку (3, 3), доповнити відро з банки (1, 5), вилити відро (1, 0).\n\nПорівняння способів пошуку:\n\n| Спосіб | Завершується | Перший розв'язок найкоротший | Пам'ять |\n|---|---|---|---|\n| У глибину без відвіданих | ні (цикли) | — | мала |\n| У глибину зі списком відвіданих | так | ні | мала |\n| Ітеративне поглиблення | так, якщо розв'язок існує | так | мала, але повторює роботу |\n| У ширину (черга станів, розділ 12) | так | так | велика |\n\n> [!example] Вправа 13.3. Простір станів (додатково)\n> 1. Знайдіть найкоротший спосіб отримати 4 літри у відрі. (Ціль: `s(_, 4)`.)\n> 2. Знайдіть найкоротший спосіб отримати 2 літри в банці й порожнє відро.\n> 3. Чому для човняра список відвіданих станів гарантує завершення, а для глечиків, загалом кажучи, теж? Яка спільна властивість цих задач?\n>\n> > [!success]- Відповіді\n> > 1. `?- length(R, _), path0(s(0, 0), s(_, 4), R), !.` → `R = [n4, n5, n1, n8, n4, n5]`: (0,5), (3,2), (0,2), (2,0), (2,5), (3,4).\n> > 2. `R = [n4, n5, n1, n8]`: (0,5), (3,2), (0,2), (2,0).\n> > 3. Множина станів **скінченна** (16 станів човняра, не більше 4 · 6 = 24 станів глечиків), а список відвіданих забороняє повторення. Отже, довжина будь-якої гілки не перевищує кількості станів. Це той самий аргумент завершуваності, що й у шаблоні для ЛП3–ЛП4 (розділ 11).\n\n---\n\n## Підсумок\n\n- **Логічна головоломка** = шаблон розв'язку з невідомими полями + умови-цілі. Уніфікація з частково заповненим шаблоном одночасно перевіряє і заповнює.\n- **Задача Ейнштейна**: вулиця — список структур `house(…)`, номер будинку — позиція, «поруч» і «праворуч» — предикати над сусідніми елементами. Відповідь «німець» отримано через єдину вільну змінну.\n- **Простір перебору** 120⁵ ≈ 2,5 · 10¹⁰ скорочується до тисяч кроків, якщо **перевіряти якомога раніше**: умова стоїть одразу після генерації змінних, від яких залежить.\n- **Простір станів**: стан, хід, заборонені стани, ціль. Пошук шляху — рекурсія з **списком відвіданих**.\n- Обхід у глибину знаходить **перший** шлях, **ітеративне поглиблення** — **найкоротший**.\n- Скінченність множини станів + заборона повторень = аргумент завершуваності.\n\n> [!question]- Самоперевірка (у форматі екзаменаційних питань)\n> 1. *(Пит. 33)* Сформулюйте задачу Ейнштейна і опишіть подання даних для її розв'язання в Prolog.\n> 2. *(Пит. 33)* Як записати умови «поруч» і «праворуч»? Наведіть предикати.\n> 3. *(Пит. 33)* Як Prolog знаходить, хто розводить рибок, якщо рибки не згадано в жодній умові?\n> 4. *(Пит. 33)* Чому розв'язок знаходиться швидко, хоча варіантів 2,5 · 10¹⁰? Як порядок умов впливає на ефективність?\n> 5. *(Пит. 35)* Як розв'язати задачу про човняра? Як запобігти зацикленню пошуку?\n>\n> > [!success]- Короткі відповіді\n> > 1. 5 будинків × 5 ознак, 15 умов. Список з 5 структур `house(Колір, Національність, Тварина, Напій, Цигарки)`, номер — позиція в списку.\n> > 2. `right_of(A, B, [B, A | _]). right_of(A, B, [_ | Y]) :- right_of(A, B, Y).` і `next_to` як диз'юнкція двох `right_of`.\n> > 3. Після виконання всіх умов у будинку німця поле «тварина» лишається вільним; `member(house(_, N, fish, _, _), H)` уніфікує його з `fish`.\n> > 4. Prolog не генерує значень, яких ніхто не вимагає: `member` зі зразком перебирає 5 будинків, а уніфікація відкидає несумісні гілки негайно. Найсильніші (позиційні) умови варто ставити першими, кожну перевірку — одразу після генерації її змінних.\n> > 5. Стан `state(Ч, В, К, Кап)`, ходи `move/3`, заборона `unsafe/1`, пошук `path/4` зі списком відвіданих станів. Без нього — нескінченні цикли (човняр плаває туди й назад).\n\n> [!example]- Картки для повторення\n> - **Головоломка в Prolog** — шаблон + умови-цілі.\n> - **`house(…)` у списку** — номер будинку = позиція.\n> - **`right_of`** — `[B, A | _]`: A одразу праворуч від B.\n> - **Рибки** — єдина вільна змінна після всіх умов.\n> - **120⁵** — простір «в лоб»; рятує ранній відсів.\n> - **Простір станів** — стан, хід, заборонені стани, ціль.\n> - **Список відвіданих** — проти циклів.\n> - **`length(R, _)` + `!`** — найкоротший шлях *(додатково)*.\n\n---\n\n## Що далі\n\nУ **розділі 14** застосуємо Prolog до задачі, де пошук ведеться не в просторі станів, а в базі знань: **експертні системи** з прямим і оберненим виведенням і поясненнями «Як?» і «Навіщо?».\n\n## Література до розділу\n\n**Основна**\n\n- Bratko I. *Prolog Programming for Artificial Intelligence.* 4th ed. — Pearson, 2011. — Розділи 4 («Programming Examples») і 11 («Problem-Solving as Search»: простір станів, пошук у глибину, ітеративне поглиблення, у ширину).\n- Blackburn P., Bos J., Striegnitz K. *Learn Prolog Now!* — Розділ 6 («More Lists») та вправи: http://www.learnprolognow.org\n\n**Додаткова**\n\n- Sterling L., Shapiro E. *The Art of Prolog.* 2nd ed. — MIT Press, 1994. — Розділи 14 («Nondeterministic Programming»: generate and test, логічні головоломки) і 20 («Search Techniques»).\n- Who Owns the Zebra? // Life International. — 1962. — 17 December. — Перша публікація головоломки.\n- Triska M. *The Power of Prolog* (вільно доступна онлайн-книга): https://www.metalevel.at/prolog — Розділ «Logic Puzzles».\n\nПопередній розділ: <a class=\"wikilink\" href=\"rozdil-12.html\">Розділ 12. Техніка логічного програмування<\/a> · Наступний розділ: <a class=\"wikilink\" href=\"rozdil-14.html\">Розділ 14. Логіка в експертних системах<\/a>\n";
+const BOOK = {"chapters": [{"title": "Розділ 0. Вступ: парадигми, інструменти, правила гри", "href": "rozdil-0.html"}, {"title": "Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу", "href": "rozdil-1.html"}, {"title": "Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку", "href": "rozdil-2.html"}, {"title": "Розділ 3. Поліморфізм у Haskell. Поліморфні типи та функції, параметричний поліморфізм, автоматичне виведення типів", "href": "rozdil-3.html"}, {"title": "Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry", "href": "rozdil-4.html"}, {"title": "Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів", "href": "rozdil-5.html"}, {"title": "Розділ 6. Ефективна обробка даних. Ліниві обчислення, нескінченні списки та List comprehension", "href": "rozdil-6.html"}, {"title": "Розділ 7. Монадні обчислення. Введення-виведення та обробка виключень (Maybe)", "href": "rozdil-7.html"}, {"title": "Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація", "href": "rozdil-8.html"}, {"title": "Розділ 9. «Чистий» (недетермінований) Пролог. Синтаксис, логічна (декларативна) семантика, факти, правила та запити", "href": "rozdil-9.html"}, {"title": "Розділ 10. Операційна семантика Пролог-програм. Алгоритм уніфікації, стратегія пошуку та дерево виводу", "href": "rozdil-10.html"}, {"title": "Розділ 11. Пролог-процесори. Особливості обчислень, механізм відкатів (backtracking), керування відкатами", "href": "rozdil-11.html"}, {"title": "Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги", "href": "rozdil-12.html"}, {"title": "Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра", "href": "rozdil-13.html"}, {"title": "Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність", "href": "rozdil-14.html"}, {"title": "Практикум. Лабораторні роботи ЛП1–ЛП9", "href": "zadachi.html"}, {"title": "Практикум. ЛП1 — Списки", "href": "lp1.html"}, {"title": "Практикум. ЛП2 — Додаткові задачі про списки", "href": "lp2.html"}, {"title": "Практикум. ЛП3 — Скінченні автомати", "href": "lp3.html"}, {"title": "Практикум. ЛП4 — Контекстно-вільні граматики", "href": "lp4.html"}, {"title": "Практикум. ЛП5 — Maybe-функції", "href": "lp5.html"}, {"title": "Практикум. ЛП6 — Експертна система", "href": "lp6.html"}, {"title": "Практикум. ЛП7 — Власна анотація", "href": "lp7.html"}, {"title": "Практикум. ЛП8 — IoC-контейнер", "href": "lp8.html"}, {"title": "Практикум. ЛП9 — Сервіс за специфікацією OpenAPI", "href": "lp9.html"}, {"title": "Практикум. Той самий алгоритм у трьох парадигмах", "href": "praktykum.html"}, {"title": "Розділ 15. Метадані та анотації. Рефлексія об'єктів, декларативний стиль у Java, створення та використання власних анотацій", "href": "rozdil-15.html"}, {"title": "Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах", "href": "rozdil-16.html"}, {"title": "Розділ 17. Веб-сервіси та SOA. Декларативний опис сервісів (SOAP/REST), стандарти документування (WSDL/OpenAPI)", "href": "rozdil-17.html"}, {"title": "Екзамен. Задачі, критерії й тренувальні білети", "href": "ekzamen.html"}, {"title": "Додаток. Одна задача — 41 стиль", "href": "dodatok.html"}], "current": 13};   // [{file, title, href}], поточний розділ — BOOK.current
+const LANG_NAMES = { haskell: "Haskell", prolog: "Prolog", c: "C", java: "Java", markdown: "Markdown" };
+
+const root = document.getElementById("content");
+root.innerHTML = marked.parse(MD, { gfm: true });
+
+// callout-и Obsidian: > [!type]± Заголовок
+root.querySelectorAll("blockquote").forEach(bq => {
+  const p = bq.firstElementChild;
+  if (!p || p.tagName !== "P") return;
+  const m = p.innerHTML.match(/^\[!(\w+)\]([+-]?)\s*([^\n]*)\n?/);
+  if (!m) return;
+  const [whole, type, fold, title] = m;
+  const collapsible = fold !== "";
+  const box = document.createElement(collapsible ? "details" : "div");
+  box.className = "callout " + type.toLowerCase();
+  if (fold === "+") box.open = true;
+  const head = document.createElement(collapsible ? "summary" : "div");
+  if (!collapsible) head.className = "callout-title";
+  head.innerHTML = `<span>${title}</span>`;
+  const body = document.createElement("div");
+  body.className = "callout-body";
+  p.innerHTML = p.innerHTML.slice(whole.length);
+  if (!p.innerHTML.trim()) p.remove();
+  while (bq.firstChild) body.appendChild(bq.firstChild);
+  box.append(head, body);
+  bq.replaceWith(box);
+});
+
+// код: підсвітка, мітка мови, копіювання (з'являються при наведенні); mermaid
+root.querySelectorAll("pre > code").forEach(code => {
+  const pre = code.parentElement;
+  const lang = (code.className.match(/language-(\w+)/) || [])[1] || "";
+  if (lang === "mermaid") {
+    const div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent;
+    pre.replaceWith(div);
+    return;
+  }
+  if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  const tools = document.createElement("div");
+  tools.className = "tools";
+  tools.innerHTML = (lang ? `<span class="lang ${lang}">${LANG_NAMES[lang] || lang}</span>` : "")
+    + `<button title="Скопіювати">Скопіювати</button>`;
+  tools.querySelector("button").onclick = e => {
+    navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = "Скопійовано ✓";
+    setTimeout(() => e.target.textContent = "Скопіювати", 1500);
+  };
+  pre.replaceWith(wrap);
+  wrap.append(pre, tools);
+});
+
+// чекліст із збереженням стану
+root.querySelectorAll('input[type=checkbox]').forEach((cb, i) => {
+  const key = "ptp:" + document.title + ":cb" + i;
+  cb.disabled = false;
+  cb.checked = localStorage.getItem(key) === "1";
+  const li = cb.closest("li");
+  const sync = () => li && li.classList.toggle("done", cb.checked);
+  sync();
+  cb.onchange = () => { localStorage.setItem(key, cb.checked ? "1" : "0"); sync(); };
+});
+
+// бічний зміст: усі розділи книги, у поточному — його підрозділи
+const heads = [...root.querySelectorAll("h2, h3")];
+// сталий якір із назви; те саме правило — у build.py (slug)
+const headSlug = t => { const m = t.match(/^ЛП(\d)\. /); return m ? "lp" + m[1] : t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, ""); };
+heads.forEach((h, i) => {
+  const slug = headSlug(h.textContent.trim());
+  h.id = "s" + i;
+  h.innerHTML = `<span id="${slug}"></span><a class="anchor" href="#s${i}">${h.innerHTML}</a>`;
+});
+// текст малює скрипт, тож до якоря з адреси прокручуємо вже після цього
+// (і ще раз, коли довантажаться шрифти й сторінка, якщо читач сам не почав гортати)
+if (location.hash) {
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => addEventListener(e, () => touched = true, { once: true, passive: true }));
+  const go = () => touched || document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  setTimeout(go, 0);
+  document.fonts.ready.then(go);
+  addEventListener("load", () => document.fonts.ready.then(() => setTimeout(go, 50)));
+}
+const chapters = document.getElementById("chapters");
+let sectionLinks = [];
+BOOK.chapters.forEach((ch, i) => {
+  const li = document.createElement("li");
+  const m = ch.title.match(/^(Розділ\s+(\d+)|Практикум|Екзамен|Додаток)\.?\s*(.*)$/);
+  const num = m ? (m[2] !== undefined ? m[2] + "." : m[1][0] + ".") : "";
+  const name = m ? m[3].split(/[.:]\s/)[0] : ch.title;
+  const a = document.createElement(ch.href ? "a" : "span");
+  if (ch.href) a.href = i === BOOK.current ? "#" : ch.href;
+  a.innerHTML = `<span class="num">${num}</span><span>${name || ch.title}</span>`;
+  if (!ch.href) a.style.cssText = "display:flex;gap:8px;padding:6px 22px;color:var(--muted)";
+  li.appendChild(a);
+  if (i === BOOK.current) {
+    a.classList.add("current");
+    a.onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+    const ol = document.createElement("ol");
+    ol.className = "sections";
+    heads.forEach(h => {
+      const s = document.createElement("a");
+      s.href = "#" + h.id;
+      s.textContent = h.textContent;
+      s.className = h.tagName.toLowerCase();
+      ol.appendChild(document.createElement("li")).appendChild(s);
+      sectionLinks.push(s);
+    });
+    li.appendChild(ol);
+  }
+  chapters.appendChild(li);
+});
+setTimeout(() => document.querySelector(".sidebar a.current")?.scrollIntoView({ block: "center" }), 0);
+
+// попередній / наступний
+const prev = BOOK.chapters[BOOK.current - 1], next = BOOK.chapters[BOOK.current + 1];
+const short = t => { const m = t.match(/^((?:Розділ\s+\d+|Практикум|Екзамен|Додаток)\.\s*)?(.*)$/); return (m[1] || "") + m[2].split(/[.:]\s/)[0]; };
+const wide = document.getElementById("nav-wide"), narrow = document.getElementById("nav-narrow");
+if (prev && prev.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}" title="${short(prev.title)}">‹</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}"><small>‹ Попередній</small>${short(prev.title)}</a>`);
+} else narrow.insertAdjacentHTML("beforeend", "<span></span>");
+if (next && next.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}" title="${short(next.title)}">›</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}"><small>Наступний ›</small>${short(next.title)}</a>`);
+}
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowLeft" && prev?.href) location.href = prev.href;
+  if (e.key === "ArrowRight" && next?.href) location.href = next.href;
+});
+
+// прогрес читання, тінь панелі, активний підрозділ
+const menubar = document.getElementById("menubar");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  menubar.classList.toggle("scrolled", scrollY > 4);
+  let cur = -1;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+  sectionLinks.forEach((a, i) => a.classList.toggle("active", i === cur));
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// бічна панель
+const narrowScreen = () => innerWidth <= 900;
+if (localStorage.getItem("ptp:side") === "closed") document.body.classList.add("side-closed");
+document.getElementById("btn-side").onclick = () => {
+  if (narrowScreen()) { document.body.classList.toggle("side-open"); return; }
+  const closed = document.body.classList.toggle("side-closed");
+  localStorage.setItem("ptp:side", closed ? "closed" : "open");
+};
+document.getElementById("sidebar").addEventListener("click", e => {
+  if (narrowScreen() && e.target.closest("a")) document.body.classList.remove("side-open");
+});
+
+// пошук у розділі
+const searchBox = document.getElementById("search"), q = document.getElementById("q");
+let hits = [], hitIdx = -1;
+function clearHits() { root.querySelectorAll("mark.hit").forEach(m => m.replaceWith(m.textContent)); root.normalize(); hits = []; hitIdx = -1; }
+function find(text) {
+  clearHits();
+  if (text.length < 2) return;
+  const low = text.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    let i, node = n;
+    while ((i = node.textContent.toLowerCase().indexOf(low)) >= 0) {
+      const hit = node.splitText(i);
+      node = hit.splitText(text.length);
+      const mk = document.createElement("mark");
+      mk.className = "hit";
+      hit.replaceWith(mk);
+      mk.appendChild(hit);
+      hits.push(mk);
+    }
+  });
+}
+function jump() {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + 1) % hits.length;
+  const d = hits[hitIdx].closest("details");
+  if (d) d.open = true;
+  hits[hitIdx].scrollIntoView({ block: "center" });
+}
+q.addEventListener("input", () => { find(q.value.trim()); jump(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") jump(); if (e.key === "Escape") toggleSearch(false); });
+function toggleSearch(on) {
+  searchBox.classList.toggle("open", on);
+  if (on) { scrollTo({ top: 0 }); q.focus(); } else { q.value = ""; clearHits(); }
+}
+document.getElementById("btn-search").onclick = () => toggleSearch(!searchBox.classList.contains("open"));
+addEventListener("keydown", e => { if (e.key === "s" && !e.target.closest("input, textarea")) { e.preventDefault(); toggleSearch(true); } });
+
+document.getElementById("btn-print").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = true); print(); };
+
+
+
+// тема
+const pop = document.getElementById("theme-pop");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("hl-light").disabled = t === "dark";
+  document.getElementById("hl-dark").disabled = t !== "dark";
+  localStorage.setItem("ptp:theme", t);
+}
+setTheme(localStorage.getItem("ptp:theme") || "light");
+document.getElementById("btn-theme").onclick = e => { e.stopPropagation(); pop.classList.toggle("open"); };
+pop.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const had = document.querySelector(".mermaid") && b.dataset.t !== document.documentElement.dataset.theme;
+  setTheme(b.dataset.t);
+  pop.classList.remove("open");
+  if (had) location.reload();   // mermaid перемальовує схеми лише при завантаженні
+});
+addEventListener("click", () => pop.classList.remove("open"));
+
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "neutral",
+    themeVariables: { fontFamily: "PT Sans, sans-serif" } });
+  mermaid.run({ querySelector: ".mermaid" });
+}
+</script>
+</body>
+</html>

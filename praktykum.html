@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Практикум. Той самий алгоритм у трьох парадигмах · Парадигми та технології програмування</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Mono&display=swap" rel="stylesheet">
+<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<style>
+/* Розкладка в дусі mdBook / Rust Book (Brown); світла палітра «сіро-синя» */
+:root {
+  --bg: #ffffff; --side-bg: #f5f6f8; --text: #222733; --muted: #6b7280; --line: #e4e6eb;
+  --accent: #34405a; --link: #3b63b8; --mark: #8fa3c7; --hover: #eceef3;
+  --code-bg: #f6f7f9; --inline-bg: #eef0f3;
+  --c-abstract: #5b6b8c; --c-question: #5b6b8c; --c-success: #5b6b8c; --c-warning: #b0731c;
+  --c-tip: #5b6b8c; --c-example: #5b6b8c; --c-note: #5b6b8c;
+  --haskell: #7a68a8; --prolog: #c45f2c; --java: #3471b8;
+  --side-w: 300px;
+}
+[data-theme="dark"] {
+  --bg: #1f2430; --side-bg: #1a1f29; --text: #dfe3ea; --muted: #9aa3b5; --line: #323a4a;
+  --accent: #b9c6e0; --link: #8fb0f5; --mark: #7f93b8; --hover: #283041;
+  --code-bg: #262c39; --inline-bg: #2b3240;
+  --c-abstract: #a3b3d1; --c-question: #a3b3d1; --c-success: #a3b3d1; --c-warning: #e0b35a;
+  --c-tip: #a3b3d1; --c-example: #a3b3d1; --c-note: #a3b3d1;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 "PT Sans", "Open Sans", system-ui, sans-serif; }
+
+/* бічна панель зі змістом книги */
+.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--side-w); overflow-y: auto;
+  background: var(--side-bg); border-right: 1px solid var(--line); padding: 20px 0 40px; font-size: 14.5px; line-height: 1.45;
+  transition: transform .25s; z-index: 20; }
+.sidebar .book { padding: 0 22px 14px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a { display: flex; gap: 8px; padding: 6px 22px; color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a:hover { background: var(--hover); }
+.sidebar a .num { color: var(--muted); min-width: 1.6em; }
+.sidebar a.current { color: var(--accent); font-weight: 700; border-left-color: var(--mark); background: var(--hover); }
+.sidebar ol.sections a { padding: 4px 22px 4px 50px; font-size: 13.5px; color: var(--muted); }
+.sidebar ol.sections a.h3 { padding-left: 64px; font-size: 13px; }
+.sidebar ol.sections a.active { color: var(--accent); font-weight: 700; }
+body.side-closed .sidebar { transform: translateX(-100%); }
+
+/* верхня панель */
+.page { margin-left: var(--side-w); transition: margin-left .25s; min-height: 100vh; }
+body.side-closed .page { margin-left: 0; }
+.menubar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px;
+  background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.menubar.scrolled { border-bottom-color: var(--line); }
+.menubar button { width: 38px; height: 38px; border: none; background: none; color: var(--muted); cursor: pointer;
+  border-radius: 8px; font-size: 18px; display: grid; place-items: center; }
+.menubar button:hover { background: var(--hover); color: var(--text); }
+.menubar .title { flex: 1; text-align: center; font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--mark); width: 0; }
+.menu-pop { position: absolute; top: 46px; left: 96px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(20,30,60,.1); padding: 4px; display: none; }
+.menu-pop.open { display: block; }
+.menu-pop button { width: auto; height: auto; padding: 6px 16px; font-size: 14px; display: block; text-align: left; width: 100%; color: var(--text); }
+.search { display: none; padding: 8px 0 0; }
+.search.open { display: block; }
+.search input { width: 100%; font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); }
+mark.hit { background: color-mix(in srgb, var(--mark) 45%, transparent); color: inherit; border-radius: 2px; }
+
+/* основний текст */
+main { max-width: 750px; margin: 0 auto; padding: 12px 24px 80px; }
+main h1 { font-size: 2rem; line-height: 1.25; margin: 24px 0 24px; color: var(--accent); }
+main h2 { font-size: 1.5rem; line-height: 1.3; margin: 52px 0 14px; color: var(--accent); }
+main h3 { font-size: 1.18rem; margin: 34px 0 10px; color: var(--accent); }
+main h2 a.anchor, main h3 a.anchor { color: inherit; text-decoration: none; }
+main h2 a.anchor:hover::after, main h3 a.anchor:hover::after { content: " #"; color: var(--muted); }
+main hr { display: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.wikilink { border-bottom: 1px dashed var(--link); }
+a.wikilink:hover { text-decoration: none; }
+.wikilink-off { font-style: italic; }
+strong { color: color-mix(in srgb, var(--text) 85%, var(--accent)); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; display: block; overflow-x: auto; }
+th, td { padding: 7px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side-bg); font-weight: 700; }
+code { font-family: "PT Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  font-size: .87em; background: var(--inline-bg); padding: 1px 5px; border-radius: 4px; }
+blockquote { margin: 16px 0; padding: 2px 18px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* код */
+.code { position: relative; margin: 18px 0; background: var(--code-bg); border-radius: 6px; }
+.code pre { margin: 0; padding: 14px 18px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 14.5px; line-height: 1.6; }
+.code pre code.hljs { background: none; padding: 0; }
+.code .tools { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .15s; }
+.code:hover .tools { opacity: 1; }
+.code .lang { font-size: 12px; color: #fff; padding: 0 8px; border-radius: 999px; background: var(--muted); }
+.code .lang.haskell { background: var(--haskell); } .code .lang.prolog { background: var(--prolog); } .code .lang.java { background: var(--java); }
+.code .tools button { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 5px; cursor: pointer;
+  font: 12px "PT Sans", sans-serif; padding: 2px 8px; }
+
+/* callout-и: тонка рамка, світлий фон */
+.callout { --c: var(--c-note); margin: 22px 0; border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line));
+  border-radius: 6px; background: color-mix(in srgb, var(--c) 4%, var(--bg)); }
+.callout > summary, .callout > .callout-title { list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px; font-weight: 700; color: var(--c); font-size: 15.5px; }
+.callout > summary { cursor: pointer; }
+.callout > summary::-webkit-details-marker { display: none; }
+.callout > summary::after { content: "›"; margin-left: auto; font-size: 20px; line-height: 1; transition: transform .2s; }
+.callout[open] > summary::after { transform: rotate(90deg); }
+.callout[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--line)); }
+.callout .callout-body { padding: 4px 16px 6px; }
+.callout .callout-body > :first-child { margin-top: 8px; }
+.callout.abstract { --c: var(--c-abstract); } .callout.question { --c: var(--c-question); }
+.callout.success { --c: var(--c-success); } .callout.warning { --c: var(--c-warning); }
+.callout.tip { --c: var(--c-tip); } .callout.example { --c: var(--c-example); } .callout.note { --c: var(--c-note); }
+.callout.question > summary .badge { margin-left: 4px; font-weight: 400; font-size: 13px; color: var(--muted); }
+
+/* чекліст */
+li:has(> input[type=checkbox]) { list-style: none; margin-left: -20px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--c-success); vertical-align: -3px; margin-right: 8px; cursor: pointer; }
+li.done { color: var(--muted); text-decoration: line-through; }
+.mermaid { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin: 18px 0; text-align: center; }
+
+/* попередній / наступний розділ */
+.nav-wide a { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+  font-size: 42px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-wide a:hover { color: var(--accent); background: var(--hover); text-decoration: none; }
+.nav-wide .prev { left: calc(var(--side-w) + 8px); } body.side-closed .nav-wide .prev { left: 8px; }
+.nav-wide .next { right: 16px; }
+.nav-narrow { display: none; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.nav-narrow a { flex: 1; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: 15px; }
+.nav-narrow a.next { text-align: right; }
+.nav-narrow small { display: block; color: var(--muted); }
+@media (max-width: 1200px) { .nav-wide { display: none; } .nav-narrow { display: flex; } }
+@media (max-width: 900px) {
+  .page { margin-left: 0; }
+  body:not(.side-open) .sidebar { transform: translateX(-100%); }
+  body.side-open .sidebar { box-shadow: 0 0 40px rgba(0,0,0,.15); }
+}
+@media print { .sidebar, .menubar, .nav-wide, .nav-narrow { display: none; } .page { margin: 0; } }
+</style>
+</head>
+<body>
+<nav class="sidebar" id="sidebar">
+  <div class="book"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+  <ol id="chapters"></ol>
+</nav>
+<div class="page">
+  <header class="menubar" id="menubar">
+    <button id="btn-side" title="Зміст книги">☰</button>
+    <button id="btn-theme" title="Тема">◐</button>
+    <button id="btn-search" title="Пошук у розділі">⌕</button>
+    <div class="menu-pop" id="theme-pop">
+      <button data-t="light">Світла</button>
+      <button data-t="dark">Темна</button>
+    </div>
+    <div class="title"><a style="color:inherit;text-decoration:none" href="index.html" title="На головну">Парадигми та технології програмування</a></div>
+    <button id="btn-print" title="Друк">⎙</button>
+    <div class="progress" id="progress"></div>
+  </header>
+  <main>
+    <div class="search" id="search"><input id="q" type="search" placeholder="Пошук у розділі… (Enter — наступний збіг)"></div>
+    <article id="content"></article>
+    <div class="nav-narrow" id="nav-narrow"></div>
+  </main>
+  <div class="nav-wide" id="nav-wide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/haskell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/prolog.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+const MD = "\n# Практикум. Той самий алгоритм у трьох парадигмах\n\n> [!abstract] Про цю частину\n> **Після неї ви зможете:**\n> - перекласти знайомий алгоритм над автоматом або граматикою з ООП на Haskell і Prolog;\n> - упізнати в задачі ЛП3–ЛП4 один із трьох шаблонів: замикання множини, замикання відображення, пошук слова;\n> - узагальнити пошук слова на «добуток» автоматів;\n> - обґрунтувати завершуваність так, як вимагає звіт;\n> - уникнути типових ознак «Java-коду, записаного мовою Haskell чи Prolog».\n>\n> **Час:** ≈ 4 години, паралельно з роботою над ЛП3–ЛП4.\n> **Спирається на:** розділи 2.6, 4, 5.8 (Haskell) і 11.6, 11.8 (Prolog).\n> **Практикум:** ЛП3 (скінченні автомати), ЛП4 (контекстно-вільні граматики).\n\n> [!question]- Вхідний міні-тест\n> 1. Що робить `untilStable` з розділу 2.6?\n> 2. Чому предикат досяжності без `:- table` може зациклитися на автоматі з циклом?\n> 3. Що таке ε-правило?\n> 4. Чим пошук у ширину відрізняється від пошуку в глибину, якщо потрібне найкоротше слово?\n>\n> > [!success]- Відповіді\n> > 1. Застосовує функцію до значення знову й знову, доки результат не перестане змінюватися, тобто шукає нерухому точку.\n> > 2. Обхід у глибину ходить циклом, повторюючи той самий виклик. Табулювання запам'ятовує виклик і не розкриває його вдруге (11.6).\n> > 3. Правило з порожньою правою частиною: A → ε.\n> > 4. Пошук у ширину переглядає слова за зростанням довжини, тож перше знайдене слово — найкоротше. Пошук у глибину може знайти довше або не завершитися.\n\n---\n\n## П.1. Що саме треба перекласти\n\nАвтомати й граматики ви вивчали в «Теорії програмування» ([автомати](https://oshyshatska.github.io/Programming-Theory/syntaksys.html#auto), [граматики](https://oshyshatska.github.io/Programming-Theory/syntaksys.html#gram)), а алгоритми над ними писали мовою ООП у «Системному програмуванні». Тут немає нової теорії. Нове — **форма запису**.\n\nНагадаємо лише слова, які знадобляться:\n\n| Термін | Значення |\n|---|---|\n| Автомат | стани, переходи `p —c→ q`, початковий стан, заключні стани |\n| Слово допускається | воно веде з початкового стану в якийсь заключний |\n| Граматика | правила A → α; ліва частина першого правила — аксіома |\n| Анульовний нетермінал | з нього можна вивести порожнє слово ε |\n\n### Словник перекладу\n\n| Java | Haskell | Prolog |\n|---|---|---|\n| Клас або `record` з полями | `data` із записом | Факти `trans/4`, `start/2`, `final/2`, `rule/2` |\n| `Set<String>`, що змінюється | Нове значення `Set String` на кожному кроці | Одномісний предикат: «A належить множині» |\n| `Map<String, Set<String>>` | `Map String (Set String)` | Двомісний предикат: «T належить множині для A» |\n| `while (changed)` | `untilStable step` | Рекурсивне правило + `:- table` |\n| Черга й множина відвіданих | Аргументи рекурсивної функції | `length(W, _)` + перевірка слова |\n| `Optional<String>`, `null` | `Maybe String` | Успіх або невдача цілі |\n\nГоловна відмінність у другому й третьому рядках. У Java множина — це **об'єкт**, який змінюють. У Haskell це **послідовність значень**, кожне з яких обчислено з попереднього. У Prolog це **відношення**, про елементи якого можна запитати.\n\n> [!note] Чому тут немає розв'язків задач із практикуму\n> Для розборів узято алгоритми, яких немає в жодному з двох варіантів ЛП3–ЛП4, але які побудовані на тих самих прийомах. Мапа в П.7 показує, який шаблон підходить до вашої задачі.\n\n---\n\n## П.2. Шаблон 1: замикання множини\n\n**Задача.** Знайти всі нетермінали, з яких можна вивести ланцюжок, що містить задану літеру. Ланцюжок — це послідовність терміналів і нетерміналів.\n\nВізьмемо граматику G з аксіомою S:\n\n```\nS → S S | A B\nA → a A | ε\nB → b B | A\nC → c S\n```\n\n**Ідея.** Шукаємо літеру b. Нетермінал підходить, якщо в правій частині якогось його правила є сама b або нетермінал, про який уже відомо, що він підходить. Спершу це B (через B → b B), потім S (через S → A B), потім C (через C → c S). A не підходить: з нього виводяться лише ланцюжки з літер a.\n\n### Java\n\n```java\nimport java.util.*;\n\npublic class Grammars {\n  record Rule(String left, List<String> right) {}\n\n  static boolean isNonTerm(String s) { return Character.isUpperCase(s.charAt(0)); }\n\n  static final List<Rule> G = List.of(\n      new Rule(\"S\", List.of(\"S\", \"S\")), new Rule(\"S\", List.of(\"A\", \"B\")),\n      new Rule(\"A\", List.of(\"a\", \"A\")), new Rule(\"A\", List.of()),\n      new Rule(\"B\", List.of(\"b\", \"B\")), new Rule(\"B\", List.of(\"A\")),\n      new Rule(\"C\", List.of(\"c\", \"S\")));\n\n  static Set<String> withLetter(List<Rule> g, String c) {\n    Set<String> result = new TreeSet<>();\n    boolean changed = true;\n    while (changed) {\n      changed = false;\n      for (Rule r : g)\n        for (String x : r.right())\n          if ((x.equals(c) || result.contains(x)) && result.add(r.left()))\n            changed = true;\n    }\n    return result;\n  }\n\n  static Map<String, Set<String>> alph(List<Rule> g) {        // пояснення — у П.3\n    Map<String, Set<String>> result = new TreeMap<>();\n    for (Rule r : g) result.put(r.left(), new TreeSet<>());\n    boolean changed = true;\n    while (changed) {\n      changed = false;\n      for (Rule r : g)\n        for (String x : r.right()) {\n          Set<String> add = isNonTerm(x) ? result.getOrDefault(x, Set.of()) : Set.of(x);\n          if (result.get(r.left()).addAll(add)) changed = true;\n        }\n    }\n    return result;\n  }\n\n  public static void main(String[] args) {\n    System.out.println(withLetter(G, \"b\"));\n    System.out.println(alph(G));\n  }\n}\n```\n\nПерший рядок виводу — `[B, C, S]`. Алгоритм читається з трьох частин: порожня множина на початку, прохід по правилах, прапорець `changed` для зупинки.\n\n### Haskell\n\nТипи — з розділу 5.8, але ліва частина правила тепер просто ім'я нетермінала, тож правило з терміналом ліворуч записати неможливо. Множини беремо з модуля `Data.Set`; до `deriving` додано `Ord`, бо `Set` упорядковує елементи.\n\n```haskell\nimport qualified Data.Map as Map\nimport qualified Data.Set as Set\nimport Data.Map (Map)\nimport Data.Set (Set)\n\ndata SymbGram = Term String | NonTerm String\n  deriving (Eq, Ord, Show)\n\ntype Rule = (String, [SymbGram])      -- ліворуч — лише ім'я нетермінала\ntype Gram = [Rule]\n\ng :: Gram\ng = [ (\"S\", [NonTerm \"S\", NonTerm \"S\"]), (\"S\", [NonTerm \"A\", NonTerm \"B\"])\n    , (\"A\", [Term \"a\", NonTerm \"A\"]),    (\"A\", [])\n    , (\"B\", [Term \"b\", NonTerm \"B\"]),    (\"B\", [NonTerm \"A\"])\n    , (\"C\", [Term \"c\", NonTerm \"S\"]) ]\n```\n\nЦикл `while (changed)` розпадається на дві незалежні функції: `grow` — один крок, `untilStable` — повторення. Другу вже написано в розділі 2.6:\n\n```haskell\nuntilStable :: Eq a => (a -> a) -> a -> a\nuntilStable f x\n  | y == x    = x\n  | otherwise = untilStable f y\n  where y = f x\n\ngrow :: String -> Gram -> Set String -> Set String\ngrow c gr known = Set.union known (Set.fromList [l | (l, r) <- gr, any fits r])\n  where fits (NonTerm x) = x `Set.member` known\n        fits (Term t)    = t == c\n\nwithLetter :: String -> Gram -> Set String\nwithLetter c gr = untilStable (grow c gr) Set.empty\n```\n\n```\nghci> withLetter \"b\" g\nfromList [\"B\",\"C\",\"S\"]\n```\n\nПрапорця `changed` немає: зупинку визначає порівняння двох значень. А оскільки кожен крок — окреме значення, перебіг алгоритму можна побачити без жодного `println` у тілі:\n\n```\nghci> mapM_ (print . Set.toList) (take 5 (iterate (grow \"b\" g) Set.empty))\n[]\n[\"B\"]\n[\"B\",\"S\"]\n[\"B\",\"C\",\"S\"]\n[\"B\",\"C\",\"S\"]\n```\n\nТакий вивід варто додати до звіту: це готова ілюстрація до пункту «загальний крок ітерації».\n\n### Prolog\n\nТермінали позначаємо `t(a)`, нетермінали — `n(a)`:\n\n```prolog\nrule(s, [n(s), n(s)]).\nrule(s, [n(a), n(b)]).\nrule(a, [t(a), n(a)]).\nrule(a, []).\nrule(b, [t(b), n(b)]).\nrule(b, [n(a)]).\nrule(c, [t(c), n(s)]).\n```\n\nОзначення «нетермінал підходить, якщо…» записується дослівно, по клаузі на випадок:\n\n```prolog\n:- table has_b/1.\nhas_b(A) :- rule(A, R), member(t(b), R).\nhas_b(A) :- rule(A, R), member(n(X), R), has_b(X).\n```\n\n```\n?- setof(A, has_b(A), L).\nL = [b, c, s].\n\n?- setof(A, R^(rule(A, R), \\+ has_b(A)), L).\nL = [a].\n```\n\nТут немає ні множини, ні циклу, ні кроку. Множину будує `:- table`, повторює теж він. Без цієї директиви запит `has_b(s)` не завершується: через правило S → S S друга клауза одразу питає про той самий `has_b(s)`.\n\n```\nERROR: Stack limit (1.0Gb) exceeded\n```\n\n### Що змінилося в мисленні\n\n| | Java | Haskell | Prolog |\n|---|---|---|---|\n| Що пише програміст | Порядок дій | Один крок як функцію | Означення властивості |\n| Хто повторює | `while` | `untilStable` | Механізм табулювання |\n| Коли зупинка | `changed == false` | `f x == x` | Нових відповідей немає |\n| Чи видно проміжні кроки | Лише з друком усередині | Так, через `iterate` | Ні |\n\nЄ й непомітна відмінність. Java додає нетермінали **під час** проходу, тому наступні правила вже бачать нові елементи. Haskell у межах кроку дивиться на стару множину. Кількість проходів може відрізнятися, але результат однаковий: крок лише додає елементи, тож порядок не важливий.\n\n> [!warning] Пастка: починати треба з порожньої множини\n> Граматика X → X X, шукаємо літеру b. З X вона не виводиться взагалі: будь-яке виведення лише множить X. Почавши з порожньої множини, отримаємо правильну відповідь `{}`. Але множина `{X}` теж не змінюється під дією кроку: «X підходить, бо X підходить». Нерухомих точок може бути кілька, а нам потрібна **найменша**. Її дає рух угору від порожньої множини. Табулювання в Prolog теж обчислює найменшу.\n\n> [!example] Вправа П.1. Крок за кроком\n> Граматика: S → A S B | C, A → b | C C, B → b | ε, C → D | a, D → c | ε. Шукаємо літеру c.\n> 1. Випишіть вручну множини після кожного кроку `grow`.\n> 2. Скільки кроків змінювали множину? Яка верхня межа для граматики з 5 нетерміналами?\n>\n> > [!success]- Відповіді\n> > 1. {} → {D} → {C, D} → {A, C, D, S} → без змін. B не підходить.\n> > 2. Три. Межа — 5: кожен крок, що змінює множину, додає щонайменше один нетермінал, а їх усього п'ять. Ще один, останній крок лише виявляє, що змін немає.\n\n---\n\n## П.3. Шаблон 2: замикання відображення\n\n**Задача.** Для кожного нетермінала A знайти множину терміналів, які можуть з'явитися в ланцюжках, виведених з A.\n\nТепер шукаємо не одну множину, а **множину для кожного** нетермінала. Крок такий: для правила A → α додати до множини A всі термінали з α і всі поточні множини нетерміналів з α.\n\n**Java.** Це метод `alph` із П.2: той самий `while (changed)`, лише замість `Set` — `Map<String, Set<String>>`. Програма виводить `{A=[a], B=[a, b], C=[a, b, c], S=[a, b]}`.\n\nДля однієї літери ця задача збігається з П.2, а тепер ми знаходимо відповідь для всіх літер одразу.\n\n**Haskell.** `untilStable` не змінюється, бо працює для будь-якого типу з рівністю. Новий лише крок:\n\n```haskell\ntype Alph = Map String (Set String)\n\ngrowAlph :: Gram -> Alph -> Alph\ngrowAlph gr known = Map.unionWith Set.union known\n  (Map.fromListWith Set.union [(l, foldMap letters r) | (l, r) <- gr])\n  where letters (Term t)    = Set.singleton t\n        letters (NonTerm x) = Map.findWithDefault Set.empty x known\n\nalph :: Gram -> Alph\nalph gr = untilStable (growAlph gr) Map.empty\n```\n\n```\nghci> mapM_ print (Map.toList (Map.map Set.toList (alph g)))\n(\"A\",[\"a\"])\n(\"B\",[\"a\",\"b\"])\n(\"C\",[\"a\",\"b\",\"c\"])\n(\"S\",[\"a\",\"b\"])\n```\n\n- `foldMap letters r` об'єднує множини всіх символів правої частини; для порожньої дає порожню множину.\n- `Map.fromListWith Set.union` зливає результати кількох правил одного нетермінала.\n- `Map.unionWith Set.union known` зберігає вже знайдене, тому відображення лише зростає.\n\n**Prolog.** Замість відображення — відношення «нетермінал A, термінал T»:\n\n```prolog\n:- table occurs/2.\noccurs(A, T) :- rule(A, R), member(X, R), letter(X, T).\n\nletter(t(T), T).\nletter(n(B), T) :- occurs(B, T).\n```\n\n```\n?- forall(setof(T, occurs(A, T), L), (write(A-L), nl)).\na-[a]\nb-[a,b]\nc-[a,b,c]\ns-[a,b]\ntrue.\n```\n\n`setof` з вільною змінною `A` групує відповіді за нетерміналами, тобто сам збирає «відображення» з пар.\n\n> [!tip] Де це в практикумі\n> Задачі, у яких треба щось знайти «для кожного нетермінала A», майже завжди мають цей вигляд. Змінюється тип значення (множина терміналів, число, множина слів) і правило об'єднання. У Haskell замініть `growAlph`, у Prolog — другий аргумент відношення. Зверніть увагу й на умову в кроці: тут досить, щоб підійшов **хоча б один** символ правої частини (`any`), а в деяких задачах мають підійти **всі** (`all`). Врахуйте також, чи впливають на вашу задачу анульовні нетермінали: у цій вони нічого не змінюють.\n\n---\n\n## П.4. Шаблон 3: пошук слова в добутку автоматів\n\n**Задача.** Чи є слово, яке допускають **обидва** задані автомати? Якщо так, навести найкоротше.\n\nВізьмемо два автомати над {a, b}: перший допускає слова, що закінчуються на `ab`, другий — слова з парною кількістю літер a.\n\n**Ідея.** Читаємо слово обома автоматами одночасно. Стан такого подвійного автомата — **пара** (p, q). Перехід за літерою c можливий, якщо його мають обидва. Пара заключна, якщо обидва стани заключні. Залишається пошук у ширину від пари початкових станів.\n\n```mermaid\nflowchart TD\n    A[\"(0, 0)<br/>ε\"] -->|a| B[\"(1, 1)<br/>a\"]\n    A -->|b| A\n    B -->|a| C[\"(1, 0)<br/>aa\"]\n    B -->|b| D[\"(2, 1)<br/>ab\"]\n    C -->|b| E[\"(2, 0) заключна<br/>aab\"]\n```\n\nНа схемі показано лише переходи, потрібні для відповіді, та петлю на початку. Слово `ab` не підходить: у ньому одна літера a.\n\n### Java\n\n```java\nimport java.util.*;\n\npublic class Common {\n  record Trans(int from, char symbol, int to) {}\n  record Automaton(int start, Set<Integer> finals, List<Trans> trans) {}\n  record Pair(int p, int q) {}\n\n  static final Automaton ENDS_AB = new Automaton(0, Set.of(2), List.of(\n      new Trans(0, 'a', 1), new Trans(0, 'b', 0), new Trans(1, 'a', 1),\n      new Trans(1, 'b', 2), new Trans(2, 'a', 1), new Trans(2, 'b', 0)));\n  static final Automaton EVEN_A = new Automaton(0, Set.of(0), List.of(\n      new Trans(0, 'a', 1), new Trans(0, 'b', 0),\n      new Trans(1, 'a', 0), new Trans(1, 'b', 1)));\n\n  static Optional<String> common(Automaton m1, Automaton m2) {\n    Pair start = new Pair(m1.start(), m2.start());\n    Map<Pair, String> word = new HashMap<>(Map.of(start, \"\"));   // відвідані пари та слова до них\n    Queue<Pair> queue = new ArrayDeque<>(List.of(start));\n    while (!queue.isEmpty()) {\n      Pair s = queue.remove();\n      if (m1.finals().contains(s.p()) && m2.finals().contains(s.q()))\n        return Optional.of(word.get(s));\n      for (Trans t1 : m1.trans())\n        for (Trans t2 : m2.trans())\n          if (t1.from() == s.p() && t2.from() == s.q() && t1.symbol() == t2.symbol()) {\n            Pair next = new Pair(t1.to(), t2.to());\n            if (word.putIfAbsent(next, word.get(s) + t1.symbol()) == null) queue.add(next);\n          }\n    }\n    return Optional.empty();\n  }\n\n  public static void main(String[] args) {\n    System.out.println(common(ENDS_AB, EVEN_A));\n  }\n}\n```\n\nПрограма виводить `Optional[aab]`.\n\n### Haskell: пошук окремо, автомати окремо\n\nУ Java пошук і добуток переплетені в одному методі. Функції вищого порядку дають змогу їх розділити. `bfs` нічого не знає про автомати: їй передають функцію переходів і умову зупинки.\n\n```haskell\nbfs :: Ord q => (q -> [(Char, q)]) -> (q -> Bool) -> q -> Maybe String\nbfs next goal q0 = go (Set.singleton q0) [(q0, \"\")]\n  where\n    go _ [] = Nothing\n    go seen ((q, w) : queue)\n      | goal q    = Just (reverse w)\n      | otherwise = go seen' (queue ++ reverse new)\n      where\n        (seen', new) = foldl visit (seen, []) (next q)\n        visit (s, acc) (c, p)\n          | p `Set.member` s = (s, acc)\n          | otherwise        = (Set.insert p s, (p, c : w) : acc)\n```\n\nВідвідані стани й черга, які в Java були змінними, стали **аргументами** `go`. Літери слова накопичуємо на початку списку й перевертаємо в кінці (розділ 2). Добуток автоматів — це лише інші `next` і `goal`:\n\n```haskell\ndata Automaton = Automaton\n  { start  :: Int\n  , finals :: [Int]\n  , trans  :: [(Int, Char, Int)]\n  }\n\nendsAB, evenA :: Automaton\nendsAB = Automaton 0 [2] [(0,'a',1), (0,'b',0), (1,'a',1), (1,'b',2), (2,'a',1), (2,'b',0)]\nevenA  = Automaton 0 [0] [(0,'a',1), (0,'b',0), (1,'a',0), (1,'b',1)]\n\ncommon :: Automaton -> Automaton -> Maybe String\ncommon m1 m2 = bfs next goal (start m1, start m2)\n  where\n    next (p, q) = [ (c, (p', q')) | (x, c, p') <- trans m1, x == p\n                                  , (y, d, q') <- trans m2, y == q, c == d ]\n    goal (p, q) = p `elem` finals m1 && q `elem` finals m2\n```\n\n```\nghci> common endsAB evenA\nJust \"aab\"\nghci> common endsAB (Automaton 0 [0] [(0,'a',0)])\nNothing\n```\n\nУ другому запиті автомат допускає лише слова з літер a, тож спільного слова немає. Функція це **з'ясувала** й завершилася.\n\n> [!tip] Стан — це що завгодно\n> Тип `q` у `bfs` — будь-який упорядкований тип. Це може бути стан, пара станів, трійка, стан із лічильником, множина станів. Більшість задач ЛП3 на «чи існує слово вигляду…» зводиться до запитання: **що треба пам'ятати, поки читаєш слово?** Відповідь і є станом для `bfs`.\n\n### Prolog: спершу «чи є», потім «яке»\n\n```prolog\n% ends_ab: слова, що закінчуються на ab;  even_a: парна кількість літер a\nstart(ends_ab, 0).\nstart(even_a, 0).\n\nfinal(ends_ab, 2).\nfinal(even_a, 0).\n\ntrans(ends_ab, 0, a, 1).\ntrans(ends_ab, 0, b, 0).\ntrans(ends_ab, 1, a, 1).\ntrans(ends_ab, 1, b, 2).\ntrans(ends_ab, 2, a, 1).\ntrans(ends_ab, 2, b, 0).\ntrans(even_a, 0, a, 1).\ntrans(even_a, 0, b, 0).\ntrans(even_a, 1, a, 0).\ntrans(even_a, 1, b, 1).\n```\n\nПредикат `both` каже, що обидва автомати читають те саме слово. Спільна змінна `C` і є умовою «однакова літера»:\n\n```prolog\nboth(M1, M2, P, Q, []) :- final(M1, P), final(M2, Q).\nboth(M1, M2, P, Q, [C|W]) :-\n    trans(M1, P, C, P1), trans(M2, Q, C, Q1),\n    both(M1, M2, P1, Q1, W).\n```\n\nНайкоротше слово шукаємо ітеративним поглибленням (11.6). Воно не завершується, якщо слова немає, тому спершу табульований `pair` знаходить усі досяжні пари станів:\n\n```prolog\n:- table pair/4.\npair(M1, M2, P, Q) :- start(M1, P), start(M2, Q).\npair(M1, M2, P, Q) :-\n    pair(M1, M2, P0, Q0), trans(M1, P0, C, P), trans(M2, Q0, C, Q).\n\ncommon(M1, M2, W) :-\n    once(( pair(M1, M2, P, Q), final(M1, P), final(M2, Q) )),   % спільне слово існує\n    start(M1, S1), start(M2, S2),\n    length(W, _), both(M1, M2, S1, S2, W), !.\n```\n\n```\n?- common(ends_ab, even_a, W).\nW = [a, a, b].\n```\n\nДруге правило `pair` ліворекурсивне. Без табулювання воно зациклилося б, а з ним працює і читається природно: «пара досяжна, якщо є досяжна пара, з якої до неї веде спільна літера».\n\n> [!example] Вправа П.2. Інші слова — той самий пошук\n> 1. Змініть `common` так, щоб знайти найкоротше слово, яке допускає перший автомат, але **не** допускає другий. Що вийде для `endsAB` і `evenA`?\n> 2. Чому ця зміна дає хибну відповідь, якщо другий автомат — `Automaton 0 [0] [(0,'a',0)]`?\n> 3. Знайдіть через `bfs` найкоротше слово довжини не менше 3, яке допускає `endsAB`. Який стан треба взяти?\n>\n> > [!success]- Відповіді\n> > 1. Досить змінити умову: ``q `notElem` finals m2``. Результат — `Just \"ab\"`.\n> > 2. Функція поверне `Nothing`, хоча слово `ab` підходить. У другому автоматі немає переходів за літерою b, тому добуток зупиняється, замість того щоб вважати слово недопущеним. Перед запереченням автомат треба **доповнити**: додати стан-пастку, куди ведуть усі відсутні переходи. Крім того, він має бути детермінованим.\n> > 3. Стан — пара (стан автомата, лічильник літер, обмежений трійкою):\n> >    ```haskell\n> >    atLeast3 :: Automaton -> Maybe String\n> >    atLeast3 m = bfs next goal (start m, 0 :: Int)\n> >      where next (q, n) = [(c, (q', min 3 (n + 1))) | (x, c, q') <- trans m, x == q]\n> >            goal (q, n) = q `elem` finals m && n == 3\n> >    ```\n> >    Для `endsAB` — `Just \"aab\"`. Без `min 3` станів було б нескінченно багато, і для автомата, який такого слова не має, пошук міг би не завершитися.\n\n---\n\n## П.5. Завершуваність: як написати у звіті\n\nЗвіт з ЛП3–ЛП4 вимагає обґрунтувати завершуваність. Ось зразок для `withLetter`:\n\n> **Алгоритм.** Ітеративно будуємо множину E нетерміналів, з яких виводиться ланцюжок з літерою c. N — множина всіх нетерміналів граматики.\n>\n> **Ініціалізація.** E₀ = ∅.\n>\n> **Загальний крок.** Eᵢ₊₁ = Eᵢ ∪ {A | є правило A → α, де α містить c або нетермінал з Eᵢ}. Зокрема, E₁ містить нетермінали, у правилах яких є сама c.\n>\n> **Умова припинення.** Eᵢ₊₁ = Eᵢ.\n>\n> **Оцінка кількості кроків.** Eᵢ ⊆ Eᵢ₊₁ ⊆ N. Кожен крок, крім останнього, додає принаймні один нетермінал, тому кроків не більше |N| + 1.\n\nДля інших шаблонів змінюється лише те, що саме скінченне:\n\n| Шаблон | Чому завершується | Оцінка |\n|---|---|---|\n| Замикання множини | Множина зростає всередині скінченної N | ≤ \\|N\\| + 1 кроків |\n| Замикання відображення | Сумарно можна додати не більше ніж \\|N\\|·\\|T\\| пар | ≤ \\|N\\|·\\|T\\| + 1 кроків |\n| Пошук у ширину | Кожен стан потрапляє в чергу один раз | ≤ \\|Q₁\\|·\\|Q₂\\| станів |\n| Найкоротше слово в Prolog | Існування перевірено заздалегідь | Довжина < \\|Q₁\\|·\\|Q₂\\| |\n\nОстанній рядок варто пояснити. Якби найкоротше слово мало довжину |Q₁|·|Q₂| або більше, на його шляху якась пара станів повторилася б. Тоді ділянку між повтореннями можна вирізати й отримати коротше слово, що суперечить вибору.\n\n> [!warning] Пастка: «завершується, бо є табулювання»\n> Для відповіді цього замало. Табулювання гарантує завершення, лише якщо різних викликів і відповідей **скінченна кількість**. Для станів і нетерміналів це так. Якщо ж аргументом табульованого предиката є слово, відповідей може бути нескінченно багато, і таблиця зростатиме без кінця. Напишіть, **чому** у вас скінченно.\n\n---\n\n## П.6. Антипатерни перенесення\n\nПрограма може давати правильну відповідь і все одно втратити бали за невідповідність парадигмі.\n\n### Haskell: цикл з прапорцем і індексами\n\n```haskell\nwithLetterBad :: String -> Gram -> [String]\nwithLetterBad c gr = loop 0 [] False\n  where\n    loop i known changed\n      | i == length gr = if changed then loop 0 known False else known\n      | fits && fst rule `notElem` known = loop (i + 1) (fst rule : known) True\n      | otherwise = loop (i + 1) known changed\n      where rule = gr !! i\n            fits = or [ case s of { NonTerm x -> x `elem` known; Term t -> t == c } | s <- snd rule ]\n```\n\n```\nghci> withLetterBad \"b\" g\n[\"C\",\"S\",\"B\"]\n```\n\nВідповідь правильна, але це Java-метод, у якого змінні стали аргументами. Ознаки: індекс `i`, доступ `gr !! i`, прапорець `changed`, один великий `loop`. Крок не можна ні перевірити окремо, ні показати через `iterate`. Порівняйте з `grow` і `untilStable`.\n\n### Prolog: стан у базі\n\n```prolog\n:- dynamic rule/2, known/1.\n\nhas_b_bad(L) :- step, findall(A, known(A), L).\n\nstep :- rule(A, R), \\+ known(A), member(X, R), fits(X), !, assertz(known(A)), step.\nstep.\n\nfits(t(b)).\nfits(n(A)) :- known(A).\n```\n\nПерший виклик дає правильну відповідь. Але вилучимо єдине правило з літерою b, після чого жоден нетермінал не підходить:\n\n```\n?- has_b_bad(L).\nL = [b, s, c].\n\n?- retract(rule(b, [t(b), n(b)])), has_b_bad(L).\nL = [b, s, c].\n```\n\nСтарі факти `known/1` лишилися в базі, і друга відповідь хибна. Результат залежить від історії запитів. Тести, запущені підряд на різних граматиках, впливатимуть один на одного.\n\n> [!warning] Пастка: таблиця теж пам'ятає\n> Табульований `has_b` має схожу особливість. Якщо змінити факти `rule/2` через `retract` або `assertz`, таблиця лишиться старою, і `setof(A, has_b(A), L)` знову дасть `[b, c, s]`. Є два способи:\n> - викликати `abolish_all_tables.` після зміни фактів;\n> - оголосити залежність: `:- dynamic rule/2 as incremental.` і `:- table has_b/1 as incremental.` Тоді таблиця оновлюється сама.\n>\n> Найпростіше ж фактів не змінювати, а додати назву граматики першим аргументом: `rule(g1, s, […])`, `has_b(g1, A)`. Так зроблено з автоматами в П.4.\n\n### Коротко\n\n| Ознака | Мова | Чим замінити |\n|---|---|---|\n| `xs !! i` у циклі за індексом | Haskell | `map`, `filter`, генератор списку, згортка |\n| Аргумент `changed` | Haskell | `untilStable` |\n| Одна функція на 30 рядків | Haskell | Крок, повторення й перевірка окремо |\n| `assertz`/`retract` для проміжних даних | Prolog | Аргумент або `:- table` |\n| `!` після кожної цілі | Prolog | Взаємовиключні клаузи; `once/1`, де справді досить однієї відповіді |\n| `findall` і потім `length(L, 0)` | Prolog | `\\+` |\n\n---\n\n## П.7. Мапа задач ЛП3–ЛП4\n\nЦіна в таблицях — базова. Для Haskell додайте 3 бали, для Prolog — 6.\n\n### ЛП3. Скінченні автомати, варіант 1\n\n| Задачі | Ціна | Шаблон | На що звернути увагу |\n|---|---|---|---|\n| Досяжні стани; продуктивні стани | 8; 9 | П.2 | Для продуктивних ідіть від заключних станів назад |\n| Слово парної довжини; кратної 3 | 9; 10 | П.4 | Стан + остача довжини |\n| Слово з однакових символів | 10 | П.4 | Окремий пошук для кожної літери |\n| Слово вигляду xw, wy, wyw, xwy | 9; 9; 10; 11 | П.4 | Стан + фаза читання та позиція у w |\n| Слово вигляду xwyw, wywz, xwywz | 12; 12; 13 | П.4 | Те саме, але фаз більше |\n| Слово довжини k; усі такі слова | 9; 12 | П.4 або перебір | Глибина обмежена числом k |\n| Чи допускаються **всі** слова довжини k | 10 | П.2 | Шукайте слово, яке не допускається; пам'ятайте про відсутні переходи |\n| Чи є довжина k без жодного слова | 12 | П.2 | Послідовність множин станів колись повториться |\n| Детермінізація | 11 | П.2 | Елементи замикання — множини станів |\n| Слово вигляду xx, xxx | 14; 15 | П.4 | Кілька копій автомата читають x одночасно; проміжний стан перебирають |\n| Слово вигляду vywy, xvxw | 16; 16 | П.4 | Те саме плюс задані слова v і w |\n\n### ЛП3. Скінченні автомати, варіант 2\n\n| Задачі | Ціна | Шаблон | На що звернути увагу |\n|---|---|---|---|\n| Живі й мертві стани | 8 | П.2 | Ідіть від заключних станів назад |\n| Еквівалентні стани; мінімізація | 9; 11 | П.2 для пар | Замикайте множину пар, які **розрізняються**; автомат має бути детермінованим і повним |\n| Суфікс w; wxᴿ; wywᴿ; підслово w | 9; 9; 10; 11 | П.4 | Стан + фаза читання та позиція у w |\n| Слово вигляду xwx, ywyz, xywyz | 12; 12; 13 | П.4 | Повторювану частину кілька копій автомата читають одночасно; пам'ятайте про непорожність |\n| Слово вигляду yvyw, vxwx | 16; 16 | П.4 | Те саме плюс задані слова v і w |\n| Слово вигляду xxᴿ, xxᴿx; паліндром | 14; 15; 10 | П.4 | Одна з копій іде переходами назад; паліндром може мати й непарну довжину |\n| Довжина кратна k; непарна; кратна 5 | 9; 9; 10 | П.4 | Стан + остача довжини |\n| Рівно k різних слів | 10 | П.2 і перебір | Спершу з'ясуйте, чи мова скінченна; одне слово може мати кілька шляхів |\n| Чи нескінченна мова | 12 | П.2 | Цикл має бути і досяжним, і живим |\n| Усі слова довжини до k | 12 | Перебір | Лексикографічний порядок не збігається з порядком за довжиною |\n\n### ЛП4. Контекстно-вільні граматики, варіант 1\n\n| Задачі | Ціна | Шаблон | На що звернути увагу |\n|---|---|---|---|\n| Досяжні; продуктивні нетермінали | 8; 8 | П.2 | Не забудьте другу половину умови — перетворення граматики |\n| Ліворекурсивні; праворекурсивні | 11; 11 | П.2 для пар | Транзитивне замикання відношення; анульовні символи скраю |\n| Елімінація правил X → Y | 12 | П.2 для пар | Спершу всі пари, потім нові правила |\n| Бідні й багаті нетермінали; їх елімінація | 10; 12 | П.2 для пар | Нетермінал, що виводить сам себе |\n| first₁; follow₁ | 12; 13 | П.3 | Спершу знайдіть анульовні нетермінали (П.2) |\n| Перевірка LL(1) | 14 | П.3 | Спирається на first₁ і follow₁ |\n| Синтаксичний аналізатор LL(1) | 13 | Стек | Стек — звичайний список-аргумент |\n| Граматика Кореняка — Хопкрофта: перевірка; аналізатор | 9; 9 | Групування; стек | Розгляньте й правила, що починаються з нетермінала |\n| Найкоротші слова для кожного A | 15 | П.3 | Значення — довжина та множина слів |\n| Те саме для A ⇒⁺ Aw; A ⇒⁺ wA | 16; 16 | П.3 | Спирається на попередню задачу |\n| Лексичний аналіз | 12 | Автомат | Беріть найдовшу можливу лексему |\n\n### ЛП4. Контекстно-вільні граматики, варіант 2\n\n| Задачі | Ціна | Шаблон | На що звернути увагу |\n|---|---|---|---|\n| Породжуючі; анульовні нетермінали | 8; 8 | П.2 | Не забудьте другу половину умови — перетворення граматики |\n| Усунення лівої рекурсії | 11 | П.2 для пар | Непряму рекурсію спершу зведіть до прямої |\n| Нетермінали з єдиним словом | 11 | П.3 | Значення: слів немає, одне, більше одного |\n| Найдовші слова для кожного A | 15 | П.3 | Спершу відокремте нетермінали з нескінченною множиною слів |\n| Найкоротші w для A ⇒⁺ wA; пари (u, v) для A ⇒⁺ uAv | 16; 16 | П.3 | Знадобляться найкоротші слова для кожного нетермінала |\n| Нормальна форма Грейбах | 12 | Перетворення правил | Спершу усуньте ліву рекурсію |\n| Лінійні нетермінали; усунення нелінійних | 10; 12 | Перевірка; перетворення правил | Для другої задачі визначте, для яких граматик ваше перетворення можливе |\n| last₁; predict₁ | 12; 13 | П.3 | Спершу знайдіть анульовні нетермінали (П.2) |\n| Перевірка SLL(1) | 14 | П.3 | Спирається на predict₁ |\n| Рекурсивний аналізатор LL(1) | 13 | Функція на нетермінал | Залишок входу — аргумент і частина результату |\n| Нормальна форма Хомського: перевірка; перетворення | 9; 9 | Перевірка; перетворення правил | Нові імена нетерміналів не мають збігатися з наявними |\n| Лексичний аналіз з рядками й коментарями | 12 | Автомат | Символи // всередині рядка — не коментар |\n\n> [!tip] Як обирати\n> Дешевша задача — це переважно один шаблон у чистому вигляді. Дорожча поєднує два: наприклад, follow₁ потребує first₁, а та — анульовних нетерміналів. Якщо задачу з ЛП3 ви робите за шаблоном П.4, то з ЛП4 зручно взяти щось на П.2 або П.3, щоб випробувати обидва прийоми.\n\n---\n\n## П.8. Набір для тестів\n\nЗвіт потребує щонайменше чотирьох тестів. Автомати й граматики нижче дібрано так, щоб кожен перевіряв **особливий випадок**. Якщо викладач надав файл тестів, використовуйте передусім його.\n\n| Автомат | Переходи | Заключні | Особливість |\n|---|---|---|---|\n| T1 | 0a→1, 1b→0, 1a→2, 2a→2, 3b→0 | 2 | цикл; стан 3 недосяжний |\n| T2 | 0a→1, 1a→0, 2b→2 | 2 | порожня мова: заключний стан недосяжний |\n| T3 | 0a→1, 0b→1, 1a→2 | 2 | скінченна мова {aa, ba} |\n| T4 | 0a→0, 0b→0 | 0 | усі слова, зокрема порожнє |\n| T5 | 0a→0, 0b→0, 0a→1, 1b→2 | 2 | недетермінований; слова на `ab` |\n| T6 | 0a→1, 1a→2, 2a→0 | 0 | лише довжини, кратні 3 |\n\nПочатковий стан усюди 0, алфавіт — {a, b}.\n\n| Граматика | Правила | Особливість |\n|---|---|---|\n| Г1 | S → S S \\| A B, A → a A \\| ε, B → b B \\| A, C → c S | ланцюжок анульовних; C недосяжний |\n| Г2 | S → S S \\| ( S ) \\| ε | дужкова мова; неоднозначна, ліва рекурсія |\n| Г3 | E → T R, R → + T R \\| ε, T → i \\| ( E ) | вирази; лівої рекурсії немає, є ε-правило |\n| Г4 | S → a S b \\| a D \\| c, D → d D, U → c | D непродуктивний, U недосяжний |\n| Г5 | S → A a \\| b, A → S c \\| d | непряма ліва рекурсія через S і A |\n| Г6 | S → a S B \\| b, B → c | правила починаються з різних терміналів |\n\nПорожня мова (T2) і порожнє слово (T4, Г2) найчастіше виявляють помилки. На T2 програма, що шукає слово перебором, зависне, якщо існування не перевірено.\n\n> [!example] Вправа П.3. Порівняйте свої три версії\n> Коли вашу задачу з ЛП3 або ЛП4 здано обома мовами, порівняйте їх зі своєю ООП-версією із «Системного програмування»:\n> 1. Скільки рядків займає сам алгоритм без типів і тестових даних?\n> 2. Де записано умову зупинки: у вашому коді чи в механізмі мови?\n> 3. Яку помилку в кожній з версій ви шукали найдовше?\n> 4. Яку версію легше змінити, якщо умову трохи розширити?\n>\n> > [!success]- На що звернути увагу\n> > Правильної відповіді немає, але є типові спостереження. Prolog найкоротший там, де означення рекурсивне (П.2, П.3), і складніший там, де важливий порядок пошуку (П.4). Haskell дає найзручніші для перевірки частини: крок можна тестувати окремо. Java найпередбачуваніша за часом і пам'яттю, але крок, повторення й зупинка в ній переплетені. Саме таке порівняння потрібне, щоб обґрунтовано обирати інструмент.\n\n---\n\n## Підсумок\n\n- **Замикання множини**: почати з порожньої, додавати за правилом, зупинитися, коли змін немає. Java — `while (changed)`, Haskell — `untilStable`, Prolog — рекурсія + `:- table`.\n- **Замикання відображення**: те саме, але множина своя для кожного нетермінала. У Prolog це двомісне відношення.\n- **Пошук слова**: пошук у ширину за станами. Кілька умов одночасно — стан-пара (добуток автоматів).\n- **Функції вищого порядку** відокремлюють пошук від задачі: змінюються лише `next` і `goal`.\n- **Завершуваність** пояснюють через скінченність: що зростає, чим обмежене, скільки щонайбільше кроків.\n- **Антипатерни**: індекси й прапорці в Haskell, `assertz` для проміжних даних у Prolog, забуті застарілі таблиці.\n\n> [!example]- Картки для повторення\n> - **Нерухома точка** — множина, яку крок уже не змінює.\n> - **Чому з порожньої** — потрібна найменша нерухома точка.\n> - **`untilStable`** — замість `while (changed)`.\n> - **`:- table`** — нерухому точку обчислює система.\n> - **Добуток автоматів** — стан-пара, спільна літера.\n> - **`bfs next goal q0`** — пошук не залежить від задачі.\n> - **Заперечення** — лише для повного детермінованого автомата.\n> - **Оцінка кроків** — не більше |N| + 1.\n\n---\n\n## Що далі\n\nПоверніться до своєї задачі: знайдіть її в мапі П.7, визначте шаблон і випишіть, **що є станом** або **що є множиною**. Лише потім пишіть код. Далі за книгою — **розділ 15** і частина 3: там декларативний опис з'являється всередині самих ООП-мов.\n\n## Література\n\n**Основна**\n\n- Hopcroft J. E., Motwani R., Ullman J. D. *Introduction to Automata Theory, Languages, and Computation.* 3rd ed. — Pearson, 2006. — Добуток автоматів, спрощення граматик.\n\n**Додаткова**\n\n- Aho A. V., Lam M. S., Sethi R., Ullman J. D. *Compilers: Principles, Techniques, and Tools.* 2nd ed. — Pearson, 2006. — Розділ 4: синтаксичний аналіз.\n- SWI-Prolog Manual. — Розділ «Tabled execution»: https://www.swi-prolog.org/pldoc/man?section=tabling\n- Документація пакета `containers` (`Data.Set`, `Data.Map`): https://hackage.haskell.org/package/containers\n\nПопередній розділ: <a class=\"wikilink\" href=\"lp9.html\">Практикум. ЛП9 — Сервіс за специфікацією OpenAPI<\/a> · Наступний розділ: <a class=\"wikilink\" href=\"rozdil-15.html\">Розділ 15. Метадані та анотації<\/a>\n";
+const BOOK = {"chapters": [{"title": "Розділ 0. Вступ: парадигми, інструменти, правила гри", "href": "rozdil-0.html"}, {"title": "Розділ 1. Основи функціональної парадигми. Мова Haskell: типізація, визначення функцій та механізм карінгу", "href": "rozdil-1.html"}, {"title": "Розділ 2. Визначення функцій кількома рівняннями. Зіставлення зі зразком, рекурсивні функції, теорема про нерухому точку", "href": "rozdil-2.html"}, {"title": "Розділ 3. Поліморфізм у Haskell. Поліморфні типи та функції, параметричний поліморфізм, автоматичне виведення типів", "href": "rozdil-3.html"}, {"title": "Розділ 4. Функції вищих порядків. Лямбда-функції, робота з аргументами-функціями, функції curry та uncurry", "href": "rozdil-4.html"}, {"title": "Розділ 5. Типи користувача та класи типів. Оголошення data і newtype, рекурсивні типи, втілення класів", "href": "rozdil-5.html"}, {"title": "Розділ 6. Ефективна обробка даних. Ліниві обчислення, нескінченні списки та List comprehension", "href": "rozdil-6.html"}, {"title": "Розділ 7. Монадні обчислення. Введення-виведення та обробка виключень (Maybe)", "href": "rozdil-7.html"}, {"title": "Розділ 8. Метод резолюцій. Логічний наслідок, диз'юнкти, сколемізація", "href": "rozdil-8.html"}, {"title": "Розділ 9. «Чистий» (недетермінований) Пролог. Синтаксис, логічна (декларативна) семантика, факти, правила та запити", "href": "rozdil-9.html"}, {"title": "Розділ 10. Операційна семантика Пролог-програм. Алгоритм уніфікації, стратегія пошуку та дерево виводу", "href": "rozdil-10.html"}, {"title": "Розділ 11. Пролог-процесори. Особливості обчислень, механізм відкатів (backtracking), керування відкатами", "href": "rozdil-11.html"}, {"title": "Розділ 12. Техніка логічного програмування. Робота зі списками, моделювання циклів через рекурсію, стеки та черги", "href": "rozdil-12.html"}, {"title": "Розділ 13. Логічні задачі та пошук у просторі станів. Задача Ейнштейна, задача про човняра", "href": "rozdil-13.html"}, {"title": "Розділ 14. Логіка в експертних системах. Пряма та обернена стратегії, подання знань у вигляді правил, пояснення «Як?» та «Навіщо?», неповна визначеність", "href": "rozdil-14.html"}, {"title": "Практикум. Лабораторні роботи ЛП1–ЛП9", "href": "zadachi.html"}, {"title": "Практикум. ЛП1 — Списки", "href": "lp1.html"}, {"title": "Практикум. ЛП2 — Додаткові задачі про списки", "href": "lp2.html"}, {"title": "Практикум. ЛП3 — Скінченні автомати", "href": "lp3.html"}, {"title": "Практикум. ЛП4 — Контекстно-вільні граматики", "href": "lp4.html"}, {"title": "Практикум. ЛП5 — Maybe-функції", "href": "lp5.html"}, {"title": "Практикум. ЛП6 — Експертна система", "href": "lp6.html"}, {"title": "Практикум. ЛП7 — Власна анотація", "href": "lp7.html"}, {"title": "Практикум. ЛП8 — IoC-контейнер", "href": "lp8.html"}, {"title": "Практикум. ЛП9 — Сервіс за специфікацією OpenAPI", "href": "lp9.html"}, {"title": "Практикум. Той самий алгоритм у трьох парадигмах", "href": "praktykum.html"}, {"title": "Розділ 15. Метадані та анотації. Рефлексія об'єктів, декларативний стиль у Java, створення та використання власних анотацій", "href": "rozdil-15.html"}, {"title": "Розділ 16. Декларативні фреймворки. Розробка анотацій для автоматизації процесів, інверсія контролю (IoC) у сучасних системах", "href": "rozdil-16.html"}, {"title": "Розділ 17. Веб-сервіси та SOA. Декларативний опис сервісів (SOAP/REST), стандарти документування (WSDL/OpenAPI)", "href": "rozdil-17.html"}, {"title": "Екзамен. Задачі, критерії й тренувальні білети", "href": "ekzamen.html"}, {"title": "Додаток. Одна задача — 41 стиль", "href": "dodatok.html"}], "current": 25};   // [{file, title, href}], поточний розділ — BOOK.current
+const LANG_NAMES = { haskell: "Haskell", prolog: "Prolog", c: "C", java: "Java", markdown: "Markdown" };
+
+const root = document.getElementById("content");
+root.innerHTML = marked.parse(MD, { gfm: true });
+
+// callout-и Obsidian: > [!type]± Заголовок
+root.querySelectorAll("blockquote").forEach(bq => {
+  const p = bq.firstElementChild;
+  if (!p || p.tagName !== "P") return;
+  const m = p.innerHTML.match(/^\[!(\w+)\]([+-]?)\s*([^\n]*)\n?/);
+  if (!m) return;
+  const [whole, type, fold, title] = m;
+  const collapsible = fold !== "";
+  const box = document.createElement(collapsible ? "details" : "div");
+  box.className = "callout " + type.toLowerCase();
+  if (fold === "+") box.open = true;
+  const head = document.createElement(collapsible ? "summary" : "div");
+  if (!collapsible) head.className = "callout-title";
+  head.innerHTML = `<span>${title}</span>`;
+  const body = document.createElement("div");
+  body.className = "callout-body";
+  p.innerHTML = p.innerHTML.slice(whole.length);
+  if (!p.innerHTML.trim()) p.remove();
+  while (bq.firstChild) body.appendChild(bq.firstChild);
+  box.append(head, body);
+  bq.replaceWith(box);
+});
+
+// код: підсвітка, мітка мови, копіювання (з'являються при наведенні); mermaid
+root.querySelectorAll("pre > code").forEach(code => {
+  const pre = code.parentElement;
+  const lang = (code.className.match(/language-(\w+)/) || [])[1] || "";
+  if (lang === "mermaid") {
+    const div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent;
+    pre.replaceWith(div);
+    return;
+  }
+  if (lang && hljs.getLanguage(lang)) hljs.highlightElement(code);
+  const wrap = document.createElement("div");
+  wrap.className = "code";
+  const tools = document.createElement("div");
+  tools.className = "tools";
+  tools.innerHTML = (lang ? `<span class="lang ${lang}">${LANG_NAMES[lang] || lang}</span>` : "")
+    + `<button title="Скопіювати">Скопіювати</button>`;
+  tools.querySelector("button").onclick = e => {
+    navigator.clipboard.writeText(code.textContent);
+    e.target.textContent = "Скопійовано ✓";
+    setTimeout(() => e.target.textContent = "Скопіювати", 1500);
+  };
+  pre.replaceWith(wrap);
+  wrap.append(pre, tools);
+});
+
+// чекліст із збереженням стану
+root.querySelectorAll('input[type=checkbox]').forEach((cb, i) => {
+  const key = "ptp:" + document.title + ":cb" + i;
+  cb.disabled = false;
+  cb.checked = localStorage.getItem(key) === "1";
+  const li = cb.closest("li");
+  const sync = () => li && li.classList.toggle("done", cb.checked);
+  sync();
+  cb.onchange = () => { localStorage.setItem(key, cb.checked ? "1" : "0"); sync(); };
+});
+
+// бічний зміст: усі розділи книги, у поточному — його підрозділи
+const heads = [...root.querySelectorAll("h2, h3")];
+// сталий якір із назви; те саме правило — у build.py (slug)
+const headSlug = t => { const m = t.match(/^ЛП(\d)\. /); return m ? "lp" + m[1] : t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, ""); };
+heads.forEach((h, i) => {
+  const slug = headSlug(h.textContent.trim());
+  h.id = "s" + i;
+  h.innerHTML = `<span id="${slug}"></span><a class="anchor" href="#s${i}">${h.innerHTML}</a>`;
+});
+// текст малює скрипт, тож до якоря з адреси прокручуємо вже після цього
+// (і ще раз, коли довантажаться шрифти й сторінка, якщо читач сам не почав гортати)
+if (location.hash) {
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => addEventListener(e, () => touched = true, { once: true, passive: true }));
+  const go = () => touched || document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  setTimeout(go, 0);
+  document.fonts.ready.then(go);
+  addEventListener("load", () => document.fonts.ready.then(() => setTimeout(go, 50)));
+}
+const chapters = document.getElementById("chapters");
+let sectionLinks = [];
+BOOK.chapters.forEach((ch, i) => {
+  const li = document.createElement("li");
+  const m = ch.title.match(/^(Розділ\s+(\d+)|Практикум|Екзамен|Додаток)\.?\s*(.*)$/);
+  const num = m ? (m[2] !== undefined ? m[2] + "." : m[1][0] + ".") : "";
+  const name = m ? m[3].split(/[.:]\s/)[0] : ch.title;
+  const a = document.createElement(ch.href ? "a" : "span");
+  if (ch.href) a.href = i === BOOK.current ? "#" : ch.href;
+  a.innerHTML = `<span class="num">${num}</span><span>${name || ch.title}</span>`;
+  if (!ch.href) a.style.cssText = "display:flex;gap:8px;padding:6px 22px;color:var(--muted)";
+  li.appendChild(a);
+  if (i === BOOK.current) {
+    a.classList.add("current");
+    a.onclick = e => { e.preventDefault(); scrollTo({ top: 0 }); };
+    const ol = document.createElement("ol");
+    ol.className = "sections";
+    heads.forEach(h => {
+      const s = document.createElement("a");
+      s.href = "#" + h.id;
+      s.textContent = h.textContent;
+      s.className = h.tagName.toLowerCase();
+      ol.appendChild(document.createElement("li")).appendChild(s);
+      sectionLinks.push(s);
+    });
+    li.appendChild(ol);
+  }
+  chapters.appendChild(li);
+});
+setTimeout(() => document.querySelector(".sidebar a.current")?.scrollIntoView({ block: "center" }), 0);
+
+// попередній / наступний
+const prev = BOOK.chapters[BOOK.current - 1], next = BOOK.chapters[BOOK.current + 1];
+const short = t => { const m = t.match(/^((?:Розділ\s+\d+|Практикум|Екзамен|Додаток)\.\s*)?(.*)$/); return (m[1] || "") + m[2].split(/[.:]\s/)[0]; };
+const wide = document.getElementById("nav-wide"), narrow = document.getElementById("nav-narrow");
+if (prev && prev.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}" title="${short(prev.title)}">‹</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="prev" href="${prev.href}"><small>‹ Попередній</small>${short(prev.title)}</a>`);
+} else narrow.insertAdjacentHTML("beforeend", "<span></span>");
+if (next && next.href) {
+  wide.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}" title="${short(next.title)}">›</a>`);
+  narrow.insertAdjacentHTML("beforeend", `<a class="next" href="${next.href}"><small>Наступний ›</small>${short(next.title)}</a>`);
+}
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === "ArrowLeft" && prev?.href) location.href = prev.href;
+  if (e.key === "ArrowRight" && next?.href) location.href = next.href;
+});
+
+// прогрес читання, тінь панелі, активний підрозділ
+const menubar = document.getElementById("menubar");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById("progress").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  menubar.classList.toggle("scrolled", scrollY > 4);
+  let cur = -1;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+  sectionLinks.forEach((a, i) => a.classList.toggle("active", i === cur));
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// бічна панель
+const narrowScreen = () => innerWidth <= 900;
+if (localStorage.getItem("ptp:side") === "closed") document.body.classList.add("side-closed");
+document.getElementById("btn-side").onclick = () => {
+  if (narrowScreen()) { document.body.classList.toggle("side-open"); return; }
+  const closed = document.body.classList.toggle("side-closed");
+  localStorage.setItem("ptp:side", closed ? "closed" : "open");
+};
+document.getElementById("sidebar").addEventListener("click", e => {
+  if (narrowScreen() && e.target.closest("a")) document.body.classList.remove("side-open");
+});
+
+// пошук у розділі
+const searchBox = document.getElementById("search"), q = document.getElementById("q");
+let hits = [], hitIdx = -1;
+function clearHits() { root.querySelectorAll("mark.hit").forEach(m => m.replaceWith(m.textContent)); root.normalize(); hits = []; hitIdx = -1; }
+function find(text) {
+  clearHits();
+  if (text.length < 2) return;
+  const low = text.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    let i, node = n;
+    while ((i = node.textContent.toLowerCase().indexOf(low)) >= 0) {
+      const hit = node.splitText(i);
+      node = hit.splitText(text.length);
+      const mk = document.createElement("mark");
+      mk.className = "hit";
+      hit.replaceWith(mk);
+      mk.appendChild(hit);
+      hits.push(mk);
+    }
+  });
+}
+function jump() {
+  if (!hits.length) return;
+  hitIdx = (hitIdx + 1) % hits.length;
+  const d = hits[hitIdx].closest("details");
+  if (d) d.open = true;
+  hits[hitIdx].scrollIntoView({ block: "center" });
+}
+q.addEventListener("input", () => { find(q.value.trim()); jump(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") jump(); if (e.key === "Escape") toggleSearch(false); });
+function toggleSearch(on) {
+  searchBox.classList.toggle("open", on);
+  if (on) { scrollTo({ top: 0 }); q.focus(); } else { q.value = ""; clearHits(); }
+}
+document.getElementById("btn-search").onclick = () => toggleSearch(!searchBox.classList.contains("open"));
+addEventListener("keydown", e => { if (e.key === "s" && !e.target.closest("input, textarea")) { e.preventDefault(); toggleSearch(true); } });
+
+document.getElementById("btn-print").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = true); print(); };
+
+
+
+// тема
+const pop = document.getElementById("theme-pop");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("hl-light").disabled = t === "dark";
+  document.getElementById("hl-dark").disabled = t !== "dark";
+  localStorage.setItem("ptp:theme", t);
+}
+setTheme(localStorage.getItem("ptp:theme") || "light");
+document.getElementById("btn-theme").onclick = e => { e.stopPropagation(); pop.classList.toggle("open"); };
+pop.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const had = document.querySelector(".mermaid") && b.dataset.t !== document.documentElement.dataset.theme;
+  setTheme(b.dataset.t);
+  pop.classList.remove("open");
+  if (had) location.reload();   // mermaid перемальовує схеми лише при завантаженні
+});
+addEventListener("click", () => pop.classList.remove("open"));
+
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "dark" ? "dark" : "neutral",
+    themeVariables: { fontFamily: "PT Sans, sans-serif" } });
+  mermaid.run({ querySelector: ".mermaid" });
+}
+</script>
+</body>
+</html>
