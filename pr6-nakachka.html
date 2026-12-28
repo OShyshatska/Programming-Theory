@@ -1,0 +1,1470 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+</head>
+<body>
+<title>ПР 6 · Лема про накачку</title>
+<script>
+/* tp-theme-sync: each course page lives on its own origin, so the chosen theme
+   travels in the link (#…&tp-dark / #tp-light) and is saved on arrival. */
+(() => {
+  const root = document.documentElement, RX = /(^#|&)tp-(dark|light)(?=&|$)/;
+  const save = t => { try { localStorage.setItem('tp-theme', t); } catch (_) {} };
+  const m = RX.exec(location.hash);
+  if (m) {
+    root.dataset.theme = m[2]; save(m[2]);
+    let h = location.hash.replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    if (h === '#') h = '';
+    try { history.replaceState(history.state, '', location.pathname + location.search + h); } catch (_) {}
+  } else {
+    try { const t = localStorage.getItem('tp-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch (_) {}
+  }
+  const tag = a => {
+    const t = root.dataset.theme;
+    if (t !== 'dark' && t !== 'light') return;
+    const href = a.getAttribute('href') || '';
+    if (!/^https:\/\/claude\.ai\/artifact\//.test(href)) return;
+    const [base, hash = ''] = href.split('#');
+    let h = ('#' + hash).replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    h = h === '#' ? '#tp-' + t : h + '&tp-' + t;
+    a.setAttribute('href', base + h);
+  };
+  const onLink = e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) tag(a); };
+  ['pointerdown', 'click', 'auxclick', 'contextmenu', 'keydown'].forEach(ev => addEventListener(ev, onLink, true));
+  // a plain click on a course page opens it in this same tab (Ctrl/middle click still opens a new one)
+  addEventListener('click', e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href^="https://claude.ai/artifact/"]');
+    if (a) a.setAttribute('target', '_top');
+  }, true);
+})();
+</script>
+<style>/* formulas typeset with MathJax (SVG, no external fonts) */
+.tp-m.tx{font-family:inherit;white-space:normal}
+.tp-m.tx mjx-container{font-size:104%;white-space:nowrap}
+</style>
+<script>
+/* Each .tp-m[data-tex] keeps a Unicode fallback. When MathJax starts, its text becomes \( … \) pieces
+   (cut after top-level "=" so long formulas can wrap) and MathJax typesets the page, as in lecture 12. */
+function tpTexParts(t){ const out=[]; let d=0, last=0;
+  for(let i=0;i<t.length;i++){ const c=t[i], p=t[i-1];
+    if(p==='\\') continue;
+    if(c==='('||c==='['||c==='{') d++; else if(c===')'||c===']'||c==='}') d--;
+    else if(d===0 && c==='='){ out.push(t.slice(last,i+1)); last=i+1; } }
+  out.push(t.slice(last)); return out.map(x=>x.trim()).filter(Boolean); }
+function tpTexPrep(){ document.querySelectorAll('.tp-m[data-tex]').forEach(e=>{
+  e.textContent=tpTexParts(e.dataset.tex).map(p=>'\\('+(p.endsWith('=')?p+'{}':p)+'\\)').join(' '); e.classList.add('tx'); }); }
+window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'},
+  options:{skipHtmlTags:['script','style','pre','code','svg','textarea']},
+  startup:{ready(){ tpTexPrep(); MathJax.startup.defaultReady(); }}};
+</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
+<style>/* primary buttons (pager «далі», trainer actions): soft accent, like the current plan item */
+.tp-btn.primary,.btn.primary{background:var(--accent-soft)!important;border-color:var(--accent-soft)!important;color:var(--ink)!important;font-weight:500!important}
+.tp-btn.primary:not(:disabled):hover,.btn.primary:not(:disabled):hover{background:var(--accent-soft)!important;border-color:var(--accent)!important;color:var(--ink)!important}
+</style>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Mono&family=PT+Sans:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Стиль: дизайн-система «Теорія програмування · стиль» (kit/tp.css), далі — правила цієї лекції на тих самих токенах. */
+/* Теорія програмування · стиль: tp.css — tokens.json + components/bundle.css in one file for lecture and practical pages.
+   Regenerate when either changes; do not edit by hand. */
+:root {
+  --bg: #f8f7f4;
+  --surface: #ffffff;
+  --surface-sunk: #f0efeb;
+  --line: #e2e0da;
+  --line-strong: #8f8c83;
+  --scroll: #c4c1b9;
+  --ink: #1d1e25;
+  --ink-muted: #4b4c56;
+  --accent: #4b58a6;
+  --accent-soft: #eceefa;
+  --on-accent: #ffffff;
+  --nt: #4b58a6;
+  --term: #0f766e;
+  --eps: #585962;
+  --mark: #fbe7b5;
+  --mark-ink: #3e3000;
+  --ok: #17663f;
+  --ok-soft: #ddf1e5;
+  --wip: #7a4d00;
+  --wip-soft: #f8ecd2;
+  --bad: #b42318;
+  --bad-soft: #fbe3df;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --measure: 44rem;
+  --page-max: 76rem;
+  --touch: 40px;
+  --bp-narrow: 720px;
+  --font-display: "Literata", Georgia, "Times New Roman", serif;
+  --font-body: "Golos Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+}
+/* Теорія програмування — component styles. Every value comes from tokens.css; prefix tp-. */
+
+/* ---------- base ---------- */
+html{font-size:18px;-webkit-text-size-adjust:100%}
+@media (max-width:720px){html{font-size:17px}}
+.tp-page{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6}
+.tp-page *{box-sizing:border-box}
+.tp-page a{color:var(--accent);text-underline-offset:3px}
+.tp-page :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tp-page h1,.tp-page h2,.tp-page h3{font-family:var(--font-display);line-height:1.25;text-wrap:balance;margin:0}
+.tp-page h1{font-size:2rem;font-weight:700}
+.tp-page h2{font-size:1.5rem;font-weight:700}
+.tp-page h3{font-size:1.08rem;font-weight:600}
+.tp-page p{margin:0}
+.tp-muted{color:var(--ink-muted)}
+.tp-small{font-size:.94rem;line-height:1.5}
+.tp-label{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+
+/* scrollbars: thin and quiet, both themes */
+*{scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--line-strong);background-clip:padding-box}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+*::-webkit-scrollbar-corner{background:transparent}
+
+/* ---------- layout ---------- */
+.tp-wrap{max-width:var(--page-max);margin:0 auto;padding-left:max(var(--space-4),env(safe-area-inset-left,0px));padding-right:max(var(--space-4),env(safe-area-inset-right,0px))}
+.tp-prose{max-width:var(--measure);display:flex;flex-direction:column;gap:var(--space-3)}
+.tp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--space-5);align-items:start}
+.tp-cols > *{min-width:0}
+.tp-stack{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.tp-scroll{overflow-x:auto;max-width:100%}
+@media (max-width:720px){
+  .tp-cols{grid-template-columns:minmax(0,1fr)}
+  .tp-page h1{font-size:1.6rem}
+  .tp-page h2{font-size:1.3rem}
+}
+
+/* ---------- notation ---------- */
+.tp-nt{color:var(--nt);font-family:var(--font-mono);font-weight:600}
+.tp-nt sub,.tp-t sub{font-size:.7em;font-weight:500}
+.tp-t{color:var(--term);font-family:var(--font-mono)}
+.tp-eps{color:var(--eps);font-family:var(--font-mono);font-style:italic}
+.tp-var{font-family:var(--font-mono)}
+.tp-mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 .15em}
+.tp-mark .tp-nt,.tp-mark .tp-t{color:inherit}
+.tp-del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through 1.5px;border-radius:3px;padding:0 .15em}
+.tp-del .tp-nt,.tp-del .tp-t{color:inherit}
+.tp-m{font-family:var(--font-mono);font-size:.94em;white-space:nowrap}
+.tp-state{font-family:var(--font-mono);font-size:.92rem;background:var(--surface-sunk);border-radius:var(--radius-sm);padding:.05em .4em;white-space:nowrap}
+
+/* grammar */
+.tp-gram{font-family:var(--font-mono);font-size:.98rem;display:flex;flex-direction:column;gap:var(--space-1);overflow-x:auto}
+.tp-rule{display:grid;grid-template-columns:minmax(2.4em,auto) auto minmax(0,1fr);gap:0 .5em;align-items:baseline;white-space:nowrap}
+.tp-rule > :first-child{text-align:right}
+.tp-arrow,.tp-bar{color:var(--ink-muted)}
+.tp-bar{padding:0 .3em}
+
+/* code */
+.tp-code{margin:0;font-family:var(--font-mono);font-size:.95rem;line-height:1.6;background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto;white-space:pre;color:var(--ink)}
+.tp-code .kw{color:var(--term);font-weight:500}
+.tp-code .cm{color:var(--ink-muted);font-style:italic}
+
+/* ---------- theory blocks ---------- */
+.tp-def,.tp-thm,.tp-ex{border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-def{background:var(--surface);border:1px solid var(--line)}
+.tp-thm{background:var(--accent-soft)}
+.tp-ex{border:1px dashed var(--line-strong)}
+.tp-def > .tp-label:first-child,.tp-thm > .tp-label:first-child,.tp-ex > .tp-label:first-child{margin-bottom:-2px}
+.tp-thm > .tp-label:first-child{color:var(--accent)}
+.tp-def b,.tp-thm b{font-weight:600}
+.tp-formula{font-family:var(--font-mono);background:var(--surface-sunk);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);overflow-x:auto;line-height:1.8}
+
+/* proof by steps */
+.tp-proof{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-proof .tp-step{padding-top:var(--space-2);border-top:1px solid var(--line)}
+.tp-proof .tp-step:first-of-type{border-top:0;padding-top:0}
+.tp-proof .tp-step[hidden]{display:none}
+.tp-proof .tp-step b{font-weight:600}
+
+/* ---------- interactive ---------- */
+.tp-btn{font:500 .95rem/1.2 var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm);min-height:var(--touch);padding:0 var(--space-4);cursor:pointer;display:inline-flex;align-items:center;gap:var(--space-2)}
+.tp-btn:hover{border-color:var(--accent)}
+.tp-btn:disabled{opacity:.45;cursor:default}
+.tp-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.tp-btn.small{min-height:32px;padding:0 var(--space-3);font-size:.85rem}
+.tp-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.tp-input{font:400 .95rem/1.4 var(--font-mono);color:var(--ink);background:var(--surface-sunk);border:1px solid var(--line-strong);border-radius:var(--radius-md);min-height:var(--touch);padding:var(--space-2) var(--space-3);min-width:0;width:100%}
+textarea.tp-input{min-height:7rem;resize:vertical;line-height:1.6}
+
+.tp-status{display:inline-flex;align-items:center;gap:var(--space-1);font-size:.84rem;font-weight:600;line-height:1.5;padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.tp-status.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-status.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-status.bad{background:var(--bad-soft);color:var(--bad)}
+.tp-status.neutral{background:var(--surface-sunk);color:var(--ink-muted)}
+.tp-verdict{border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);font-weight:500}
+.tp-verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-verdict.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-verdict.bad{background:var(--bad-soft);color:var(--bad)}
+
+.tp-trainer{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.tp-trainer-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line)}
+.tp-trainer-body{padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-trainer-foot{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line);background:var(--surface-sunk)}
+.tp-count{font-family:var(--font-mono);font-size:.86rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+
+.tp-tape{display:flex;gap:3px;overflow-x:auto;padding-block:var(--space-1)}
+.tp-cell{flex:none;min-width:2.2rem;height:2.4rem;display:grid;place-items:center;font-family:var(--font-mono);font-size:1.1rem;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-sm)}
+.tp-cell.cur{background:var(--mark);color:var(--mark-ink);border-color:var(--mark-ink)}
+.tp-cell.done{color:var(--ink-muted)}
+
+/* ---------- stepper: progress line for step-by-step algorithms ---------- */
+.tp-steps{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-phases{display:flex;gap:var(--space-5);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tp-phases::-webkit-scrollbar{display:none}
+.tp-ph{flex:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;padding:0 0 var(--space-2);color:var(--ink-muted);font:500 .95rem/1.3 var(--font-body);cursor:pointer;white-space:nowrap}
+.tp-ph:hover{color:var(--ink)}
+.tp-ph.on{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-phn{color:var(--ink-muted);font-weight:400;font-variant-numeric:tabular-nums;margin-left:6px}
+.tp-track{display:flex;align-items:center;padding:10px 4px}
+.tp-track i{flex:1;min-width:6px;height:2px;background:var(--line)}
+.tp-track i.done{background:var(--accent)}
+.tp-dot{flex:none;position:relative;width:12px;height:12px;border-radius:50%;border:0;padding:0;background:var(--line-strong);cursor:pointer}
+.tp-dot::after{content:"";position:absolute;inset:-10px}
+.tp-dot.done{background:var(--accent)}
+.tp-dot.noop{background:var(--surface);box-shadow:inset 0 0 0 2px var(--line-strong)}
+.tp-dot.noop.done{box-shadow:inset 0 0 0 2px var(--accent)}
+.tp-dot.cur{width:18px;height:18px;background:var(--surface);box-shadow:inset 0 0 0 4px var(--accent)}
+.tp-dot:hover:not(.cur){box-shadow:0 0 0 3px var(--accent-soft)}
+.tp-steps-bar{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:center;justify-content:space-between}
+.tp-steps-pos{font-size:.95rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.tp-steps-pos b{color:var(--ink);font-weight:500}
+.tp-seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--radius-sm);overflow:hidden}
+.tp-seg button{border:0;background:var(--surface);color:var(--ink-muted);min-height:36px;padding:0 var(--space-3);font:400 .92rem var(--font-body);cursor:pointer}
+.tp-seg button+button{border-left:1px solid var(--line-strong)}
+.tp-seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);font-weight:500}
+.tp-pager{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.tp-pager .next{margin-left:auto}
+.tp-pager [hidden],.tp-pager[hidden]{display:none}
+
+/* self-check */
+.tp-check{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-check details{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3)}
+.tp-check summary{cursor:pointer;font-weight:500;min-height:28px}
+.tp-check details p{margin-top:var(--space-2);color:var(--ink-muted)}
+
+/* tables */
+.tp-table{border-collapse:collapse;width:100%;font-size:.97rem}
+.tp-table th,.tp-table td{text-align:left;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line);vertical-align:top}
+.tp-table th{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+.tp-table td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+
+/* ---------- chrome: navigation ---------- */
+.tp-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+.tp-top-in{display:flex;align-items:center;gap:var(--space-3);min-height:52px}
+.tp-home{font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;white-space:nowrap}
+.tp-home:hover{color:var(--accent)}
+.tp-sections{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tp-sections::-webkit-scrollbar{display:none}
+.tp-sections a{flex:none;padding:var(--space-3) var(--space-3) calc(var(--space-3) - 2px);font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.tp-sections a:hover{color:var(--ink)}
+.tp-sections a[aria-current="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-tools{display:flex;gap:var(--space-1)}
+.tp-tool{min-width:36px;height:36px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--radius-sm);cursor:pointer;font:600 .82rem var(--font-body)}
+.tp-tool:hover{border-color:var(--accent)}
+.tp-bottom{position:sticky;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tp-bottom-in{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:56px}
+@media (max-width:720px){.tp-home span{display:none}.tp-tools .opt{display:none}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* hover: every enabled control lights up under the cursor (mouse only, not touch) */
+@media (hover:hover){
+  .tp-btn:not(:disabled):hover,.tp-tool:hover,.tp-seg button:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+  .tp-btn.primary:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink));border-color:color-mix(in srgb,var(--accent) 82%,var(--ink));color:var(--on-accent)}
+  .tp-ph:hover{color:var(--accent)}
+}
+
+
+/* ---------- lecture layer: plan sidebar + one section at a time, sticky top bar and bottom pager ---------- */
+html{font-size:calc(18px * var(--zoom,1))}
+@media (max-width:720px){html{font-size:calc(17px * var(--zoom,1))}}
+body{margin:0;background:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+.tp-page input,.tp-page textarea{color:var(--ink)}
+.app{display:grid;grid-template-columns:18rem minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:env(safe-area-inset-top,0px);height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--surface);padding:var(--space-4) var(--space-3) var(--space-6)}
+.side .ttl{font-family:var(--font-display);font-weight:700;font-size:1.05rem;line-height:1.25;margin:var(--space-1) var(--space-2) var(--space-4);text-wrap:balance}
+.side ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.side a{display:grid;grid-template-columns:4.6rem 1fr;gap:var(--space-1);padding:var(--space-2);border-radius:var(--radius-sm);color:var(--ink);text-decoration:none;font-size:.92rem;line-height:1.35}
+.side a .sec{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-muted);padding-top:.12rem}
+.side a:hover{background:var(--surface-sunk)}
+.side a[aria-current="true"]{background:var(--accent-soft);font-weight:500}
+.side a[aria-current="true"] .sec{color:var(--accent)}
+@media (min-width:821px){.app.collapsed{grid-template-columns:minmax(0,1fr)}.app.collapsed .side{display:none}}
+.main{min-width:0;display:flex;flex-direction:column}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-5);background:var(--surface);border-bottom:1px solid var(--line);min-height:52px}
+.bar .where{font-size:.92rem;color:var(--ink-muted);min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{flex:1;padding:var(--space-5) var(--space-6) var(--space-7);max-width:96rem;width:100%}
+.slide-head{margin-bottom:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1)}
+.pager-bar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) var(--space-5) calc(var(--space-2) + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+.pager-bar .tp-btn{display:block;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:38px}
+.pager-bar .tp-btn.ghost{visibility:hidden}
+@media (max-width:1100px){.tp-cols,.title-slide,.two{grid-template-columns:minmax(0,1fr)!important}}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;width:min(19rem,85vw);z-index:20;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.25)}
+  .side.open{transform:none}
+  .stage{padding:var(--space-4) var(--space-4) var(--space-6)}
+  .bar,.pager-bar{padding-left:var(--space-4);padding-right:var(--space-4)}
+  .tp-home span,#fsBtn,#zoomOut,#zoomIn{display:none}
+}
+@media (prefers-reduced-motion:reduce){.side{transition:none}}
+
+.title-slide{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--space-6);align-items:start}
+.plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:var(--space-2)}
+.plan a{display:block;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);text-decoration:none;color:var(--ink);font-size:.92rem;line-height:1.4}
+.plan a:hover{border-color:var(--accent)}
+.plan a b{font-family:var(--font-mono);font-weight:500;font-size:.8rem;color:var(--ink-muted);display:block}
+.tp-page ul.tight,.tp-page ol.tight{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:var(--space-1)}
+.kw{color:var(--term);font-family:var(--font-mono)}
+.tag{font-size:.84rem;background:var(--surface-sunk);color:var(--ink-muted);padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.fld{display:flex;flex-direction:column;gap:var(--space-1);font-size:.88rem;color:var(--ink-muted);min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-3)}
+.err{color:var(--bad);font-size:.92rem}
+
+
+/* ---------- terms ---------- */
+.term{font-family:var(--font-mono);font-size:.95rem;line-height:1.85;overflow-wrap:anywhere}
+.term .cf{font-weight:600}
+.term .bf{color:var(--term)}
+.term .dn{color:var(--nt)}
+.term .cst{text-decoration:overline;text-decoration-thickness:1.5px}
+.term .pend{color:var(--wip)}
+.term .pend code{font-family:inherit;color:var(--ink)}
+.term .next{outline:1.5px dashed var(--accent);outline-offset:1px;border-radius:3px}
+.term .fresh{background:var(--mark);color:var(--mark-ink);border-radius:3px}
+.term .fresh .pend,.term .fresh .bf,.term .fresh .dn,.term .fresh .pend code{color:inherit}
+.box{background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);overflow-x:auto}
+.pre{white-space:pre;overflow-wrap:normal}
+.hist{display:flex;flex-direction:column;gap:0;max-height:24rem;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md)}
+.hist div{padding:var(--space-1) var(--space-3);border-top:1px solid var(--line)}
+.hist div:first-child{border-top:0}
+.hist div.cur{background:var(--accent-soft)}
+.rulebox{font-size:.92rem;display:flex;flex-direction:column;gap:var(--space-1);min-height:1.6em}
+.rulebox .rn{font-family:var(--font-mono);color:var(--accent);font-weight:600}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:30rem;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md)}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2);padding:var(--space-1) var(--space-3);border-top:1px solid var(--line);font-family:var(--font-mono);font-size:.88rem;line-height:1.7}
+.log li:first-child{border-top:0}
+.log li .tx{overflow-wrap:anywhere}
+.log li .ag{font-family:var(--font-body);font-size:.78rem;color:var(--accent);white-space:nowrap;padding-top:.15rem}
+.log li.cur{background:var(--mark);color:var(--mark-ink)}
+.log li.cur .term *{color:inherit}
+.log li.bad{background:var(--bad-soft);color:var(--bad)}
+.choices{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.choices .tp-btn.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.choices .tp-btn.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.choices .tp-btn.missed{border-style:dashed;border-color:var(--ok);color:var(--ok)}
+.rec{font-family:var(--font-mono);font-size:1.15rem;background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto}
+.case{border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2);background:var(--surface)}
+.case details summary{cursor:pointer;font-size:.9rem;color:var(--accent)}
+.res-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-1) var(--space-3);align-items:baseline}
+.res-grid dt{font-size:.88rem;color:var(--ink-muted)}
+.res-grid dd{margin:0;font-family:var(--font-mono);overflow-wrap:anywhere}
+.fig text{font-family:var(--font-body);font-size:13px;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.fig text.m{font-family:var(--font-mono);font-size:12.5px;fill:var(--term)}
+.fig text.big{font-family:var(--font-mono);font-size:15px;font-weight:600;fill:var(--nt)}
+.fig rect{fill:var(--surface);stroke:var(--line-strong)}
+.fig g.on rect{fill:var(--accent-soft);stroke:var(--accent)}
+.fig path,.fig line{fill:none;stroke:var(--line-strong);stroke-width:1.4}
+.fig .acc{stroke:var(--accent);stroke-width:1.8}
+.fig .dash{stroke-dasharray:5 4}
+.fig .ah{fill:var(--line-strong)}
+.fig .ah2{fill:var(--accent)}
+.fig g[data-k]{cursor:pointer}
+</style>
+<style>
+/* ---------- тема 4: доведення, таблиці станів, графік ---------- */
+.proof-ctl{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding-top:var(--space-2);border-top:1px solid var(--line)}
+.tp-proof .tp-step .k{font-family:var(--font-body);font-size:.84rem;color:var(--accent);font-weight:600;margin-right:.35em}
+.yes{color:var(--ok);font-weight:600}
+.no{color:var(--bad);font-weight:600}
+.tp-table td.m{font-family:var(--font-mono);font-size:.88rem;white-space:nowrap}
+.tp-table td.c{text-align:center}
+.tp-table tr.badrow td{background:var(--bad-soft)}
+.tp-table tr.last td{background:var(--accent-soft)}
+.terms{display:flex;flex-direction:column;gap:var(--space-1)}
+.hyp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-2);align-items:center}
+.hyp label{font-family:var(--font-mono);color:var(--nt);font-weight:600;text-align:right;white-space:nowrap}
+.run{display:flex;flex-direction:column;gap:var(--space-2);border-top:1px solid var(--line);padding-top:var(--space-3)}
+.run:first-child{border-top:0;padding-top:0}
+.run h4{margin:0;font:600 .95rem var(--font-body)}
+.chart text{font-family:var(--font-mono);font-size:12px;fill:var(--ink);text-anchor:middle}
+.chart text.ax{fill:var(--ink-muted);font-family:var(--font-body)}
+.chart rect.bar{fill:var(--accent)}
+.chart rect.bar.stop{fill:var(--ok)}
+.chart rect.bar.up{fill:var(--bad)}
+.chart line{stroke:var(--line-strong);stroke-width:1}
+.chart line.lim{stroke:var(--ok);stroke-dasharray:5 4}
+/* long inline formulas wrap on phones instead of widening the page */
+@media (max-width:720px){.tp-prose .tp-m,.tp-check .tp-m,.tp-def .tp-m,.tp-thm .tp-m,.tp-ex .tp-m{white-space:normal;overflow-wrap:anywhere}}
+</style>
+<style>
+/* ---------- рушій нормальних форм ---------- */
+.nf{--muted:var(--ink-muted);--surface-2:var(--surface-sunk);--t:var(--term)}
+/* step card */
+.nf .cards{display:grid;gap:var(--space-4)}
+.nf .step{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-5);display:grid;gap:var(--space-4);min-width:0}
+.nf .step.noop{border-style:dashed}
+.nf .cards.all .step-meta{display:flex}
+.nf .step-meta{display:none;justify-content:space-between;gap:10px;font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+.nf .step h3{font-family:var(--font-display);font-weight:700;font-size:1.3rem;margin:0;text-wrap:balance;line-height:1.3}
+.nf .explain{max-width:48rem}
+.nf .explain p{margin:0 0 .6em}
+.nf .explain p:last-child{margin-bottom:0}
+.nf .explain code{font-family:var(--font-mono);font-size:.95em;color:var(--ink);white-space:nowrap}
+.nf .formula{font-family:var(--font-mono);font-size:.95rem;background:var(--surface-sunk);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);margin:.5em 0 .8em;overflow-x:auto;line-height:1.8}
+.nf .details{display:grid;gap:var(--space-3);min-width:0}
+.nf .details h4{margin:.3em 0 0;font-family:var(--font-body);font-size:.86rem;font-weight:500;color:var(--ink-muted)}
+.nf .iters{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-family:var(--font-mono);font-size:.95rem}
+.nf .iters li{overflow-wrap:anywhere}
+.nf .iters .new{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 3px}
+.nf .iters .new .nt{color:inherit}
+.nf .iters .stable{color:var(--ink-muted)}
+.nf .concl{margin:0;padding:var(--space-2) var(--space-3);background:var(--surface-sunk);border-radius:var(--radius-md);font-size:.95rem}
+.nf .tbl-wrap{overflow-x:auto}
+.nf table.tb{border-collapse:collapse;font-size:.95rem;min-width:100%}
+.nf table.tb th{text-align:left;font-family:var(--font-body);font-weight:500;font-size:.86rem;color:var(--ink-muted);padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line)}
+.nf table.tb td{padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line);vertical-align:top;font-family:var(--font-mono)}
+.nf table.tb td.txt{font-family:var(--font-body)}
+.nf table.tb tr:last-child td{border-bottom:0}
+.nf .u{text-decoration:underline 2px var(--wip);text-underline-offset:4px}
+.nf .rl{white-space:nowrap}
+.nf .rlist{display:flex;flex-wrap:wrap;gap:6px 16px}
+
+/* grammar view — Grammar component */
+.nf .gram-wrap{border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);background:var(--surface-sunk);display:grid;gap:var(--space-2);min-width:0}
+.nf .gram-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+.nf .badges{display:flex;gap:6px;text-transform:none;letter-spacing:0}
+.nf .badge{padding:1px 8px;border-radius:var(--radius-sm);font-size:.84rem;font-weight:600}
+.nf .badge.add{background:var(--ok-soft);color:var(--ok)}
+.nf .badge.del{background:var(--bad-soft);color:var(--bad)}
+.nf .badge.n{background:var(--surface);color:var(--ink-muted);font-weight:500}
+.nf .gram{font-family:var(--font-mono);font-size:1rem;display:grid;gap:6px;overflow-x:auto;padding-bottom:2px}
+.nf .grow{display:grid;grid-template-columns:minmax(2.6em,auto) auto minmax(0,1fr);gap:0 .5em;align-items:baseline}
+.nf .glhs{text-align:right;white-space:nowrap}
+.nf .glhs.axiom .nt{text-decoration:underline 1.5px;text-underline-offset:4px}
+.nf .ar{color:var(--ink-muted)}
+.nf .galts{display:flex;flex-wrap:wrap;align-items:baseline;row-gap:4px}
+.nf .bar{color:var(--ink-muted);padding:0 .4em}
+.nf .alt{padding:1px 4px;border-radius:3px;white-space:nowrap}
+.nf .alt.add{background:var(--mark);color:var(--mark-ink)}
+.nf .alt.add .nt,.nf .alt.add .t,.nf .alt.add .eps{color:inherit}
+.nf .alt.del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through 1.5px var(--bad)}
+.nf .alt.del .nt,.nf .alt.del .t,.nf .alt.del .eps{color:inherit}
+.nf .alt.bad{background:var(--wip-soft);box-shadow:inset 0 -2px 0 var(--wip)}
+.nf .tag{font:500 .72rem/1 var(--font-body);color:var(--wip);margin-left:6px;vertical-align:2px}
+.nf .gempty{color:var(--ink-muted);font-style:italic}
+.nf .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.86rem;color:var(--ink-muted)}
+.nf .legend span{display:inline-flex;gap:6px;align-items:center}
+.nf .sw{width:16px;height:12px;border-radius:3px;display:inline-block}
+.nf .sw.add{background:var(--mark)}
+.nf .sw.del{background:var(--bad-soft);box-shadow:inset 0 -2px 0 var(--bad)}
+.nf .sw.bad{background:var(--wip-soft);box-shadow:inset 0 -2px 0 var(--wip)}
+/* Notation */
+.nf .nt{color:var(--nt);font-weight:600;font-family:var(--font-mono)}
+.nf .t{color:var(--term);font-family:var(--font-mono)}
+.nf .nt,.nf .t{margin:0 .05em}
+.nf .eps{color:var(--eps);font-style:italic;font-family:var(--font-mono)}
+/* Status */
+.nf .pill{display:inline-block;padding:1px 8px;border-radius:var(--radius-sm);font-size:.84rem;font-weight:600}
+.nf .pill.ok{background:var(--ok-soft);color:var(--ok)}
+.nf .pill.ok::before{content:"✓ "}
+.nf .pill.no{background:var(--bad-soft);color:var(--bad)}
+.nf .pill.no::before{content:"✕ "}
+.nf .pill.warn{background:var(--wip-soft);color:var(--wip)}
+.nf pre.plain{margin:0;font:400 .9rem/1.6 var(--font-mono);background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);overflow-x:auto;white-space:pre}
+
+/* verification */
+.nf .verify{display:grid;gap:var(--space-3)}
+.nf .verify > h3{font-family:var(--font-display);font-weight:700;font-size:1.2rem;margin:var(--space-2) 0 0}
+.nf .vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:var(--space-4)}
+.nf .vcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4);display:grid;gap:var(--space-3);align-content:start;min-width:0}
+.nf .vcard h4{margin:0;font-family:var(--font-display);font-size:1.05rem;font-weight:600}
+.nf .vcard p{margin:0;font-size:.92rem;color:var(--ink-muted)}
+.nf .vrow{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.nf .vrow input[type=text]{flex:1;min-width:120px;min-height:var(--touch);font-family:var(--font-mono);background:var(--surface-sunk);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:0 var(--space-3)}
+.nf .vrow input[type=number]{width:72px;min-height:36px;font-family:var(--font-mono);background:var(--surface-sunk);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:0 var(--space-2)}
+.nf .words{display:flex;flex-wrap:wrap;gap:4px;font-family:var(--font-mono);font-size:.9rem;max-height:200px;overflow:auto}
+.nf .words span{background:var(--surface-sunk);border-radius:var(--radius-sm);padding:1px 7px}
+.nf .words span.miss{background:var(--bad-soft);color:var(--bad)}
+.nf .cyk{border-collapse:separate;border-spacing:3px;font-family:var(--font-mono);font-size:.88rem}
+.nf .cyk td{min-width:52px;height:36px;text-align:center;background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-sm);padding:2px 4px}
+.nf .cyk td.blank{background:transparent;border-color:transparent}
+.nf .cyk td.hit{background:var(--ok-soft);border-color:var(--ok)}
+.nf .cyk td.miss{background:var(--bad-soft);border-color:var(--bad)}
+.nf .cyk td.w{background:transparent;border:0;font-weight:600;color:var(--term)}
+.nf .cyk th{font-weight:500;color:var(--ink-muted);font-size:.78rem;padding-right:4px}
+.nf .deriv{list-style:none;margin:0;padding:0;font-family:var(--font-mono);font-size:.95rem;display:grid;gap:3px;overflow-x:auto}
+.nf .deriv li{display:grid;grid-template-columns:1.6em auto 1fr;gap:6px;white-space:nowrap}
+.nf .deriv .by{color:var(--ink-muted);font-size:.84rem;padding-left:14px}
+.nf .deriv .done{background:var(--ok-soft);border-radius:3px}
+
+.nf sub{font-size:.7em;line-height:0;vertical-align:-.3em}
+</style>
+<style>
+/* ---------- ПР 4 ---------- */
+.vars{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:var(--space-3)}
+.var-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)}
+.var-card .hd{display:flex;gap:var(--space-2);align-items:baseline;justify-content:space-between}
+.var-card .no{font:600 .86rem var(--font-body);color:var(--accent)}
+.var-card .fn{font-size:.84rem;color:var(--ink-muted);font-family:var(--font-mono)}
+.var-card details summary{cursor:pointer;font-size:.9rem;color:var(--accent)}
+.var-card details p{margin-top:var(--space-1);font-size:.94rem}
+.var-card .go{align-self:flex-start}
+.ws-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--space-5);align-items:start}
+@media (max-width:1100px){.ws-grid{grid-template-columns:minmax(0,1fr)}}
+.tp-trainer h4.sub{margin:var(--space-2) 0 0;font:600 .95rem var(--font-body);padding-top:var(--space-3);border-top:1px solid var(--line)}
+.case pre{margin:0}
+.tp-table td.wrap{white-space:normal}
+.tp-table td.acc{color:var(--accent);white-space:nowrap}
+.errline{font-family:var(--font-mono);font-size:.9rem;white-space:pre;overflow-x:auto;background:var(--surface-sunk);color:var(--ink);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);margin:var(--space-2) 0}
+.errline .x{background:var(--bad-soft);color:var(--bad);border-radius:2px}
+.term .bare{background:var(--bad-soft);color:var(--bad);border-radius:3px;padding:0 .1em}
+.dgrid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-1) var(--space-3);margin-top:var(--space-2);font-weight:400;color:var(--ink)}
+.dgrid > span:nth-child(odd){font-size:.84rem;color:var(--ink-muted);padding-top:.2rem}
+details.ref{border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);background:var(--surface)}
+details.ref summary{cursor:pointer;font-weight:500;color:var(--accent)}
+ol.steps{margin:0;padding-left:1.6rem;display:flex;flex-direction:column;gap:var(--space-1);max-height:22rem;overflow:auto;font-size:.88rem}
+ol.steps li{line-height:1.7}
+ol.steps .rn{font-family:var(--font-mono);color:var(--accent);font-weight:600;margin-right:var(--space-2)}
+@media (max-width:720px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+pre.gtxt{margin:0;font:400 .9rem/1.6 var(--font-mono);background:var(--surface-sunk);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);overflow-x:auto;white-space:pre}
+.var-card .hd{justify-content:flex-start}
+.nf .wlist{margin-top:var(--space-1);font-weight:400;color:var(--ink)}
+.nf .wlist span{font-family:var(--font-mono);background:var(--surface);border-radius:var(--radius-sm);padding:0 .35em}
+.nf .step{padding:var(--space-4)}
+.nf .step h3:empty{display:none}
+.nf .step-meta{display:flex!important}
+.tp-trainer-body.nf .step{border:0;padding:0}
+</style>
+
+<style>
+/* ---------- ПР 6 ---------- */
+.w{font-family:var(--font-mono);white-space:nowrap}
+.w sup,.frm sup,.dec sup{font-size:.68em}
+.eps{color:var(--eps);font-style:italic;font-family:var(--font-mono)}
+.frm{font-family:var(--font-mono);white-space:nowrap}
+.frm .tp-nt{margin:0 .03em}
+.hl{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 .1em}
+.hl .tp-nt,.hl .tp-t{color:inherit}
+ol.drv{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:2px;max-height:22rem;overflow:auto;font-size:.92rem}
+ol.drv li{display:grid;grid-template-columns:2.6rem minmax(0,1fr);gap:var(--space-2);align-items:baseline;line-height:1.7}
+.rn{font-family:var(--font-mono);color:var(--accent);font-weight:600;font-size:.84rem}
+.curf{font-size:1.15rem;padding:var(--space-2) var(--space-3);background:var(--surface-sunk);border-radius:var(--radius-md);overflow-x:auto}
+.opts{display:flex;flex-direction:column;gap:var(--space-1);max-height:16rem;overflow:auto}
+.opts .opt{justify-content:flex-start;gap:var(--space-2);font-weight:400;height:auto;min-height:32px;padding-block:2px;white-space:nowrap;overflow-x:auto;max-width:100%}
+.wlist{margin-top:var(--space-1);font-weight:400;color:var(--ink)}
+.fld.inl{flex-direction:row;align-items:center;gap:var(--space-2)}
+.fld.inl select{width:auto;min-height:32px;padding:0 var(--space-2)}
+.ws-top{align-items:flex-end;gap:var(--space-3) var(--space-4)}
+.ws-top .fld{flex:0 1 14rem}
+.ws-L{flex:1 1 16rem;font-size:1.05rem;padding-bottom:.4rem}
+@media (min-width:1101px){.ws-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.pump-ctl{align-items:flex-end}
+.pump-ctl .fld{flex:0 1 9rem}
+.pump-ctl .fld:first-child:has(select){flex:1 1 14rem}
+.dec{font-family:var(--font-mono);white-space:nowrap}
+.dec .pt{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 .1em}
+.dec .px{text-decoration:underline 1.5px var(--accent);text-underline-offset:3px}
+.tp-table.pump td{vertical-align:middle;white-space:nowrap}
+.alt-list{display:grid;gap:var(--space-3)}
+.alt-g{border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);display:flex;flex-direction:column;gap:var(--space-1);background:var(--surface)}
+.drv-box{min-width:0}
+details.ref[open]>summary{margin-bottom:var(--space-1)}
+.tp-table.pump td.case-k{white-space:normal;min-width:12rem}
+</style>
+<style id="ptp-style">
+/* Оформлення «Теорії програмування» у стилі підручника ПТП: лише кольори, шрифти й рамки. */
+:root{
+  --bg:#ffffff;--surface:#ffffff;--surface-sunk:#f6f7f9;--side:#f5f6f8;--hover:#eceef3;
+  --line:#e4e6eb;--line-strong:#a3abba;--scroll:#c5cad4;--ink:#222733;--ink-muted:#626a79;
+  --accent:#34405a;--accent-soft:#eceef3;--on-accent:#ffffff;--link:#3b63b8;--side-mark:#8fa3c7;
+  --nt:#3b63b8;--term:#0f766e;--eps:#626a79;
+  --radius-sm:5px;--radius-md:6px;--radius-lg:6px;
+  --font-display:"PT Sans","Open Sans",system-ui,sans-serif;
+  --font-body:"PT Sans","Open Sans",system-ui,sans-serif;
+  --font-mono:"PT Mono",Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#1f2430;--surface:#1f2430;--surface-sunk:#262c39;--side:#1a1f29;--hover:#283041;
+  --line:#323a4a;--line-strong:#66728a;--scroll:#465064;--ink:#dfe3ea;--ink-muted:#9aa3b5;
+  --accent:#b9c6e0;--accent-soft:#2f3849;--on-accent:#1f2430;--link:#8fb0f5;--side-mark:#7f93b8;
+  --nt:#8fb0f5;--term:#5fcfb5;--eps:#9aa3b5;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1f2430;--surface:#1f2430;--surface-sunk:#262c39;--side:#1a1f29;--hover:#283041;
+  --line:#323a4a;--line-strong:#66728a;--scroll:#465064;--ink:#dfe3ea;--ink-muted:#9aa3b5;
+  --accent:#b9c6e0;--accent-soft:#2f3849;--on-accent:#1f2430;--link:#8fb0f5;--side-mark:#7f93b8;
+  --nt:#8fb0f5;--term:#5fcfb5;--eps:#9aa3b5;
+}}
+/* текст */
+.tp-page{line-height:1.7}
+.tp-page h1,.tp-page h2,.tp-page h3{color:var(--accent);font-weight:700}
+.stage a{color:var(--link);text-decoration:none}
+.stage a:hover{text-decoration:underline}
+code,pre,.tp-m,.tp-code{font-variant-ligatures:none}
+/* бічне меню */
+.side{background:var(--side);padding:20px 0 40px}
+.side .ttl{font-size:.95rem;color:var(--accent);margin:0 22px 14px}
+.side ol{gap:0}
+.side a{border-radius:0;border-left:3px solid transparent;padding:6px 18px 6px 19px;font-size:.86rem;line-height:1.45}
+.side a .sec{font-family:var(--font-body);font-size:.86rem;padding-top:0}
+.side a:hover{background:var(--hover)}
+.side a[aria-current="true"]{background:var(--hover);border-left-color:var(--side-mark);color:var(--accent);font-weight:700}
+.side a[aria-current="true"] .sec{color:var(--ink-muted)}
+/* верхня й нижня панелі */
+.bar .tp-btn,.bar .tp-tool{border-color:transparent;background:none;color:var(--ink-muted);border-radius:8px}
+.bar .tp-btn:hover,.bar .tp-tool:hover{border-color:transparent;background:var(--hover);color:var(--ink)}
+.bar .tp-home{color:var(--link)}
+/* рамки: означення, теореми, приклади */
+.def .tag,.thm .tag,.tp-def b,.tp-thm b,.tp-def>.tp-label:first-child,.tp-thm>.tp-label:first-child{font-weight:700;color:var(--accent)}
+.def,.thm,.tp-def,.tp-thm,.tp-ex{background:color-mix(in srgb,var(--side-mark) 6%,var(--bg));border:1px solid color-mix(in srgb,var(--side-mark) 45%,var(--line))}
+.stage pre,.tp-code{border-color:transparent}
+.tp-table th,.t th{background:var(--side);color:var(--ink);font-weight:700}
+.stage .plan a{border-radius:6px;color:var(--ink)}
+.stage .plan a:hover{text-decoration:none;background:var(--hover)}
+.plan a b{font-family:var(--font-body)}
+/* зміст курсу, проєкт, правила */
+.hero{background:var(--side)}
+.hero .bnf{border-left:0;padding-left:0}
+.tp-page p a,.tp-page li>a:not(.ttl):not([href^="#s"]),.tp-page dd a,.tp-page .links a{color:var(--link);text-decoration:none}
+.tp-page p a:hover,.tp-page dd a:hover,.tp-page .links a:hover{text-decoration:underline}
+.stage .plan a{color:var(--ink)}
+.num{font-family:var(--font-body)}
+/* тема 9: ті самі правила для її власних назв класів */
+.side h1{font-size:.95rem;color:var(--accent);margin:0 22px 14px}
+.slide-head h2,.stage h2,.stage h3{color:var(--accent);font-weight:700}
+.bar .btn{border-color:transparent;background:none;color:var(--ink-muted);border-radius:8px}
+.bar .btn:hover{border-color:transparent;background:var(--hover);color:var(--ink)}
+.bar a{color:var(--link)}
+.lemma{background:color-mix(in srgb,var(--side-mark) 6%,var(--bg));border:1px solid color-mix(in srgb,var(--side-mark) 45%,var(--line))}
+.def .lab,.lemma .lab{font-weight:700;color:var(--accent)}
+/* ε на жовтому тлі успадковує його колір */
+.nw .eps,.pt .eps,.tp-mark .eps,.alt.new .eps{color:inherit}
+/* за посиланням на слайд заголовок не ховається під верхню панель */
+.slide{scroll-margin-top:110px}
+</style>
+
+<div class="tp-page">
+<div class="app">
+<nav class="side" id="side" aria-label="План практичної роботи">
+  <div class="ttl">ПР 6. Побудова граматик за мовою. Лема про накачку</div>
+  <ol id="toc"></ol>
+</nav>
+<div class="main">
+  <div class="bar">
+    <button class="tp-btn small" id="menuBtn" aria-controls="side" aria-expanded="true">☰ <span id="menuLbl">Сховати план</span></button>
+    <a class="tp-home" href="index.html">← <span>Зміст курсу</span></a>
+    <span class="where" id="where"></span>
+    <div class="tp-tools">
+      <button class="tp-tool" id="zoomOut" aria-label="Зменшити шрифт">A−</button>
+      <button class="tp-tool" id="zoomIn" aria-label="Збільшити шрифт">A+</button>
+      <button class="tp-tool" id="themeBtn" aria-label="Світла або темна тема">◐</button>
+      <button class="tp-tool" id="fsBtn" aria-label="На весь екран">⛶</button>
+    </div>
+  </div>
+  <main class="stage" id="stage">
+
+
+<!-- 0 -->
+<section class="slide" data-sec="ПР 6" data-title="Мета і завдання">
+  <div class="title-slide">
+    <div class="tp-stack">
+      <span class="tp-label">Теорія програмування · Практична робота 6 · Практикум, розд. 2.3</span>
+      <h1>Побудова граматик за мовою. Лема про накачку</h1>
+      <p class="tp-small">Лекції: <a href="syntaksys.html#s4">тема 8</a>, <a href="kv-hramatyky.html#s7">тема 9</a> · <a href="#s8" data-i="8">Тренажер</a></p>
+      <p class="tp-muted">Мова <span class="tp-m" data-tex="a^{n}b^{n}">aⁿbⁿ</span> контекстно-вільна, а <span class="tp-m" data-tex="a^{n}b^{n}c^{n}">aⁿbⁿcⁿ</span> — уже ні: КВ-граматика «пам’ятає» лише одну пару синхронних блоків. Для мов з трьома й більше синхронними блоками потрібні граматики з довшими лівими частинами, що переставляють символи. У цій роботі ви будуєте таку граматику, доводите, що вона породжує саме задану мову, і лемою про накачку доводите, що КВ-граматики для цієї мови немає.</p>
+      <div class="tp-thm"><span class="tp-label">Завдання</span>
+        <p>Для мови <span class="tp-m" data-tex="L">L</span> свого варіанта:</p>
+        <ol class="tight">
+          <li>побудувати породжуючу граматику <span class="tp-m" data-tex="G">G</span>;</li>
+          <li>довести, що <span class="tp-m" data-tex="L(G) = L">L(G) = L</span> (обидва включення);</li>
+          <li>довести, що <span class="tp-m" data-tex="L">L</span> не є КВ-мовою.</li>
+        </ol>
+      </div>
+      <div class="tp-def"><span class="tp-label">Що потрібно знати</span>
+        <p>Породжуючі граматики та ієрархію Хомського (<a href="syntaksys.html#s4">тема 8</a>), лему про розростання і замкненість класу КВ-мов (<a href="kv-hramatyky.html#s7">тема 9, § 4.10–4.11</a>), математичну індукцію.</p>
+      </div>
+      <p class="tp-small tp-muted">Порядок роботи: як будувати граматики для не-КВ мов → лема про накачку → приклад практикуму в трьох кроках → типові помилки → ваш варіант у робочому місці. Робоче місце шукає всі виводи до заданої довжини слова, перевіряє ваші твердження про словоформи і перебирає всі розбиття слова для леми.</p>
+    </div>
+    <div class="tp-stack">
+      <h3>План</h3>
+      <div class="plan" id="plan"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="slide" data-sec="Теорія" data-title="Граматики для мов з кількома блоками" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Граматика загального вигляду дозволяє правила <span class="tp-m" data-tex="\alpha  \to  \beta">α → β</span>, де в <span class="tp-m" data-tex="\alpha">α</span> є нетермінал, — зокрема з кількома символами зліва. Якщо всі правила нескорочуючі (<span class="tp-m" data-tex="|\alpha | \leq  |\beta |">|α| ≤ |β|</span>), граматика має тип 1. Мови варіантів мають вигляд <span class="tp-m" data-tex="x^{pn} \ldots  y^{qn} \ldots  z^{rn}">x<sup>pn</sup> … y<sup>qn</sup> … z<sup>rn</sup></span> зі сталими символами між блоками. Типовий прийом:</p>
+      <ol class="tight">
+        <li><b>Лічильник.</b> Одне рекурсивне правило за крок додає по символу (або маркеру) кожного блоку в потрібній пропорції: <span class="tp-m" data-tex="S&#x27; \to  bAAAS&#x27;ccc">S′ → bAAAS′ccc</span>. Крайні блоки одразу стоять на своїх місцях.</li>
+        <li><b>Маркери.</b> Для середнього блоку породжуємо нетермінал-маркер <span class="tp-m" data-tex="A">A</span>, бо його символи опиняються впереміш із символами сусіднього блоку: <span class="tp-m" data-tex="bAAAbAAA\ldots">bAAAbAAA…</span></li>
+        <li><b>Сортування.</b> Правила перестановки <span class="tp-m" data-tex="Ab \to  bA">Ab → bA</span> зсувають маркери на їхнє місце.</li>
+        <li><b>Перетворення з контекстом.</b> Маркер стає терміналом, лише коли поруч уже правильний сусід: <span class="tp-m" data-tex="Ae \to  ae">Ae → ae</span>, <span class="tp-m" data-tex="Aa \to  aa">Aa → aa</span>. Інакше <span class="tp-m" data-tex="A \to  a">A → a</span> дало б <span class="tp-m" data-tex="a">a</span> між <span class="tp-m" data-tex="b">b</span>.</li>
+      </ol>
+      <p class="tp-small">Неправильний порядок застосування правил не дає зайвих слів: такий вивід заходить у глухий кут, де є нетермінали, але жодне правило не застосовне. Спробуйте в інструменті праворуч.</p>
+    </div>
+    <div class="tp-trainer" id="man">
+      <div class="tp-trainer-head"><h3>Вивід вручну</h3><span class="tag">клацніть застосування правила</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-row" data-role="pre"></div>
+        <label class="fld">Граматика<textarea class="tp-input" data-role="g" rows="6" spellcheck="false"></textarea></label>
+        <div data-role="cur"></div>
+        <div class="opts" data-role="opts"></div>
+        <div class="tp-row"><button class="tp-btn small" type="button" data-role="undo">← Крок назад</button><button class="tp-btn small" type="button" data-role="reset">Спочатку</button></div>
+        <div data-role="hist"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-sec="Теорія" data-title="Лема про накачку" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <div class="tp-thm"><span class="tp-label">Лема про накачку (про розростання), § 4.10</span>
+        <p>Нехай <span class="tp-m" data-tex="L">L</span> — КВ-мова над <span class="tp-m" data-tex="T">T</span>. Тоді існує натуральне <span class="tp-m" data-tex="k">k</span> таке, що кожен ланцюжок <span class="tp-m" data-tex="t \in  L">t ∈ L</span>, <span class="tp-m" data-tex="|t| \geq  k">|t| ≥ k</span>, можна записати як <span class="tp-m" data-tex="t = u\cdot t_{1}\cdot x\cdot t_{2}\cdot v">t = u·t₁·x·t₂·v</span>, де <span class="tp-m" data-tex="|t_{1}t_{2}| \geq  1">|t₁t₂| ≥ 1</span>, <span class="tp-m" data-tex="|t_{1}xt_{2}| \leq  k">|t₁xt₂| ≤ k</span> і <span class="tp-m" data-tex="u\cdot t_{1}^{i}\cdot x\cdot t_{2}^{i}\cdot v \in  L">u·t₁ⁱ·x·t₂ⁱ·v ∈ L</span> для всіх <span class="tp-m" data-tex="i = 0, 1, 2, \ldots">i = 0, 1, 2, …</span></p>
+      </div>
+      <p><b>Ідея доведення.</b> Візьмемо граматику в НФХ. Якщо слово довге, дерево виводу високе, і на найдовшій гілці якийсь нетермінал <span class="tp-m" data-tex="A">A</span> повторюється: <span class="tp-m" data-tex="A {\Rightarrow}^{+} t_{1}At_{2}">A ⇒⁺ t₁At₂</span>, <span class="tp-m" data-tex="A {\Rightarrow}^{+} x">A ⇒⁺ x</span>. Фрагмент між двома входженнями <span class="tp-m" data-tex="A">A</span> можна вирізати (<span class="tp-m" data-tex="i = 0">i = 0</span>) або повторити (<span class="tp-m" data-tex="i \geq  2">i ≥ 2</span>).</p>
+      <div class="tp-def"><span class="tp-label">Як доводити, що мова не КВ</span>
+        <p>Від супротивного, як гра: «противник» називає <span class="tp-m" data-tex="k">k</span>; ми вибираємо слово <span class="tp-m" data-tex="t \in  L">t ∈ L</span>, <span class="tp-m" data-tex="|t| \geq  k">|t| ≥ k</span>; противник вибирає розбиття; ми показуємо <span class="tp-m" data-tex="i">i</span>, для якого <span class="tp-m" data-tex="u\cdot t_{1}^{i}\cdot x\cdot t_{2}^{i}\cdot v \notin  L">u·t₁ⁱ·x·t₂ⁱ·v ∉ L</span>. Перемогти треба для <b>кожного</b> розбиття — тому доведення розбивають на випадки за тим, які частини слова зачіпають <span class="tp-m" data-tex="t_{1}">t₁</span> і <span class="tp-m" data-tex="t_{2}">t₂</span>.</p>
+      </div>
+      <h3>Лема: L₃ = {aⁿbⁿcⁿ | n ≥ 0} не КВ</h3>
+      <div class="tp-proof">
+        <p class="tp-step"><span class="k">1. Припущення.</span>Нехай <span class="tp-m" data-tex="L_{3}">L₃</span> — КВ-мова, <span class="tp-m" data-tex="k">k</span> — стала з леми. Візьмемо <span class="tp-m" data-tex="t = a^{k}b^{k}c^{k}">t = aᵏbᵏcᵏ</span>, <span class="tp-m" data-tex="|t| = 3k \geq  k">|t| = 3k ≥ k</span>, і довільне розбиття <span class="tp-m" data-tex="t = u\cdot t_{1}\cdot x\cdot t_{2}\cdot v">t = u·t₁·x·t₂·v</span> з умовами леми.</p>
+        <p class="tp-step"><span class="k">2. Різні літери.</span>Якщо <span class="tp-m" data-tex="t_{1}">t₁</span> або <span class="tp-m" data-tex="t_{2}">t₂</span> містить дві різні літери, то при <span class="tp-m" data-tex="i = 2">i = 2</span> порушено порядок (з’являється <span class="tp-m" data-tex="\ldots ba\ldots">…ba…</span> чи <span class="tp-m" data-tex="\ldots cb\ldots">…cb…</span>), слово не в <span class="tp-m" data-tex="L_{3}">L₃</span>.</p>
+        <p class="tp-step"><span class="k">3. По одній літері.</span>Інакше кожне з <span class="tp-m" data-tex="t_{1}, t_{2}">t₁, t₂</span> складається з однієї літери, тож разом вони зачіпають не більше двох з трьох літер <span class="tp-m" data-tex="a, b, c">a, b, c</span>. Кількість третьої при накачці не змінюється, а хоча б однієї з перших змінюється (<span class="tp-m" data-tex="|t_{1}t_{2}| \geq  1">|t₁t₂| ≥ 1</span>): при <span class="tp-m" data-tex="i = 0">i = 0</span> баланс порушено.</p>
+        <p class="tp-step"><span class="k">4. Висновок.</span>Жодне розбиття не задовольняє лему — суперечність. <span class="tp-m" data-tex="L_{3}">L₃</span> не КВ-мова. ▄</p>
+        <div class="proof-ctl"><button class="tp-btn small primary" data-role="more" type="button">Наступний крок</button><button class="tp-btn small" data-role="allp" type="button">Усе доведення</button><span class="tp-count" data-role="pc"></span></div>
+      </div>
+    </div>
+    <div class="tp-trainer" id="thPump">
+      <div class="tp-trainer-head"><h3>Гра в накачку</h3><span class="tag">перебір усіх розбиттів</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-row pump-ctl">
+          <label class="fld">Мова<select class="tp-input" data-role="lang"></select></label>
+          <label class="fld">k (вибирає противник)<input class="tp-input" type="number" min="1" max="16" value="6" data-role="k"></label>
+          <label class="fld">n (вибираєте ви)<input class="tp-input" type="number" min="0" max="12" data-role="n"></label>
+          <button class="tp-btn small" type="button" data-role="auto">Найменше n</button>
+        </div>
+        <p class="tp-small" data-role="hint"></p>
+        <div data-role="out"></div>
+        <p class="tp-small tp-muted">Для кожного розбиття пробуємо <span class="tp-m" data-tex="i = 0, 2, 3">i = 0, 2, 3</span>. Перебір для одного k — лише ілюстрація: доведення має працювати для довільного k.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-sec="Приклад" data-title="Крок 1. Побудова граматики" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <div class="tp-thm"><span class="tp-label">Завдання прикладу</span>
+        <p>Побудувати породжуючу граматику <span class="tp-m" data-tex="G">G</span> для мови <span class="tp-m" data-tex="L = \{d\cdot b^{n}\cdot a^{3n}\cdot e\cdot c^{3n}\cdot b | n \geq  0\}">L = {d·bⁿ·a³ⁿ·e·c³ⁿ·b | n ≥ 0}</span>. Довести, що <span class="tp-m" data-tex="L(G) = L">L(G) = L</span> і що <span class="tp-m" data-tex="L">L</span> не є КВ-мовою.</p>
+      </div>
+      <div id="exRules"></div>
+      <ul class="tight">
+        <li><b>P1</b> дописує сталі <span class="tp-m" data-tex="d">d</span> і <span class="tp-m" data-tex="b">b</span>; далі будуємо <span class="tp-m" data-tex="L&#x27; = \{b^{n}a^{3n}ec^{3n}\}">L′ = {bⁿa³ⁿec³ⁿ}</span> з аксіомою <span class="tp-m" data-tex="S&#x27;">S′</span>.</li>
+        <li><b>P2</b> зберігає співвідношення <span class="tp-m" data-tex="b : A : c = 1 : 3 : 3">b : A : c = 1 : 3 : 3</span>. Замість <span class="tp-m" data-tex="a">a</span> стоїть маркер <span class="tp-m" data-tex="A">A</span>, бо <span class="tp-m" data-tex="b">b</span> і <span class="tp-m" data-tex="A">A</span> виходять упереміш.</li>
+        <li><b>P3</b> завершує рекурсію символом <span class="tp-m" data-tex="e">e</span> між блоками <span class="tp-m" data-tex="a">a</span> і <span class="tp-m" data-tex="c">c</span>.</li>
+        <li><b>P4</b> впорядковує <span class="tp-m" data-tex="A">A</span> і <span class="tp-m" data-tex="b">b</span>.</li>
+        <li><b>P5, P6</b> перетворюють <span class="tp-m" data-tex="A">A</span> на <span class="tp-m" data-tex="a">a</span> лише праворуч від усіх <span class="tp-m" data-tex="b">b</span>: контекст <span class="tp-m" data-tex="e">e</span> означає, що це крайній правий <span class="tp-m" data-tex="A">A</span>, далі — сусід, уже перетворений на <span class="tp-m" data-tex="a">a</span>.</li>
+      </ul>
+    </div>
+    <div class="tp-stack">
+      <div class="tp-trainer" id="exDer">
+        <div class="tp-trainer-head"><h3>Найкоротший вивід слова</h3><label class="fld inl">n =<select class="tp-input" data-role="n"><option>0</option><option selected>1</option><option>2</option></select></label></div>
+        <div class="tp-trainer-body"><div data-role="out"></div></div>
+      </div>
+      <h3>Еквівалентні граматики практикуму</h3>
+      <div class="alt-list" id="altG"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-sec="Приклад" data-title="Крок 2. Доведення L(G) = L" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <h3>L ⊆ L(G)</h3>
+      <p>Для довільного <span class="tp-m" data-tex="n">n</span> виведемо <span class="tp-m" data-tex="d\cdot b^{n}\cdot a^{3n}\cdot e\cdot c^{3n}\cdot b">d·bⁿ·a³ⁿ·e·c³ⁿ·b</span> (число над стрілкою — скільки разів застосовано правило):</p>
+      <div class="tp-formula">S ⇒<sup>P1</sup> dS′b ⇒<sup>P2 ×n</sup> d(bAAA)ⁿS′c³ⁿb ⇒<sup>P3</sup> d(bAAA)ⁿec³ⁿb<br>⇒<sup>P4 ×3n(n−1)/2</sup> dbⁿA³ⁿec³ⁿb ⇒<sup>P5</sup> dbⁿA³ⁿ⁻¹aec³ⁿb ⇒<sup>P6 ×(3n−1)</sup> dbⁿa³ⁿec³ⁿb</div>
+      <p class="tp-small">P4: кожен <span class="tp-m" data-tex="A">A</span> з <span class="tp-m" data-tex="j">j</span>-ї групи проходить повз <span class="tp-m" data-tex="n - j">n − j</span> символів <span class="tp-m" data-tex="b">b</span>, разом <span class="tp-m" data-tex="3\cdot (0 + 1 + \ldots  + (n-1)) = 3n(n-1)/2">3·(0 + 1 + … + (n−1)) = 3n(n−1)/2</span>. При <span class="tp-m" data-tex="n = 0">n = 0</span> вивід — <span class="tp-m" data-tex="S {\Rightarrow} dS&#x27;b {\Rightarrow} deb">S ⇒ dS′b ⇒ deb</span>.</p>
+      <h3>L(G) ⊆ L</h3>
+      <p>Індукцією за довжиною виводу доводимо два твердження про <b>кожну</b> словоформу <span class="tp-m" data-tex="S {\Rightarrow}* \alpha">S ⇒* α</span> (позначення <span class="tp-m" data-tex="|\alpha |_{X}">|α|<sub>X</sub></span> — кількість символів X):</p>
+      <div class="tp-formula">I.&nbsp; |α|<sub>b,S</sub> = n + 1 ⇒ |α|<sub>A,a</sub> = 3n ∧ |α|<sub>c</sub> = 3n<br>II. α = S або α = d·α₁·α₂·b, α₁ ∈ {b, A}*, α₂ = S′cᵐ або α₂ = aˡecᵐ</div>
+      <div class="tp-proof">
+        <p class="tp-step"><span class="k">1. База.</span><span class="tp-m" data-tex="\alpha  = S">α = S</span>: <span class="tp-m" data-tex="|S|_{b,S} = 1">|S|<sub>b,S</sub> = 1</span>, тобто <span class="tp-m" data-tex="n = 0">n = 0</span>, і <span class="tp-m" data-tex="|S|_{A,a} = |S|_{c} = 0">|S|<sub>A,a</sub> = |S|<sub>c</sub> = 0</span>. II виконується.</p>
+        <p class="tp-step"><span class="k">2. P1.</span>Застосовне лише до <span class="tp-m" data-tex="\alpha  = S">α = S</span>: <span class="tp-m" data-tex="\alpha &#x27; = dS&#x27;b">α′ = dS′b</span>, лічильники 1, 0, 0; II з <span class="tp-m" data-tex="\alpha _{1} = \varepsilon">α₁ = ε</span>, <span class="tp-m" data-tex="\alpha _{2} = S&#x27;">α₂ = S′</span>.</p>
+        <p class="tp-step"><span class="k">3. P2, P3.</span>За II <span class="tp-m" data-tex="S&#x27;">S′</span> стоїть лише в <span class="tp-m" data-tex="\alpha _{2} = S&#x27;c^{m}">α₂ = S′cᵐ</span>. P2 дає <span class="tp-m" data-tex="\alpha _{1}&#x27; = \alpha _{1}bAAA">α₁′ = α₁bAAA</span>, <span class="tp-m" data-tex="\alpha _{2}&#x27; = S&#x27;c^{m+3}">α₂′ = S′cᵐ⁺³</span>: лічильники зростають на 1, 3, 3 — співвідношення I зберігається. P3 дає <span class="tp-m" data-tex="\alpha _{2}&#x27; = ec^{m}">α₂′ = ecᵐ</span> (форма <span class="tp-m" data-tex="a^{l}ec^{m}">aˡecᵐ</span> з <span class="tp-m" data-tex="l = 0">l = 0</span>), лічильники не змінюються.</p>
+        <p class="tp-step"><span class="k">4. P4.</span><span class="tp-m" data-tex="Ab">Ab</span> трапляється лише всередині <span class="tp-m" data-tex="\alpha _{1}">α₁</span>; перестановка лишає <span class="tp-m" data-tex="\alpha _{1} \in  \{b, A\}*">α₁ ∈ {b, A}*</span> і не змінює лічильників.</p>
+        <p class="tp-step"><span class="k">5. P5, P6.</span><span class="tp-m" data-tex="Ae">Ae</span> і <span class="tp-m" data-tex="Aa">Aa</span> можливі лише на стику <span class="tp-m" data-tex="\alpha _{1} = \alpha _{11}A">α₁ = α₁₁A</span> і <span class="tp-m" data-tex="\alpha _{2} = a^{l}ec^{m}">α₂ = aˡecᵐ</span>: маємо <span class="tp-m" data-tex="\alpha _{1}&#x27; = \alpha _{11}">α₁′ = α₁₁</span>, <span class="tp-m" data-tex="\alpha _{2}&#x27; = a^{l+1}ec^{m}">α₂′ = aˡ⁺¹ecᵐ</span>. <span class="tp-m" data-tex="|\alpha |_{A,a}">|α|<sub>A,a</sub></span> не змінюється.</p>
+        <p class="tp-step"><span class="k">6. Термінальні слова.</span>Якщо в <span class="tp-m" data-tex="\alpha">α</span> немає нетерміналів, то <span class="tp-m" data-tex="\alpha _{1} \in  \{b\}*">α₁ ∈ {b}*</span> і <span class="tp-m" data-tex="\alpha  = d\cdot b^{k}\cdot a^{l}\cdot e\cdot c^{m}\cdot b">α = d·bᵏ·aˡ·e·cᵐ·b</span>. З I (тепер <span class="tp-m" data-tex="|\alpha |_{b} = k + 1">|α|<sub>b</sub> = k + 1</span>) <span class="tp-m" data-tex="l = m = 3k">l = m = 3k</span>, отже <span class="tp-m" data-tex="\alpha  \in  L">α ∈ L</span>. ▄</p>
+        <div class="proof-ctl"><button class="tp-btn small primary" data-role="more" type="button">Наступний крок</button><button class="tp-btn small" data-role="allp" type="button">Усе доведення</button><span class="tp-count" data-role="pc"></span></div>
+      </div>
+    </div>
+    <div class="tp-trainer" id="exInv">
+      <div class="tp-trainer-head"><h3>Перевірка тверджень на словоформах</h3><span class="tag" data-role="stat"></span></div>
+      <div class="tp-trainer-body">
+        <textarea class="tp-input" data-role="inv" rows="4" spellcheck="false">#A + #a = 3*(#b + #S - 1)
+#c = #A + #a
+/S|d[bA]*(S′c*|a*ec*)b/</textarea>
+        <div data-role="out"></div>
+        <p class="tp-small tp-muted"><span class="tp-m" data-tex="\#X">#X</span> — кількість символу X, <span class="tp-m" data-tex="\#\{A,a\}">#{A,a}</span> — сума; порівняння через кому. Рядок у <span class="tp-m" data-tex="/\ldots /">/…/</span> — регулярний вираз для форми словоформи (твердження II). Перевірка охоплює всі словоформи довжини до 17, але не замінює індукції. Зіпсуйте твердження, щоб побачити контрприклад з виводом.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-sec="Приклад" data-title="Крок 3. L не є КВ-мовою" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <div class="tp-proof">
+        <p class="tp-step"><span class="k">1. Припущення.</span>Нехай <span class="tp-m" data-tex="L">L</span> — КВ-мова, <span class="tp-m" data-tex="k">k</span> — стала з леми. Візьмемо <span class="tp-m" data-tex="n">n</span> з <span class="tp-m" data-tex="|d\cdot b^{n}\cdot a^{3n}\cdot e\cdot c^{3n}\cdot b| = 7n + 3 \geq  k">|d·bⁿ·a³ⁿ·e·c³ⁿ·b| = 7n + 3 ≥ k</span> і довільне розбиття <span class="tp-m" data-tex="t = u\cdot t_{1}\cdot x\cdot t_{2}\cdot v">t = u·t₁·x·t₂·v</span>, <span class="tp-m" data-tex="|t_{1}t_{2}| \geq  1">|t₁t₂| ≥ 1</span>, <span class="tp-m" data-tex="|t_{1}xt_{2}| \leq  k">|t₁xt₂| ≤ k</span>.</p>
+        <p class="tp-step"><span class="k">2. Сталі символи.</span>Кожне слово <span class="tp-m" data-tex="L">L</span> містить рівно одне <span class="tp-m" data-tex="d">d</span> на початку, одне <span class="tp-m" data-tex="e">e</span> і закінчується на <span class="tp-m" data-tex="b">b</span> після <span class="tp-m" data-tex="c">c</span>. Якщо <span class="tp-m" data-tex="t_{1}">t₁</span> чи <span class="tp-m" data-tex="t_{2}">t₂</span> містить <span class="tp-m" data-tex="d">d</span>, <span class="tp-m" data-tex="e">e</span> або кінцеве <span class="tp-m" data-tex="b">b</span>, то при <span class="tp-m" data-tex="i = 0">i = 0</span> цей символ зникає, і слово не в <span class="tp-m" data-tex="L">L</span>.</p>
+        <p class="tp-step"><span class="k">3. Різні блоки.</span>Якщо <span class="tp-m" data-tex="t_{1}">t₁</span> (чи <span class="tp-m" data-tex="t_{2}">t₂</span>) зачіпає два блоки, наприклад <span class="tp-m" data-tex="\ldots ba\ldots">…ba…</span>, то при <span class="tp-m" data-tex="i = 2">i = 2</span> порушено порядок: <span class="tp-m" data-tex="\ldots baba\ldots">…baba…</span>.</p>
+        <p class="tp-step"><span class="k">4. Один блок у кожному.</span>Отже, <span class="tp-m" data-tex="t_{1}">t₁</span> і <span class="tp-m" data-tex="t_{2}">t₂</span> лежать кожне в одному з блоків <span class="tp-m" data-tex="b^{n}">bⁿ</span>, <span class="tp-m" data-tex="a^{3n}">a³ⁿ</span>, <span class="tp-m" data-tex="c^{3n}">c³ⁿ</span>. Таких блоків три, тож принаймні один блок накачка не зачіпає, а хоча б один змінюється. При <span class="tp-m" data-tex="i = 0">i = 0</span> співвідношення <span class="tp-m" data-tex="1 : 3 : 3">1 : 3 : 3</span> порушено.</p>
+        <p class="tp-step"><span class="k">5. Висновок.</span>Для жодного розбиття лема не виконується — суперечність. <span class="tp-m" data-tex="L">L</span> не є КВ-мовою. ▄</p>
+        <div class="proof-ctl"><button class="tp-btn small primary" data-role="more" type="button">Наступний крок</button><button class="tp-btn small" data-role="allp" type="button">Усе доведення</button><span class="tp-count" data-role="pc"></span></div>
+      </div>
+      <p class="tp-small">Зверніть увагу: слово беремо з довжиною не менше <span class="tp-m" data-tex="k">k</span>, а не «досить велике n» без зв’язку з <span class="tp-m" data-tex="k">k</span>. Випадки 2–4 разом покривають усі розбиття.</p>
+    </div>
+    <div class="tp-trainer" id="exPump">
+      <div class="tp-trainer-head"><h3>Випадки для прикладу</h3><span class="tag">усі розбиття</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-row pump-ctl">
+          <label class="fld">k<input class="tp-input" type="number" min="1" max="16" value="10" data-role="k"></label>
+          <label class="fld">n<input class="tp-input" type="number" min="0" max="12" data-role="n"></label>
+          <button class="tp-btn small" type="button" data-role="auto">Найменше n</button>
+        </div>
+        <p class="tp-small" data-role="hint"></p>
+        <div data-role="out"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-sec="Помилки" data-title="Типові помилки" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <div class="tp-scroll"><table class="tp-table">
+        <thead><tr><th>Помилка</th><th>Як правильно</th></tr></thead>
+        <tbody>
+          <tr><td>маркер перетворюється без контексту: <span class="tp-m" data-tex="A \to  a">A → a</span></td><td>з контекстом сусіда: <span class="tp-m" data-tex="Ae \to  ae">Ae → ae</span>, <span class="tp-m" data-tex="Aa \to  aa">Aa → aa</span></td></tr>
+          <tr><td>не передбачено слово з <span class="tp-m" data-tex="n = 0">n = 0</span></td><td>перевірити, що завершальне правило дає сталі символи без блоків</td></tr>
+          <tr><td>доведено лише <span class="tp-m" data-tex="L \subseteq  L(G)">L ⊆ L(G)</span>: «ось вивід для кожного слова»</td><td>потрібне й <span class="tp-m" data-tex="L(G) \subseteq  L">L(G) ⊆ L</span>: твердження про всі словоформи, індукція за довжиною виводу</td></tr>
+          <tr><td>твердження індукції лише про термінальні слова</td><td>у проміжних словоформах є маркери і безлад; лічильники й форму формулюють для всіх <span class="tp-m" data-tex="\alpha">α</span></td></tr>
+          <tr><td>КВ-граматика для мови варіанта</td><td>такої немає — це й доводить лема</td></tr>
+          <tr><td>у лемі розбиття вибрано самостійно («нехай t₁ = a»)</td><td>розбиття довільне: розглянути всі випадки</td></tr>
+          <tr><td>забуто, що <span class="tp-m" data-tex="t_{1}">t₁</span> чи <span class="tp-m" data-tex="t_{2}">t₂</span> може бути порожнім</td><td>умова лише <span class="tp-m" data-tex="|t_{1}t_{2}| \geq  1">|t₁t₂| ≥ 1</span></td></tr>
+          <tr><td>слово для леми не залежить від <span class="tp-m" data-tex="k">k</span></td><td>вибрати <span class="tp-m" data-tex="n">n</span> так, щоб <span class="tp-m" data-tex="|t| \geq  k">|t| ≥ k</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="tp-trainer" id="q6">
+      <div class="tp-trainer-head"><h3>Перевірте себе</h3><span class="tp-count" data-role="score"></span></div>
+      <div class="tp-trainer-body"><div class="tp-stack" data-role="cases"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-sec="Варіанти" data-title="Перелік задач" hidden>
+  <div class="tp-stack">
+    <p>Побудуйте породжуючу граматику <span class="tp-m" data-tex="G">G</span> для мови <span class="tp-m" data-tex="L">L</span> свого варіанта. Доведіть, що <span class="tp-m" data-tex="L(G) = L">L(G) = L</span> і що <span class="tp-m" data-tex="L">L</span> не є КВ-мовою.</p>
+    <p class="tp-small tp-muted">Підказка описує прийом, а не готову граматику. Граматику, твердження для індукції і випадки леми перевіряйте в робочому місці; доведення пишіть самі.</p>
+    <div class="vars" id="varList"></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-sec="Робоче місце" data-title="Перевірка свого варіанта" hidden>
+  <div class="tp-trainer" id="ws">
+    <div class="tp-trainer-head"><h3>Робоче місце ПР 6</h3><span class="tag">G · твердження · накачка</span></div>
+    <div class="tp-trainer-body">
+      <div class="tp-row ws-top">
+        <label class="fld">Варіант<select class="tp-input" data-role="var"></select></label>
+        <label class="fld">Довжина слів для перевірки<select class="tp-input" data-role="N"></select></label>
+        <div class="ws-L tp-m" data-role="L"></div>
+      </div>
+      <div class="ws-grid">
+        <div class="tp-stack">
+          <label class="fld">1. Граматика G<textarea class="tp-input" data-role="g" rows="8" spellcheck="false"></textarea></label>
+          <div data-role="vg"></div>
+          <p class="tp-small tp-muted">Правила: <span class="tp-m" data-tex="S \to  dS&#x27;b">S → dS′b</span>, <span class="tp-m" data-tex="Ab \to  bA">Ab → bA</span>; нетермінали — великі літери (можна <span class="tp-m" data-tex="S&#x27;">S′</span>, <span class="tp-m" data-tex="A1">A1</span>), ε — <span class="tp-m" data-tex="\varepsilon">ε</span>. Номери <span class="tp-m" data-tex="P1:">P1:</span> на початку рядка можна писати або ні.</p>
+        </div>
+        <div class="tp-stack">
+          <label class="fld">2. Вивід слова мови<select class="tp-input" data-role="w"></select></label>
+          <div class="drv-box" data-role="der"></div>
+          <label class="fld">3. Твердження про словоформи (для L(G) ⊆ L)<textarea class="tp-input" data-role="inv" rows="4" spellcheck="false"></textarea></label>
+          <div data-role="vi"></div>
+        </div>
+      </div>
+      <h4 class="sub">4. Мова не КВ: випадки для леми про накачку</h4>
+      <div data-role="pump">
+        <div class="tp-row pump-ctl">
+          <label class="fld">k<input class="tp-input" type="number" min="1" max="16" value="10" data-role="k"></label>
+          <label class="fld">n<input class="tp-input" type="number" min="0" max="12" data-role="n"></label>
+          <button class="tp-btn small" type="button" data-role="auto">Найменше n</button>
+        </div>
+        <p class="tp-small" data-role="hint"></p>
+        <div data-role="out"></div>
+      </div>
+      <details class="ref" data-role="refbox"><summary>Еталонна граматика</summary><div style="margin-top:var(--space-2)" data-role="ref"></div></details>
+    </div>
+    <div class="tp-trainer-foot">
+      <span class="tp-small tp-muted">Відповіді зберігаються в цьому браузері окремо для кожного варіанта. Пошук виводів обмежено довжиною слова; він не замінює доведення.</span>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-sec="Підсумки" data-title="Звіт і контрольні питання" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <h3>Що має бути у звіті</h3>
+      <ol class="tight">
+        <li>Граматика <span class="tp-m" data-tex="G">G</span> з пронумерованими правилами і поясненням ролі кожного; тип за Хомським.</li>
+        <li><span class="tp-m" data-tex="L \subseteq  L(G)">L ⊆ L(G)</span>: вивід довільного слова з кількістю застосувань кожного правила.</li>
+        <li><span class="tp-m" data-tex="L(G) \subseteq  L">L(G) ⊆ L</span>: твердження про лічильники і форму словоформ, база, крок для кожного правила, висновок для термінальних слів.</li>
+        <li>Доведення, що <span class="tp-m" data-tex="L">L</span> не КВ: вибір слова залежно від <span class="tp-m" data-tex="k">k</span>, повний розбір випадків розбиття, вибір <span class="tp-m" data-tex="i">i</span> у кожному.</li>
+      </ol>
+      <div class="tp-def"><span class="tp-label">Самоперевірка перед здачею</span>
+        <ul class="tight">
+          <li>Робоче місце не знаходить зайвих чи пропущених слів.</li>
+          <li>Ваші твердження виконуються на всіх досяжних словоформах.</li>
+          <li>У таблиці накачки немає червоних рядків, і кожна група відповідає випадку вашого доведення.</li>
+        </ul>
+      </div>
+      <p>Далі: <a href="pr7-rekursiia.html">ПР 7, рекурсія</a>. Назад: <a href="pr5-rivniannia.html">ПР 5</a>. <a href="index.html">← Зміст курсу</a></p>
+    </div>
+    <div class="tp-stack">
+      <h3>Контрольні питання</h3>
+      <div class="tp-check">
+        <details><summary>1. Чим граматика типу 1 відрізняється від КВ-граматики?</summary><p>Ліва частина правила може містити кілька символів (контекст), але правила нескорочуючі: |α| ≤ |β|.</p></details>
+        <details><summary>2. Сформулюйте лему про накачку.</summary><p>Для КВ-мови L існує k: кожне t ∈ L з |t| ≥ k має розбиття u·t₁·x·t₂·v, |t₁t₂| ≥ 1, |t₁xt₂| ≤ k, таке що u·t₁ⁱ·x·t₂ⁱ·v ∈ L для всіх i ≥ 0.</p></details>
+        <details><summary>3. На чому ґрунтується доведення леми?</summary><p>У дереві виводу довгого слова за граматикою в НФХ на довгій гілці повторюється нетермінал; фрагмент між повторами можна вирізати або повторити.</p></details>
+        <details><summary>4. Чи можна лемою довести, що мова КВ?</summary><p>Ні. Лема — лише необхідна умова; є не-КВ мови, що її задовольняють.</p></details>
+        <details><summary>5. Навіщо маркери-нетермінали в граматиці прикладу?</summary><p>Символи середнього блоку породжуються впереміш із сусіднім; маркери можна переставляти і перетворювати на термінали лише на своєму місці.</p></details>
+        <details><summary>6. Чому для L(G) ⊆ L потрібна індукція за довжиною виводу?</summary><p>Правила застосовуються в довільному порядку; лише твердження про всі словоформи показує, що будь-який завершений вивід дає слово мови.</p></details>
+        <details><summary>7. Чи замкнений клас КВ-мов відносно перетину?</summary><p>Ні: aⁿbⁿcᵐ ∩ aᵐbⁿcⁿ = aⁿbⁿcⁿ, а обидві мови-операнди КВ.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+  </main>
+  <nav class="pager-bar" aria-label="Сусідні розділи">
+    <button class="tp-btn" id="prev">← Назад</button>
+    <span class="tp-count" id="pos"></span>
+    <button class="tp-btn primary" id="next">Далі →</button>
+  </nav>
+</div>
+</div>
+</div>
+
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const role=(root,r)=>root.querySelector(`[data-role="${r}"]`);
+const norm=s=>s.replace(/\s+/g,' ').trim();
+const SUBD='₀₁₂₃₄₅₆₇₈₉', sub=i=>String(i).split('').map(d=>SUBD[+d]).join('');
+/* ============ доведення по кроках ============ */
+function proofs(){
+  $$('.tp-proof').forEach(P=>{
+    const steps=$$('.tp-step',P); if(!role(P,'more')) return; let k=1;
+    const draw=()=>{ steps.forEach((s,i)=>s.hidden=i>=k); role(P,'pc').textContent=`крок ${k} з ${steps.length}`; role(P,'more').disabled=role(P,'allp').disabled=k>=steps.length; };
+    role(P,'more').onclick=()=>{ k++; draw(); }; role(P,'allp').onclick=()=>{ k=steps.length; draw(); }; draw();
+  });
+}
+
+/* ============ quiz ============ */
+function mcQuiz(R,items,opts={}){
+  let score=0, seen=0;
+  role(R,'cases').innerHTML=items.map((c,i)=>{ const o=c.o||opts.o;
+    return `<div class="case" data-i="${i}"><div>${c.q}</div><div class="choices">${o.map((x,j)=>`<button class="tp-btn small" type="button" data-a="${j}">${x}</button>`).join('')}</div><div data-role="v"></div></div>`; }).join('');
+  role(R,'cases').addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const box=b.closest('.case'); if(box.dataset.done) return; box.dataset.done=1;
+    const c=items[+box.dataset.i], o=c.o||opts.o, ok=+b.dataset.a===c.a; seen++; if(ok) score++;
+    $$('[data-a]',box).forEach(x=>{ if(+x.dataset.a===c.a) x.classList.add(ok?'right':'missed'); else if(x===b) x.classList.add('wrong'); });
+    role(box,'v').innerHTML=`<div class="tp-verdict ${ok?'ok':'bad'}">${ok?'✓':'✕'} ${o[c.a]}. ${c.w}</div>`;
+    role(R,'score').textContent=`правильно ${score} з ${seen}`; });
+}
+
+/* ============ ПР 6: граматики загального вигляду, лема про накачку ============ */
+const cmpW=(x,y)=>x.length-y.length||(x<y?-1:x>y?1:0);
+const sortW=S=>[...S].sort(cmpW);
+function runsHTML(w){ let h='', i=0; while(i<w.length){ let j=i; while(j<w.length&&w[j]===w[i]) j++; const n=j-i; h+=esc(w[i])+(n>1?`<sup>${n}</sup>`:''); i=j; } return h; }
+const wordHTML=w=>w===''?'<span class="eps">ε</span>':`<span class="w">${runsHTML(w)}</span>`;
+
+/* ---------- граматика загального вигляду ---------- */
+const PU=0xE000;
+function tokG(s,err){
+  const out=[], cs=Array.from(s); let i=0;
+  while(i<cs.length){ const c=cs[i];
+    if(/\s/.test(c)||c==='ε'||c==='λ'){ i++; continue; }
+    if(/\p{Lu}/u.test(c)){ let v=c, j=i+1;
+      while(j<cs.length&&/[0-9′'₀-₉]/.test(cs[j])){ let d=cs[j]; if(d==="'") d='′'; else if(/[₀-₉]/.test(d)) d=String(d.charCodeAt(0)-0x2080); v+=d; j++; }
+      out.push({nt:true,v}); i=j; continue; }
+    if(/[|→]/.test(c)){ err(`зайвий символ «${c}»`); i++; continue; }
+    out.push({nt:false,v:c}); i++; }
+  return out;
+}
+function parseG0(src){
+  const errors=[], rules=[], N=[], T=[];
+  src.split(/\r?\n/).forEach((raw,li)=>{
+    let t=raw.replace(/^\s*P\s*\d+\s*[:.)]\s*/,''); if(!t.trim()||/^\s*(#|\/\/)/.test(t)) return;
+    const m=/->|→|::=/.exec(t); if(!m){ errors.push(`Рядок ${li+1}: немає стрілки (пишіть → або ->)`); return; }
+    const err=e=>errors.push(`Рядок ${li+1}: ${e}`);
+    const L=tokG(t.slice(0,m.index),err);
+    if(!L.length){ err('порожня ліва частина'); return; }
+    if(!L.some(x=>x.nt)){ err('у лівій частині має бути хоча б один нетермінал (велика літера)'); return; }
+    for(const alt of t.slice(m.index+m[0].length).split('|')){ const R=tokG(alt.replace(/→|->/g,' '),err); rules.push({l:L.map(x=>x.v),r:R.map(x=>x.v),line:li+1}); }
+    for(const x of [...L,...rules[rules.length-1].r.map(v=>({nt:/^\p{Lu}/u.test(v),v}))]) (x.nt?N:T).includes(x.v)||(x.nt?N:T).push(x.v);
+  });
+  if(errors.length) return {errors};
+  if(!rules.length) return {errors:['Запишіть правила, наприклад: S → aSBC | abc']};
+  if(rules[0].l.length!==1) return {errors:['Перше правило має починатися з аксіоми: один нетермінал зліва (S → …)']};
+  rules.forEach((r,i)=>r.lab='P'+(i+1));
+  const S=rules[0].l[0], code={}, name={};
+  N.forEach((v,i)=>{ code[v]=String.fromCharCode(PU+i); name[code[v]]=v; });
+  const enc=a=>a.map(v=>code[v]||v).join('');
+  rules.forEach(r=>{ r.L=enc(r.l); r.R=enc(r.r); });
+  const sInRhs=rules.some(r=>r.r.includes(S));
+  const t2=rules.every(r=>r.l.length===1);
+  const t1=rules.every(r=>r.l.length<=r.r.length||(r.l.length===1&&r.l[0]===S&&!r.r.length&&!sInRhs));
+  const type=t2?2:t1?1:0;
+  return {errors:[],rules,N,T,S,code,name,isNT:c=>c in name,type,start:code[S],noncontr:t1};
+}
+const TYPE_NAME=['0, загального вигляду (є скорочуючі правила)','1, нескорочуюча','2, контекстно-вільна'];
+function formHTML(g,f,hl){ /* hl = [from,to) підсвітити */
+  if(!f.length) return '<span class="eps">ε</span>';
+  let h='';
+  const seg=(s)=>{ let o='', run=''; const fl=()=>{ if(run){ o+=`<span class="tp-t">${runsHTML(run)}</span>`; run=''; } };
+    for(const c of s){ if(g.isNT(c)){ fl(); o+=`<span class="tp-nt">${esc(g.name[c])}</span>`; } else run+=c; } fl(); return o; };
+  if(hl) h=seg(f.slice(0,hl[0]))+`<span class="hl">${seg(f.slice(hl[0],hl[1]))||'<span class="eps">ε</span>'}</span>`+seg(f.slice(hl[1]));
+  else h=seg(f);
+  return `<span class="frm">${h}</span>`;
+}
+const rulesText=g=>g.rules.map(r=>`${r.l.join('')} → ${r.r.join('')||'ε'}`);
+function rulesHTML(g){
+  return `<div class="tp-gram">${g.rules.map(r=>`<div class="tp-rule"><span class="tp-label">${r.lab}:</span><span>${formHTML(g,r.L)}</span><span><span class="tp-arrow">→</span> ${formHTML(g,r.R)}</span></div>`).join('')}</div>`;
+}
+class LimG extends Error{}
+/* усі словоформи довжини ≤ bound (пошук у ширину) */
+function explore(g,bound,{max=250000,target=null}={}){
+  const par=new Map([[g.start,null]]), q=[g.start], words=new Set(); let capped=false, found=null;
+  for(let qi=0;qi<q.length;qi++){
+    const f=q[qi]; let hasNT=false;
+    for(const c of f) if(g.isNT(c)){ hasNT=true; break; }
+    if(!hasNT){ words.add(f); if(target!==null&&f===target){ found=f; break; } continue; }
+    for(let ri=0;ri<g.rules.length;ri++){ const r=g.rules[ri]; let p=f.indexOf(r.L);
+      while(p>=0){ const nf=f.slice(0,p)+r.R+f.slice(p+r.L.length);
+        if(nf.length<=bound&&!par.has(nf)){ par.set(nf,[f,ri,p]); q.push(nf); if(par.size>max){ capped=true; break; } }
+        p=f.indexOf(r.L,p+1); }
+      if(capped) break; }
+    if(capped) break;
+  }
+  return {par,words,capped,found,states:par.size};
+}
+function pathTo(g,par,f){
+  const steps=[]; let cur=f;
+  while(par.get(cur)){ const [prev,ri,p]=par.get(cur); steps.unshift({prev,ri,p,next:cur}); cur=prev; }
+  return steps;
+}
+const krok=n=>n%10===1&&n%100!==11?'крок':[2,3,4].includes(n%10)&&!(n%100>=12&&n%100<=14)?'кроки':'кроків';
+function derivHTML(g,steps){
+  if(!steps.length) return '';
+  const comp=[]; for(const s of steps){ const l=g.rules[s.ri].lab; if(comp.length&&comp[comp.length-1][0]===l) comp[comp.length-1][1]++; else comp.push([l,1]); }
+  const r=g.rules;
+  return `<p class="tp-small">Правила: ${comp.map(([l,c])=>c>1?`${l}<sup>×${c}</sup>`:l).join(', ')} — ${steps.length} ${krok(steps.length)}.</p><ol class="drv">`+
+    `<li><span class="rn"></span>${formHTML(g,steps[0].prev)}</li>`+
+    steps.map(s=>`<li><span class="rn">${r[s.ri].lab}</span><span>⇒ ${formHTML(g,s.next,[s.p,s.p+r[s.ri].R.length])}</span></li>`).join('')+'</ol>';
+}
+
+/* ---------- мови варіантів: блоки [літера, коеф. при n, стала] ---------- */
+const V6=[
+ {n:'Приклад практикуму',b:[['d',0,1],['b',1,0],['a',3,0],['e',0,1],['c',3,0],['b',0,1]]},
+ {b:[['e',1,0],['b',2,0],['c',3,0]],ref:['C','','e',1,'b',2,'','c',3,'']},
+ {b:[['e',2,0],['d',0,1],['b',3,0],['c',1,0]],ref:['B','','e',2,'d','b',3,'c',1,'']},
+ {b:[['a',3,0],['b',1,0],['d',0,1],['c',2,0]],ref:['A','','a',3,'b',1,'d','c',2,'']},
+ {b:[['a',1,0],['b',3,0],['d',0,1],['c',2,0]],ref:['A','','a',1,'b',3,'d','c',2,'']},
+ {b:[['e',3,0],['d',0,1],['b',1,0],['c',2,0]],ref:['B','','e',3,'d','b',1,'c',2,'']},
+ {b:[['a',2,0],['b',1,0],['d',0,1],['c',3,0]],ref:['A','','a',2,'b',1,'d','c',3,'']},
+ {b:[['a',0,1],['e',3,0],['d',0,1],['b',2,0],['c',1,0]],ref:['B','a','e',3,'d','b',2,'c',1,'']},
+ {b:[['a',1,0],['b',2,0],['d',0,1],['c',2,0]],ref:['A','','a',1,'b',2,'d','c',2,'']},
+ {b:[['a',0,1],['e',2,0],['b',1,0],['d',1,0],['c',2,0]],ref:'S → aX | a\nX → eeBDXcc | eeBDcc\nBe → eB\nDe → eD\nDB → BD\nDc → dc\nDd → dd\nBd → bd\nBb → bb'},
+ {b:[['d',3,0],['b',2,0],['e',0,1],['c',1,0]],ref:['A','','d',3,'b',2,'e','c',1,'']},
+ {b:[['e',1,0],['b',1,0],['d',0,1],['c',2,0]],ref:['A','','e',1,'b',1,'d','c',2,'']},
+ {b:[['a',2,0],['b',3,0],['c',0,1],['d',1,0]],ref:['A','','a',2,'b',3,'c','d',1,'']},
+ {b:[['a',0,1],['d',3,0],['b',2,0],['e',0,1],['c',1,0]],ref:['A','a','d',3,'b',2,'e','c',1,'']},
+ {b:[['a',1,0],['c',0,1],['b',2,0],['c',3,0]],ref:['B','','a',1,'c','b',2,'c',3,'']},
+ {b:[['a',3,0],['b',0,1],['d',2,0],['c',1,0]],ref:['B','','a',3,'b','d',2,'c',1,'']},
+ {b:[['a',0,1],['b',3,0],['d',0,1],['c',2,0],['e',0,1],['a',1,0]],ref:'S → aX\nX → bbbXCCa | HF\naC → Ca\nFC → CF\nF → e\nHC → Hc\ncC → cc\nH → d'}];
+V6.forEach((v,i)=>{ if(!v.n) v.n='Варіант '+i; });
+const EXG='P1: S → dS′b\nP2: S′ → bAAAS′ccc\nP3: S′ → e\nP4: Ab → bA\nP5: Ae → ae\nP6: Aa → aa';
+V6[0].ref=EXG;
+const ALT_G=[
+ ['G′: A замінює aaa','S → dS′b\nS′ → bAS′ccc\nS′ → e\nAb → bA\nAe → aaae\nAa → aaaa'],
+ ['G″: трійки AAA','S → dS′b\nS′ → bAAAS′ccc\nS′ → e\nAAAb → bAAA\nAAAe → aaae\nAAAa → aaaa'],
+ ['G‴: перестановка cA → Ac','S → dS′b\nS′ → bS′AAAccc\ncA → Ac\nS′ → e\neA → ae']];
+function refText(v){
+  if(typeof v.ref==='string') return v.ref;
+  const pat=v.ref[0], [,c0,x,p,s,y,q,z,r,c3]=pat==='B'?v.ref:[v.ref[0],v.ref[1],v.ref[2],v.ref[3],v.ref[6],v.ref[4],v.ref[5],v.ref[7],v.ref[8],v.ref[9]], M=y.toUpperCase(), X=x.repeat(p), Y=M.repeat(q), Z=z.repeat(r);
+  if(pat==='A') return `S → ${c0}X${c3}\nX → ${X}${Y}X${Z} | ${s}\n${M}${x} → ${x}${M}\n${M}${s[0]} → ${y}${s[0]}\n${M}${y} → ${y}${y}`;
+  if(pat==='B') return `S → ${c0}X${c3}\nX → ${X}X${Y}${Z} | H\n${z}${M} → ${M}${z}\nH${M} → H${y}\n${y}${M} → ${y}${y}\nH → ${s}`;
+  /* C: роздільників немає */
+  return `S → ${c0}X${c3} | ${c0+c3||'ε'}\nX → ${X}${Y}X${Z} | ${X}${Y}${Z}\n${M}${x} → ${x}${M}\n${M}${z} → ${y}${z}\n${M}${y} → ${y}${y}`;
+}
+const expHTML=(a,b)=>{ const s=(a?(a>1?a:'')+'n':'')+(a&&b?'+'+b:(!a&&b!==1?String(b):'')); return s?`<sup>${s}</sup>`:''; };
+const langHTML=v=>`L = {${v.b.map(([c,a,b])=>`<span class="tp-t">${c}</span>${expHTML(a,b)}`).join('')} | n ≥ 0}`;
+const wordN=(v,n)=>v.b.map(([c,a,b])=>c.repeat(a*n+b)).join('');
+function inLang(v,w){
+  const A=v.b.reduce((s,x)=>s+x[1],0), B=v.b.reduce((s,x)=>s+x[2],0), d=w.length-B;
+  if(d<0||d%A) return false; return wordN(v,d/A)===w;
+}
+function langUpTo(v,N){ const S=new Set(); for(let n=0;;n++){ const w=wordN(v,n); if(w.length>N) break; S.add(w); } return S; }
+const lenN=(v,n)=>wordN(v,n).length;
+function hintFor(v){
+  const nb=v.b.filter(x=>x[1]), cs=v.b.filter(x=>!x[1]);
+  const bl=nb.map(([c,a])=>`<span class="tp-m">${c}<sup>${a>1?a:''}n</sup></span>`).join(', ');
+  return `Блоки ${bl} мають зростати разом: одне рекурсивне правило за крок додає по ${nb.map(([c,a])=>a+' '+c).join(', ')}. Крайні блоки можна дописувати одразу на свої місця, а для середнього${nb.length>3?' (середніх)':''} — породжувати маркер-нетермінал і переставляти його правилами вигляду <span class="tp-m">Mx → xM</span>, а термінал отримувати з контекстом сусіда, як <span class="tp-m">Ae → ae</span> у прикладі.${cs.length?` Сталі символи ${cs.map(([c,,b])=>`<span class="tp-m">${wordHTML(c.repeat(b))}</span>`).join(', ')} не накачуються, тож t₁ і t₂ їх містити не можуть.`:''} Для накачки: вікно |t₁xt₂| ≤ k зачіпає не більше двох сусідніх блоків, а блоків, що залежать від n, ${nb.length}.`;
+}
+
+/* ---------- лема про накачку: перебір розбиттів ---------- */
+function blockMap(v,n){ const lab=[]; v.b.forEach(([c,a,b],i)=>{ const e=a*n+b; for(let j=0;j<e;j++) lab.push(i); }); return lab; }
+const blockName=(v,i)=>{ const [c,a,b]=v.b[i]; return `${c}${expHTML(a,b)}`; };
+function pumpAnalyze(v,n,k,member){
+  const t=wordN(v,n), len=t.length, lab=blockMap(v,n), cls=new Map(); let total=0, surv=0;
+  const bl=(i,j)=>{ if(i===j) return 'ε'; const s=[...new Set(lab.slice(i,j))]; return s.map(x=>blockName(v,x)).join(' ')+(s.length>1?'':''); };
+  for(let u=0;u<len;u++) for(let l1=0;l1<=k;l1++) for(let lx=0;l1+lx<=k;lx++) for(let l2=(l1?0:1);l1+lx+l2<=k;l2++){
+    if(u+l1+lx+l2>len) break;
+    const a=u, b=u+l1, c=b+lx, d=c+l2, U=t.slice(0,a), T1=t.slice(a,b), X=t.slice(b,c), T2=t.slice(c,d), V=t.slice(d);
+    total++; let bad=-1, w='';
+    for(const i of [0,2,3]){ w=U+T1.repeat(i)+X+T2.repeat(i)+V; if(!member(w)){ bad=i; break; } }
+    const bs=(i,j)=>[...new Set(lab.slice(i,j))], b1=bs(a,b), b2=bs(c,d), isC=x=>!v.b[x][1];
+    let key, ord=0;
+    if(b1.some(isC)||b2.some(isC)){ key='t₁ або t₂ містить сталий символ ('+v.b.map((x,j)=>j).filter(isC).map(x=>blockName(v,x)).join(', ')+')'; ord=1; }
+    else if(b1.length>1||b2.length>1){ key='t₁ або t₂ зачіпає два блоки'; ord=2; }
+    else key=`t₁ ${b1.length?'⊆ '+blockName(v,b1[0]):'= ε'}, t₂ ${b2.length?'⊆ '+blockName(v,b2[0]):'= ε'}`, ord=3;
+    if(bad<0) key+=' !';
+    if(!cls.has(key)) cls.set(key,{key,ord,cnt:0,ex:[U,T1,X,T2,V],i:bad,w,surv:bad<0});
+    cls.get(key).cnt++; if(bad<0) surv++;
+  }
+  return {t,total,surv,cls:[...cls.values()].sort((p,q)=>(q.surv-p.surv)||(p.ord-q.ord)||(q.cnt-p.cnt))};
+}
+function decompHTML([U,T1,X,T2,V]){
+  const p=(s,c)=>`<span class="${c}">${s?runsHTML(s):'<span class="eps">ε</span>'}</span>`;
+  return `<span class="dec">${p(U,'pu')}·${p(T1,'pt')}·${p(X,'px')}·${p(T2,'pt')}·${p(V,'pu')}</span>`;
+}
+function pumpHTML(v,n,k){
+  const res=pumpAnalyze(v,n,k,w=>inLang(v,w));
+  let h=`<p>t = ${wordHTML(res.t)}, |t| = ${res.t.length}${res.t.length<k?` <span class="no">&lt; k — слово закоротке, лема про нього нічого не каже</span>`:''}. Розбиттів <span class="tp-m">t = u·t₁·x·t₂·v</span> з <span class="tp-m">|t₁t₂| ≥ 1</span>, <span class="tp-m">|t₁xt₂| ≤ ${k}</span>: <b>${res.total}</b>.</p>`;
+  if(res.t.length<k) return h;
+  h+=res.surv?`<div class="tp-verdict bad">✕ ${res.surv} розбиттів накачуються (i = 0, 2, 3 лишають слово в L). Для цієї мови суперечності немає${v.cf?': вона КВ, і лема для неї виконується.':'.'}</div>`
+    :`<div class="tp-verdict ok">✓ Жодне розбиття не витримує накачки: для кожного є i, при якому u·t₁ⁱ·x·t₂ⁱ·v ∉ L. Нижче — розбиття, згруповані за тим, які блоки зачіпають t₁ і t₂ (це і є випадки доведення); у кожному рядку — один приклад розбиття.</div>`;
+  h+=`<div class="tp-scroll"><table class="tp-table it pump"><thead><tr><th>Випадок</th><th class="num">розбиттів</th><th>приклад u·t₁·x·t₂·v</th><th>i</th><th>u·t₁ⁱ·x·t₂ⁱ·v</th></tr></thead><tbody>`+
+    res.cls.slice(0,16).map(c=>`<tr${c.surv?' class="badrow"':''}><td class="case-k">${c.key.replace(/ !$/,'')}</td><td class="num">${c.cnt}</td><td>${decompHTML(c.ex)}</td><td class="num">${c.surv?'—':c.i}</td><td>${c.surv?'<span class="no">∈ L при всіх i</span>':wordHTML(c.w)+' ∉ L'}</td></tr>`).join('')+
+    `</tbody></table></div>${res.cls.length>16?`<p class="tp-small tp-muted">Показано 16 з ${res.cls.length} груп.</p>`:''}`;
+  return h;
+}
+const PUMP_L=[
+ {n:'aⁿbⁿcⁿ',b:[['a',1,0],['b',1,0],['c',1,0]]},
+ {n:'aⁿbⁿ (КВ-мова)',b:[['a',1,0],['b',1,0]],cf:true},
+ {n:'приклад: dbⁿa³ⁿec³ⁿb',b:V6[0].b}];
+function pumpTool(R,getV){
+  const kI=role(R,'k'), nI=role(R,'n');
+  const run=()=>{ const v=getV(), k=Math.max(1,Math.min(16,+kI.value||1));
+    let n=nI.value===''?NaN:+nI.value; const minN=(()=>{ for(let m=0;m<60;m++) if(lenN(v,m)>=k) return m; return 60; })();
+    role(R,'hint').innerHTML=`Найменше n з |t| ≥ k: <b>${minN}</b>.`; nI.placeholder=String(minN);
+    if(!(n>=0)) n=minN; n=Math.min(n,Math.max(minN,12));
+    role(R,'out').innerHTML=pumpHTML(v,n,k); };
+  kI.addEventListener('input',run); nI.addEventListener('input',run);
+  role(R,'auto').onclick=()=>{ const v=getV(), k=+kI.value||1; for(let m=0;m<60;m++) if(lenN(v,m)>=k){ nI.value=m; break; } run(); };
+  return run;
+}
+
+/* ---------- інваріанти на словоформах ---------- */
+function parseInv(line,g){
+  const t=line.trim();
+  if(/^\/.*\/$/.test(t)){
+    let p=t.slice(1,-1); const names=[...g.N].sort((a,b)=>b.length-a.length);
+    p=p.replace(/'/g,'′');
+    for(const nm of names) p=p.split(nm).join(g.code[nm]);
+    let re; try{ re=new RegExp('^(?:'+p+')$','u'); }catch(e){ throw new Error('неправильний регулярний вираз: перевірте дужки і символи'); }
+    return {kind:'re',test:f=>re.test(f)};
+  }
+  const cnt=(f,list)=>{ let s=0; for(const c of f) if(list.includes(c)) s++; return s; };
+  const symCode=nm=>{ nm=nm.replace(/'/g,'′'); if(g.code[nm]) return g.code[nm]; if(nm.length===1&&!/\p{Lu}/u.test(nm)) return nm; throw new Error(`невідомий символ ${nm}`); };
+  /* #X, #{A,a} → лічильники; решта — арифметика */
+  const fns=[]; let src=t.replace(/#\{([^}]*)\}|#(\p{Lu}[0-9′']*|[^\s+\-*()=<>≤≥,{}])/gu,(m,set,one)=>{ const list=(set?set.split(','):[one]).map(x=>symCode(x.trim())); fns.push(f=>cnt(f,list)); return '@'+(fns.length-1)+'@'; });
+  const parts=src.split(/,|∧/).map(x=>x.trim()).filter(Boolean);
+  const OPS=/(≤|<=|≥|>=|≠|!=|<|>|=)/;
+  const ar=s=>{ let i=0; const ws=()=>{ while(/\s/.test(s[i]||'')) i++; };
+    const expr=()=>{ let a=term(); for(;;){ ws(); if(s[i]==='+'){ i++; const b=term(),x=a; a=f=>x(f)+b(f); } else if(s[i]==='-'||s[i]==='−'){ i++; const b=term(),x=a; a=f=>x(f)-b(f); } else return a; } };
+    const term=()=>{ let a=fac(); for(;;){ ws(); if(s[i]==='*'||s[i]==='·'){ i++; const b=fac(),x=a; a=f=>x(f)*b(f); } else if(/[0-9(@]/.test(s[i]||'')){ const b=fac(),x=a; a=f=>x(f)*b(f); } else return a; } };
+    const fac=()=>{ ws(); if(s[i]==='('){ i++; const e=expr(); ws(); if(s[i]!==')') throw new Error('немає «)»'); i++; return e; }
+      if(s[i]==='-'){ i++; const q=fac(); return f=>-q(f); }
+      let m=/^\d+/.exec(s.slice(i)); if(m){ i+=m[0].length; const v=+m[0]; return ()=>v; }
+      m=/^@(\d+)@/.exec(s.slice(i)); if(m){ i+=m[0].length; return fns[+m[1]]; }
+      throw new Error(`незрозуміло: «${s.slice(i,i+8).replace(/@(\d+)@/g,'#…')||'кінець'}»`); };
+    const e=expr(); ws(); if(i<s.length) throw new Error(`зайве: «${s.slice(i)}»`); return e; };
+  const tests=parts.map(p=>{ const bits=p.split(OPS).map(x=>x.trim()); if(bits.length<3) throw new Error('потрібне порівняння, наприклад #c = #A + #a');
+    const fs=[], ops=[]; bits.forEach((b,j)=>{ if(j%2) ops.push(b); else fs.push(ar(b)); });
+    return f=>ops.every((o,j)=>{ const a=fs[j](f), b=fs[j+1](f); return o==='≤'||o==='<='?a<=b:o==='≥'||o==='>='?a>=b:o==='<'?a<b:o==='>'?a>b:o==='='?a===b:a!==b; }); });
+  return {kind:'eq',test:f=>tests.every(q=>q(f))};
+}
+function invHTML(g,ex,src){
+  const lines=src.split(/\r?\n/).map((t,i)=>({t,i})).filter(l=>l.t.trim()&&!/^\s*(#\s|\/\/)/.test(l.t));
+  if(!lines.length) return '<div class="tp-verdict wip">Запишіть твердження про словоформи: по одному в рядку.</div>';
+  const forms=[...ex.par.keys()];
+  return lines.map(l=>{ let inv; try{ inv=parseInv(l.t,g); }catch(e){ return `<div class="tp-verdict bad">✕ Рядок ${l.i+1}: ${esc(e.message)}</div>`; }
+    const bad=forms.find(f=>{ try{ return !inv.test(f); }catch(e){ return true; } });
+    if(!bad) return `<div class="tp-verdict ok">✓ <span class="tp-m">${esc(l.t)}</span> — виконується на всіх ${forms.length} досяжних словоформах.</div>`;
+    return `<div class="tp-verdict bad">✕ <span class="tp-m">${esc(l.t)}</span> порушується на словоформі ${formHTML(g,bad)}.<details class="ref"><summary>Як її отримано</summary>${derivHTML(g,pathTo(g,ex.par,bad))||'<p>Це аксіома.</p>'}</details></div>`;
+  }).join('');
+}
+
+/* ============ слайд: ручний вивід ============ */
+const MAN_PRE=[['aⁿbⁿcⁿ','S → aSBC | aBC\nCB → BC\naB → ab\nbB → bb\nbC → bc\ncC → cc'],['приклад практикуму',EXG]];
+function manualTool(R,src){
+  const ta=role(R,'g'); let g=null, hist=[];
+  if(role(R,'pre')){ role(R,'pre').innerHTML=MAN_PRE.map((p,i)=>`<button class="tp-btn small" type="button" data-i="${i}">${esc(p[0])}</button>`).join('');
+    role(R,'pre').onclick=e=>{ const b=e.target.closest('[data-i]'); if(!b) return; ta.value=MAN_PRE[+b.dataset.i][1]; load(); }; }
+  const load=()=>{ const p=parseG0(ta.value); if(p.errors.length){ g=null; role(R,'cur').innerHTML=`<div class="tp-verdict bad">✕ ${p.errors.slice(0,3).join('<br>')}</div>`; role(R,'opts').innerHTML=''; role(R,'hist').innerHTML=''; return; }
+    g=p; hist=[{f:g.start}]; draw(); };
+  const draw=()=>{ const f=hist[hist.length-1].f, opts=[];
+    g.rules.forEach((r,ri)=>{ let p=f.indexOf(r.L); while(p>=0){ opts.push({ri,p}); p=f.indexOf(r.L,p+1); } });
+    const term=![...f].some(c=>g.isNT(c));
+    role(R,'cur').innerHTML=`<div class="curf">${formHTML(g,f)}</div>${term?'<div class="tp-verdict ok">✓ Термінальний ланцюжок: вивід завершено.</div>':!opts.length?'<div class="tp-verdict bad">Глухий кут: є нетермінали, але жодне правило не застосовне.</div>':''}`;
+    role(R,'opts').innerHTML=opts.slice(0,30).map((o,j)=>{ const r=g.rules[o.ri], nf=f.slice(0,o.p)+r.R+f.slice(o.p+r.L.length);
+      return `<button class="tp-btn small opt" type="button" data-j="${j}"><span class="rn">${r.lab}</span>${formHTML(g,f,[o.p,o.p+r.L.length])}<span class="tp-muted">⇒</span>${formHTML(g,nf,[o.p,o.p+r.R.length])}</button>`; }).join('');
+    role(R,'opts')._o=opts;
+    role(R,'hist').innerHTML=hist.length>1?`<ol class="drv">${hist.map((h,i)=>`<li><span class="rn">${i?g.rules[h.ri].lab:''}</span><span>${i?'⇒ ':''}${formHTML(g,h.f)}</span></li>`).join('')}</ol>`:'';
+    role(R,'undo').disabled=hist.length<2; role(R,'reset').disabled=hist.length<2; };
+  role(R,'opts').onclick=e=>{ const b=e.target.closest('[data-j]'); if(!b) return; const o=role(R,'opts')._o[+b.dataset.j], f=hist[hist.length-1].f, r=g.rules[o.ri];
+    hist.push({f:f.slice(0,o.p)+r.R+f.slice(o.p+r.L.length),ri:o.ri}); draw(); };
+  role(R,'undo').onclick=()=>{ hist.pop(); draw(); };
+  role(R,'reset').onclick=()=>{ hist=[{f:g.start}]; draw(); };
+  ta.value=src; ta.addEventListener('input',()=>{ clearTimeout(ta._t); ta._t=setTimeout(load,400); });
+  load();
+}
+
+/* ============ слайди прикладу ============ */
+function exTools(){
+  const g=parseG0(EXG);
+  $('#exRules').innerHTML=rulesHTML(g);
+  /* вивід слова для вибраного n */
+  const R=$('#exDer'), nS=role(R,'n');
+  const runD=()=>{ const n=+nS.value, w=wordN(V6[0],n), ex=explore(g,w.length,{target:w});
+    role(R,'out').innerHTML=ex.found?derivHTML(g,pathTo(g,ex.par,w)):'<div class="tp-verdict wip">Не вдалося знайти вивід у межах обмеження.</div>'; };
+  nS.addEventListener('change',runD); runD();
+  /* інваріанти */
+  const I=$('#exInv'), ex=explore(g,17);
+  const runI=()=>{ role(I,'out').innerHTML=invHTML(g,ex,role(I,'inv').value); };
+  role(I,'inv').addEventListener('input',()=>{ clearTimeout(I._t); I._t=setTimeout(runI,350); }); runI();
+  role(I,'stat').textContent=`${ex.states} словоформ довжини ≤ 17`;
+  /* алтернативні граматики */
+  $('#altG').innerHTML=ALT_G.map(([nm,src])=>{ const a=parseG0(src), e=explore(a,17), L=langUpTo(V6[0],17), ok=[...L].every(w=>e.words.has(w))&&[...e.words].every(w=>L.has(w));
+    return `<div class="alt-g"><div class="tp-label">${nm}</div>${rulesHTML(a)}<div class="tp-small ${ok?'yes':'no'}">${ok?'✓':'✕'} мова збігається з L на словах довжини ≤ 17</div></div>`; }).join('');
+  /* накачка */
+  const P=$('#exPump'); pumpTool(P,()=>V6[0])();
+}
+function thPump(){
+  const R=$('#thPump'), sel=role(R,'lang');
+  sel.innerHTML=PUMP_L.map((l,i)=>`<option value="${i}">${l.n}</option>`).join('');
+  const run=pumpTool(R,()=>PUMP_L[+sel.value]); sel.addEventListener('change',()=>{ role(R,'n').value=''; role(R,'auto').click(); }); role(R,'auto').click();
+}
+
+/* ============ quiz ============ */
+function quiz6(){
+  mcQuiz($('#q6'),[
+    {q:'Хто в лемі про накачку вибирає k, слово t, розбиття і число i, коли ми доводимо, що мова не КВ?',o:['ми вибираємо все','k і розбиття — «противник», t та i — ми','k та t — противник, розбиття — ми'],a:1,w:'Лема: ∃k ∀t ∃розбиття ∀i. Для заперечення: для довільного k ми вибираємо t, для кожного розбиття знаходимо i.'},
+    {q:'Чи досить показати, що одне розбиття слова t не накачується?',o:['так','ні, треба всі розбиття з |t₁xt₂| ≤ k, |t₁t₂| ≥ 1'],a:1,w:'Лема стверджує існування розбиття, тому спростовувати треба кожне.'},
+    {q:'Чи можна лемою довести, що aⁿbⁿ не КВ-мова?',o:['так','ні: aⁿbⁿ — КВ-мова, її слова накачуються (t₁ = a, t₂ = b)'],a:1,w:'Лема дає необхідну умову КВ-мовності; для КВ-мови суперечності не буде.'},
+    {q:'Якого типу правило <span class="tp-m">Ab → bA</span>?',o:['тип 2','тип 1 (нескорочуюче)','тип 3'],a:1,w:'Ліва частина з двох символів, |α| = |β| — нескорочуюче, тобто тип 1, але не КВ.'},
+    {q:'Що породить граматика прикладу, якщо видалити правило P6: <span class="tp-m">Aa → aa</span>?',o:['лише deb (n = 0)','слова з n ≤ 1','ту саму мову'],a:0,w:'При n ≥ 1 після P5 лишаються A ліворуч від a, і перетворити їх нічим: вивід заходить у глухий кут.'},
+    {q:'Чому в прикладі P5 має вигляд <span class="tp-m">Ae → ae</span>, а не <span class="tp-m">A → a</span>?',o:['щоб правило було коротшим','щоб A ставали a лише після того, як усі A пройшли повз b','різниці немає'],a:1,w:'З A → a можна отримати a між b: dbabaa… ∉ L. Контекст e гарантує, що праворуч від A вже немає b.'},
+    {q:'t = aᵏbᵏcᵏ, t₁ = ab. Чому u·t₁²·x·t₂²·v ∉ L₃?',o:['порушено порядок: з’являється …abab…','змінюється лише кількість c'],a:0,w:'Якщо t₁ або t₂ містить різні літери, накачка ламає порядок ланцюжка.'},
+    {q:'Для доведення L(G) ⊆ L у прикладі індукцію ведуть за…',o:['довжиною термінального слова','довжиною виводу, з твердженнями про всі словоформи','числом n'],a:1,w:'Проміжні словоформи містять нетермінали в довільному порядку, тому твердження (лічильники і форма) формулюють для всіх словоформ.'}
+  ],{});
+}
+
+/* ============ варіанти ============ */
+function varList6(){
+  $('#varList').innerHTML=V6.slice(1).map((v,j)=>`<div class="var-card"><div class="hd"><span class="no">${v.n}</span></div><div class="tp-m">${langHTML(v)}</div><details><summary>Підказка</summary><p>${hintFor(v)}</p></details><button class="tp-btn small go" type="button" data-v="${j+1}">До робочого місця →</button></div>`).join('');
+  $('#varList').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(!b) return; wsSelect6(+b.dataset.v); go(slides.indexOf($('#ws').closest('.slide'))); });
+}
+
+/* ============ робоче місце ============ */
+let wsSelect6=()=>{};
+function wsTool6(){
+  const R=$('#ws'), sel=role(R,'var'), Nsel=role(R,'N'), tg=role(R,'g'), ti=role(R,'inv'), wS=role(R,'w');
+  let vi=0, g=null, ex=null;
+  sel.innerHTML=V6.map((v,i)=>`<option value="${i}">${v.n}</option>`).join('');
+  const P=role(R,'pump'), runPump=pumpTool(P,()=>V6[vi]);
+  wsSelect6=i=>{ vi=i; sel.value=String(i); const v=V6[i];
+    Nsel.innerHTML=[1,2,3,4].map(n=>`<option value="${lenN(v,n)}"${n===2?' selected':''}>${lenN(v,n)} (n ≤ ${n})</option>`).join('');
+    role(R,'L').innerHTML=langHTML(v);
+    tg.value=store.get('pr6-g-'+i)??(i===0?EXG:''); ti.value=store.get('pr6-i-'+i)??(i===0?EX_INV:'');
+    wS.innerHTML=[0,1,2,3].map(n=>`<option value="${n}">n = ${n}: ${esc(wordN(v,n))}</option>`).join(''); wS.value='1';
+    const rg=parseG0(refText(v));
+    role(R,'ref').innerHTML=`${rulesHTML(rg)}<pre class="gtxt">${esc(refText(v))}</pre><p class="tp-small tp-muted">Одна з можливих граматик; ваша може відрізнятися.</p>`;
+    role(R,'refbox').open=false; role(P,'n').value=''; role(P,'auto').click(); check(); };
+  function check(){
+    store.set('pr6-g-'+vi,tg.value); store.set('pr6-i-'+vi,ti.value);
+    const N=+Nsel.value, v=V6[vi], L=langUpTo(v,N); g=null; ex=null;
+    if(!tg.value.trim()){ role(R,'vg').innerHTML='<div class="tp-verdict wip">Запишіть граматику: <span class="tp-m">S → …</span>, кожне правило з нового рядка; ліва частина може містити кілька символів, як <span class="tp-m">Ab → bA</span>.</div>'; role(R,'der').innerHTML=''; role(R,'vi').innerHTML=''; return; }
+    const p=parseG0(tg.value);
+    if(p.errors.length){ role(R,'vg').innerHTML=`<div class="tp-verdict bad">✕ ${p.errors.slice(0,3).join('<br>')}</div>`; role(R,'der').innerHTML=''; role(R,'vi').innerHTML=''; return; }
+    g=p; const bound=g.noncontr?N:N+4;
+    ex=explore(g,bound);
+    const words=new Set([...ex.words].filter(w=>w.length<=N));
+    const miss=sortW([...L].filter(w=>!words.has(w))), extra=sortW([...words].filter(w=>!L.has(w)));
+    const wl=a=>a.slice(0,8).map(wordHTML).join(', ')+(a.length>8?` … ще ${a.length-8}`:'');
+    let h=`<p class="tp-small">Тип граматики: ${TYPE_NAME[g.type]}. Досліджено словоформ: ${ex.states}${ex.capped?' (досягнуто ліміт)':''}.</p>`;
+    if(g.type===2) h+='<div class="tp-verdict wip">Граматика контекстно-вільна, а мова варіанта не КВ (це й доводиться лемою про накачку). Отже, КВ-граматика не може породжувати рівно L.</div>';
+    if(!miss.length&&!extra.length) h+=`<div class="tp-verdict ok">✓ L(G) збігається з L на всіх словах довжини до ${N}: ${wl(sortW(L))}.${!g.noncontr||ex.capped?' Перевірка неповна: граматика має скорочуючі правила або забагато словоформ, тож деякі виводи могли не потрапити в пошук.':''}</div>`;
+    else h+=`<div class="tp-verdict bad">✕ Мови різні на словах довжини до ${N}.${miss.length?`<div class="wlist">Є в L, але не виводиться${!g.noncontr||ex.capped?' (у межах пошуку)':''}: ${wl(miss)}</div>`:''}${extra.length?`<div class="wlist">Виводиться, але не належить L: ${wl(extra)}</div>`:''}</div>`;
+    if(extra.length) h+=`<details class="ref"><summary>Вивід зайвого слова ${wordHTML(extra[0])}</summary>${derivHTML(g,pathTo(g,ex.par,extra[0]))}</details>`;
+    role(R,'vg').innerHTML=h;
+    drawDer(); role(R,'vi').innerHTML=invHTML(g,ex,ti.value);
+  }
+  function drawDer(){ if(!g){ role(R,'der').innerHTML=''; return; }
+    const w=wordN(V6[vi],+wS.value), e=explore(g,g.noncontr?w.length:w.length+4,{target:w});
+    role(R,'der').innerHTML=e.found?derivHTML(g,pathTo(g,e.par,w)):`<div class="tp-verdict ${e.capped?'wip':'bad'}">${e.capped?'Забагато словоформ: вивід не знайдено в межах ліміту.':'Слово '+wordHTML(w)+' не виводиться.'}</div>`; }
+  let tm; [tg,ti].forEach(el=>el.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(check,450); }));
+  Nsel.addEventListener('change',check); wS.addEventListener('change',drawDer); sel.addEventListener('change',()=>wsSelect6(+sel.value));
+  wsSelect6(0);
+}
+const EX_INV='#A + #a = 3*(#b + #S - 1)\n#c = #A + #a\n/S|d[bA]*(S′c*|a*ec*)b/';
+
+/* ============ navigation ============ */
+const slides=$$('.slide'); let curS=0;
+function go(i,push=true){
+  curS=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,j)=>s.hidden=j!==curS);
+  $$('#toc a').forEach((a,j)=>a.setAttribute('aria-current',j===curS?'true':'false'));
+  const s=slides[curS]; $('#where').textContent=`${s.dataset.sec} · ${s.dataset.title}`;
+  const pv=$('#prev'), nx=$('#next'), last=slides.length-1;
+  pv.classList.toggle('ghost',curS===0); nx.classList.toggle('ghost',curS===last);
+  pv.textContent=curS>0?`← ${slides[curS-1].dataset.title}`:'← Назад';
+  nx.textContent=curS<last?`${slides[curS+1].dataset.title} →`:'Далі →';
+  pv.title=pv.textContent; nx.title=nx.textContent;
+  $('#pos').textContent=`${curS+1} / ${slides.length}`;
+  if(push){ try{ history.replaceState(null,'','#s'+curS); }catch(e){} }
+  window.scrollTo({top:0}); $('#side').classList.remove('open');
+}
+function buildNav(){
+  slides.forEach((s,i)=>{
+    $('#toc').insertAdjacentHTML('beforeend',`<li><a href="#s${i}" data-i="${i}"><span class="sec">${s.dataset.sec}</span><span>${s.dataset.title}</span></a></li>`);
+    if(i>0){ $('#plan').insertAdjacentHTML('beforeend',`<a href="#s${i}" data-i="${i}"><b>${s.dataset.sec}</b>${s.dataset.title}</a>`);
+      const h=document.createElement('div'); h.className='slide-head'; h.innerHTML=`<span class="tp-label">${s.dataset.sec}</span><h2>${s.dataset.title}</h2>`; s.prepend(h); }
+  });
+  document.addEventListener('click',e=>{ const a=e.target.closest('a[data-i]'); if(a){ e.preventDefault(); go(+a.dataset.i); } });
+  $('#prev').onclick=()=>go(curS-1); $('#next').onclick=()=>go(curS+1);
+  const narrow=matchMedia('(max-width:820px)');
+  const syncMenu=()=>{ const shown=narrow.matches?$('#side').classList.contains('open'):!$('.app').classList.contains('collapsed');
+    $('#menuLbl').textContent=shown?'Сховати план':'План'; $('#menuBtn').setAttribute('aria-expanded',String(shown)); };
+  if(store.get('sipl-plan')==='hidden') $('.app').classList.add('collapsed');
+  $('#menuBtn').onclick=()=>{ if(narrow.matches) $('#side').classList.toggle('open');
+    else { const c=$('.app').classList.toggle('collapsed'); store.set('sipl-plan',c?'hidden':'shown'); } syncMenu(); };
+  try{ narrow.addEventListener('change',syncMenu); }catch(e){}
+  document.addEventListener('click',()=>setTimeout(syncMenu)); syncMenu();
+  document.addEventListener('keydown',e=>{ if(e.target.closest('input,textarea,select')) return; if(e.altKey||e.ctrlKey||e.metaKey) return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'){ e.preventDefault(); go(curS+1); }
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); go(curS-1); } });
+  let z=parseFloat(store.get('tp-zoom'))||1; const setZ=v=>{ z=Math.round(Math.max(.8,Math.min(1.6,v))*10)/10; document.documentElement.style.setProperty('--zoom',z); store.set('tp-zoom',z); }; setZ(z);
+  $('#zoomIn').onclick=()=>setZ(z+.1); $('#zoomOut').onclick=()=>setZ(z-.1);
+  const root=document.documentElement;
+  const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  const saved=store.get('tp-theme'); if(saved==='dark'||saved==='light') root.dataset.theme=saved;
+  $('#themeBtn').onclick=()=>{ const t=isDark()?'light':'dark'; root.dataset.theme=t; store.set('tp-theme',t); };
+  $('#fsBtn').onclick=()=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else { const p=root.requestFullscreen&&root.requestFullscreen(); p&&p.catch(()=>{}); } }catch(e){} };
+  const m=/^#s(\d+)$/.exec(location.hash); go(m?+m[1]:0,false);
+}
+
+
+/* ============ init ============ */
+buildNav(); proofs(); manualTool($('#man'),MAN_PRE[0][1]); thPump(); exTools(); quiz6(); varList6(); wsTool6();
+</script>
+</body>
+</html>

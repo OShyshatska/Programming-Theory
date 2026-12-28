@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+</head>
+<body>
+<title>ПР 7 · Рекурсивні функції</title>
+<script>
+/* tp-theme-sync: each course page lives on its own origin, so the chosen theme
+   travels in the link (#…&tp-dark / #tp-light) and is saved on arrival. */
+(() => {
+  const root = document.documentElement, RX = /(^#|&)tp-(dark|light)(?=&|$)/;
+  const save = t => { try { localStorage.setItem('tp-theme', t); } catch (_) {} };
+  const m = RX.exec(location.hash);
+  if (m) {
+    root.dataset.theme = m[2]; save(m[2]);
+    let h = location.hash.replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    if (h === '#') h = '';
+    try { history.replaceState(history.state, '', location.pathname + location.search + h); } catch (_) {}
+  } else {
+    try { const t = localStorage.getItem('tp-theme'); if (t === 'dark' || t === 'light') root.dataset.theme = t; } catch (_) {}
+  }
+  const tag = a => {
+    const t = root.dataset.theme;
+    if (t !== 'dark' && t !== 'light') return;
+    const href = a.getAttribute('href') || '';
+    if (!/^https:\/\/claude\.ai\/artifact\//.test(href)) return;
+    const [base, hash = ''] = href.split('#');
+    let h = ('#' + hash).replace(RX, '$1').replace(/^#&/, '#').replace(/&$/, '');
+    h = h === '#' ? '#tp-' + t : h + '&tp-' + t;
+    a.setAttribute('href', base + h);
+  };
+  const onLink = e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) tag(a); };
+  ['pointerdown', 'click', 'auxclick', 'contextmenu', 'keydown'].forEach(ev => addEventListener(ev, onLink, true));
+  // a plain click on a course page opens it in this same tab (Ctrl/middle click still opens a new one)
+  addEventListener('click', e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href^="https://claude.ai/artifact/"]');
+    if (a) a.setAttribute('target', '_top');
+  }, true);
+})();
+</script>
+<style>/* formulas typeset with MathJax (SVG, no external fonts) */
+.tp-m.tx{font-family:inherit;white-space:normal}
+.tp-m.tx mjx-container{font-size:104%;white-space:nowrap}
+</style>
+<script>
+/* Each .tp-m[data-tex] keeps a Unicode fallback. When MathJax starts, its text becomes \( … \) pieces
+   (cut after top-level "=" so long formulas can wrap) and MathJax typesets the page, as in lecture 12. */
+function tpTexParts(t){ const out=[]; let d=0, last=0;
+  for(let i=0;i<t.length;i++){ const c=t[i], p=t[i-1];
+    if(p==='\\') continue;
+    if(c==='('||c==='['||c==='{') d++; else if(c===')'||c===']'||c==='}') d--;
+    else if(d===0 && c==='='){ out.push(t.slice(last,i+1)); last=i+1; } }
+  out.push(t.slice(last)); return out.map(x=>x.trim()).filter(Boolean); }
+function tpTexPrep(){ document.querySelectorAll('.tp-m[data-tex]').forEach(e=>{
+  e.textContent=tpTexParts(e.dataset.tex).map(p=>'\\('+(p.endsWith('=')?p+'{}':p)+'\\)').join(' '); e.classList.add('tx'); }); }
+window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'},
+  options:{skipHtmlTags:['script','style','pre','code','svg','textarea']},
+  startup:{ready(){ tpTexPrep(); MathJax.startup.defaultReady(); }}};
+</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
+<style>/* primary buttons (pager «далі», trainer actions): soft accent, like the current plan item */
+.tp-btn.primary,.btn.primary{background:var(--accent-soft)!important;border-color:var(--accent-soft)!important;color:var(--ink)!important;font-weight:500!important}
+.tp-btn.primary:not(:disabled):hover,.btn.primary:not(:disabled):hover{background:var(--accent-soft)!important;border-color:var(--accent)!important;color:var(--ink)!important}
+</style>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Mono&family=PT+Sans:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Стиль: дизайн-система «Теорія програмування · стиль» (kit/tp.css), далі — правила цієї лекції на тих самих токенах. */
+/* Теорія програмування · стиль: tp.css — tokens.json + components/bundle.css in one file for lecture and practical pages.
+   Regenerate when either changes; do not edit by hand. */
+:root {
+  --bg: #f8f7f4;
+  --surface: #ffffff;
+  --surface-sunk: #f0efeb;
+  --line: #e2e0da;
+  --line-strong: #8f8c83;
+  --scroll: #c4c1b9;
+  --ink: #1d1e25;
+  --ink-muted: #4b4c56;
+  --accent: #4b58a6;
+  --accent-soft: #eceefa;
+  --on-accent: #ffffff;
+  --nt: #4b58a6;
+  --term: #0f766e;
+  --eps: #585962;
+  --mark: #fbe7b5;
+  --mark-ink: #3e3000;
+  --ok: #17663f;
+  --ok-soft: #ddf1e5;
+  --wip: #7a4d00;
+  --wip-soft: #f8ecd2;
+  --bad: #b42318;
+  --bad-soft: #fbe3df;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --measure: 44rem;
+  --page-max: 76rem;
+  --touch: 40px;
+  --bp-narrow: 720px;
+  --font-display: "Literata", Georgia, "Times New Roman", serif;
+  --font-body: "Golos Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #15161b;
+  --surface: #1c1d24;
+  --surface-sunk: #24252d;
+  --line: #33343d;
+  --line-strong: #6c6d78;
+  --scroll: #4a4b55;
+  --ink: #ecedf1;
+  --ink-muted: #b6b7c0;
+  --accent: #a3adec;
+  --accent-soft: #2a2e4a;
+  --on-accent: #15161b;
+  --nt: #a3adec;
+  --term: #5fcfb5;
+  --eps: #b0b1ba;
+  --mark: #5b4a10;
+  --mark-ink: #ffedb3;
+  --ok: #6fd39c;
+  --ok-soft: #163222;
+  --wip: #f0c068;
+  --wip-soft: #3a2d10;
+  --bad: #ff8b80;
+  --bad-soft: #3b1815;
+  color-scheme: dark;
+}
+/* Теорія програмування — component styles. Every value comes from tokens.css; prefix tp-. */
+
+/* ---------- base ---------- */
+html{font-size:18px;-webkit-text-size-adjust:100%}
+@media (max-width:720px){html{font-size:17px}}
+.tp-page{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6}
+.tp-page *{box-sizing:border-box}
+.tp-page a{color:var(--accent);text-underline-offset:3px}
+.tp-page :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tp-page h1,.tp-page h2,.tp-page h3{font-family:var(--font-display);line-height:1.25;text-wrap:balance;margin:0}
+.tp-page h1{font-size:2rem;font-weight:700}
+.tp-page h2{font-size:1.5rem;font-weight:700}
+.tp-page h3{font-size:1.08rem;font-weight:600}
+.tp-page p{margin:0}
+.tp-muted{color:var(--ink-muted)}
+.tp-small{font-size:.94rem;line-height:1.5}
+.tp-label{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+
+/* scrollbars: thin and quiet, both themes */
+*{scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--line-strong);background-clip:padding-box}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+*::-webkit-scrollbar-corner{background:transparent}
+
+/* ---------- layout ---------- */
+.tp-wrap{max-width:var(--page-max);margin:0 auto;padding-left:max(var(--space-4),env(safe-area-inset-left,0px));padding-right:max(var(--space-4),env(safe-area-inset-right,0px))}
+.tp-prose{max-width:var(--measure);display:flex;flex-direction:column;gap:var(--space-3)}
+.tp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--space-5);align-items:start}
+.tp-cols > *{min-width:0}
+.tp-stack{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.tp-scroll{overflow-x:auto;max-width:100%}
+@media (max-width:720px){
+  .tp-cols{grid-template-columns:minmax(0,1fr)}
+  .tp-page h1{font-size:1.6rem}
+  .tp-page h2{font-size:1.3rem}
+}
+
+/* ---------- notation ---------- */
+.tp-nt{color:var(--nt);font-family:var(--font-mono);font-weight:600}
+.tp-nt sub,.tp-t sub{font-size:.7em;font-weight:500}
+.tp-t{color:var(--term);font-family:var(--font-mono)}
+.tp-eps{color:var(--eps);font-family:var(--font-mono);font-style:italic}
+.tp-var{font-family:var(--font-mono)}
+.tp-mark{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 .15em}
+.tp-mark .tp-nt,.tp-mark .tp-t{color:inherit}
+.tp-del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through 1.5px;border-radius:3px;padding:0 .15em}
+.tp-del .tp-nt,.tp-del .tp-t{color:inherit}
+.tp-m{font-family:var(--font-mono);font-size:.94em;white-space:nowrap}
+.tp-state{font-family:var(--font-mono);font-size:.92rem;background:var(--surface-sunk);border-radius:var(--radius-sm);padding:.05em .4em;white-space:nowrap}
+
+/* grammar */
+.tp-gram{font-family:var(--font-mono);font-size:.98rem;display:flex;flex-direction:column;gap:var(--space-1);overflow-x:auto}
+.tp-rule{display:grid;grid-template-columns:minmax(2.4em,auto) auto minmax(0,1fr);gap:0 .5em;align-items:baseline;white-space:nowrap}
+.tp-rule > :first-child{text-align:right}
+.tp-arrow,.tp-bar{color:var(--ink-muted)}
+.tp-bar{padding:0 .3em}
+
+/* code */
+.tp-code{margin:0;font-family:var(--font-mono);font-size:.95rem;line-height:1.6;background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto;white-space:pre;color:var(--ink)}
+.tp-code .kw{color:var(--term);font-weight:500}
+.tp-code .cm{color:var(--ink-muted);font-style:italic}
+
+/* ---------- theory blocks ---------- */
+.tp-def,.tp-thm,.tp-ex{border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-def{background:var(--surface);border:1px solid var(--line)}
+.tp-thm{background:var(--accent-soft)}
+.tp-ex{border:1px dashed var(--line-strong)}
+.tp-def > .tp-label:first-child,.tp-thm > .tp-label:first-child,.tp-ex > .tp-label:first-child{margin-bottom:-2px}
+.tp-thm > .tp-label:first-child{color:var(--accent)}
+.tp-def b,.tp-thm b{font-weight:600}
+.tp-formula{font-family:var(--font-mono);background:var(--surface-sunk);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);overflow-x:auto;line-height:1.8}
+
+/* proof by steps */
+.tp-proof{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-proof .tp-step{padding-top:var(--space-2);border-top:1px solid var(--line)}
+.tp-proof .tp-step:first-of-type{border-top:0;padding-top:0}
+.tp-proof .tp-step[hidden]{display:none}
+.tp-proof .tp-step b{font-weight:600}
+
+/* ---------- interactive ---------- */
+.tp-btn{font:500 .95rem/1.2 var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm);min-height:var(--touch);padding:0 var(--space-4);cursor:pointer;display:inline-flex;align-items:center;gap:var(--space-2)}
+.tp-btn:hover{border-color:var(--accent)}
+.tp-btn:disabled{opacity:.45;cursor:default}
+.tp-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.tp-btn.small{min-height:32px;padding:0 var(--space-3);font-size:.85rem}
+.tp-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.tp-input{font:400 .95rem/1.4 var(--font-mono);color:var(--ink);background:var(--surface-sunk);border:1px solid var(--line-strong);border-radius:var(--radius-md);min-height:var(--touch);padding:var(--space-2) var(--space-3);min-width:0;width:100%}
+textarea.tp-input{min-height:7rem;resize:vertical;line-height:1.6}
+
+.tp-status{display:inline-flex;align-items:center;gap:var(--space-1);font-size:.84rem;font-weight:600;line-height:1.5;padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.tp-status.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-status.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-status.bad{background:var(--bad-soft);color:var(--bad)}
+.tp-status.neutral{background:var(--surface-sunk);color:var(--ink-muted)}
+.tp-verdict{border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);font-weight:500}
+.tp-verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.tp-verdict.wip{background:var(--wip-soft);color:var(--wip)}
+.tp-verdict.bad{background:var(--bad-soft);color:var(--bad)}
+
+.tp-trainer{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.tp-trainer-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line)}
+.tp-trainer-body{padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.tp-trainer-foot{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line);background:var(--surface-sunk)}
+.tp-count{font-family:var(--font-mono);font-size:.86rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+
+.tp-tape{display:flex;gap:3px;overflow-x:auto;padding-block:var(--space-1)}
+.tp-cell{flex:none;min-width:2.2rem;height:2.4rem;display:grid;place-items:center;font-family:var(--font-mono);font-size:1.1rem;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-sm)}
+.tp-cell.cur{background:var(--mark);color:var(--mark-ink);border-color:var(--mark-ink)}
+.tp-cell.done{color:var(--ink-muted)}
+
+/* ---------- stepper: progress line for step-by-step algorithms ---------- */
+.tp-steps{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.tp-phases{display:flex;gap:var(--space-5);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tp-phases::-webkit-scrollbar{display:none}
+.tp-ph{flex:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;padding:0 0 var(--space-2);color:var(--ink-muted);font:500 .95rem/1.3 var(--font-body);cursor:pointer;white-space:nowrap}
+.tp-ph:hover{color:var(--ink)}
+.tp-ph.on{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-phn{color:var(--ink-muted);font-weight:400;font-variant-numeric:tabular-nums;margin-left:6px}
+.tp-track{display:flex;align-items:center;padding:10px 4px}
+.tp-track i{flex:1;min-width:6px;height:2px;background:var(--line)}
+.tp-track i.done{background:var(--accent)}
+.tp-dot{flex:none;position:relative;width:12px;height:12px;border-radius:50%;border:0;padding:0;background:var(--line-strong);cursor:pointer}
+.tp-dot::after{content:"";position:absolute;inset:-10px}
+.tp-dot.done{background:var(--accent)}
+.tp-dot.noop{background:var(--surface);box-shadow:inset 0 0 0 2px var(--line-strong)}
+.tp-dot.noop.done{box-shadow:inset 0 0 0 2px var(--accent)}
+.tp-dot.cur{width:18px;height:18px;background:var(--surface);box-shadow:inset 0 0 0 4px var(--accent)}
+.tp-dot:hover:not(.cur){box-shadow:0 0 0 3px var(--accent-soft)}
+.tp-steps-bar{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:center;justify-content:space-between}
+.tp-steps-pos{font-size:.95rem;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.tp-steps-pos b{color:var(--ink);font-weight:500}
+.tp-seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--radius-sm);overflow:hidden}
+.tp-seg button{border:0;background:var(--surface);color:var(--ink-muted);min-height:36px;padding:0 var(--space-3);font:400 .92rem var(--font-body);cursor:pointer}
+.tp-seg button+button{border-left:1px solid var(--line-strong)}
+.tp-seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);font-weight:500}
+.tp-pager{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.tp-pager .next{margin-left:auto}
+.tp-pager [hidden],.tp-pager[hidden]{display:none}
+
+/* self-check */
+.tp-check{display:flex;flex-direction:column;gap:var(--space-2)}
+.tp-check details{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3)}
+.tp-check summary{cursor:pointer;font-weight:500;min-height:28px}
+.tp-check details p{margin-top:var(--space-2);color:var(--ink-muted)}
+
+/* tables */
+.tp-table{border-collapse:collapse;width:100%;font-size:.97rem}
+.tp-table th,.tp-table td{text-align:left;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line);vertical-align:top}
+.tp-table th{font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+.tp-table td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+
+/* ---------- chrome: navigation ---------- */
+.tp-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+.tp-top-in{display:flex;align-items:center;gap:var(--space-3);min-height:52px}
+.tp-home{font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;white-space:nowrap}
+.tp-home:hover{color:var(--accent)}
+.tp-sections{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tp-sections::-webkit-scrollbar{display:none}
+.tp-sections a{flex:none;padding:var(--space-3) var(--space-3) calc(var(--space-3) - 2px);font-size:.92rem;font-weight:500;color:var(--ink-muted);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.tp-sections a:hover{color:var(--ink)}
+.tp-sections a[aria-current="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tp-tools{display:flex;gap:var(--space-1)}
+.tp-tool{min-width:36px;height:36px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--radius-sm);cursor:pointer;font:600 .82rem var(--font-body)}
+.tp-tool:hover{border-color:var(--accent)}
+.tp-bottom{position:sticky;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tp-bottom-in{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:56px}
+@media (max-width:720px){.tp-home span{display:none}.tp-tools .opt{display:none}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* hover: every enabled control lights up under the cursor (mouse only, not touch) */
+@media (hover:hover){
+  .tp-btn:not(:disabled):hover,.tp-tool:hover,.tp-seg button:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+  .tp-btn.primary:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink));border-color:color-mix(in srgb,var(--accent) 82%,var(--ink));color:var(--on-accent)}
+  .tp-ph:hover{color:var(--accent)}
+}
+
+
+/* ---------- lecture layer: plan sidebar + one section at a time, sticky top bar and bottom pager ---------- */
+html{font-size:calc(18px * var(--zoom,1))}
+@media (max-width:720px){html{font-size:calc(17px * var(--zoom,1))}}
+body{margin:0;background:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+.tp-page input,.tp-page textarea{color:var(--ink)}
+.app{display:grid;grid-template-columns:18rem minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:env(safe-area-inset-top,0px);height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--surface);padding:var(--space-4) var(--space-3) var(--space-6)}
+.side .ttl{font-family:var(--font-display);font-weight:700;font-size:1.05rem;line-height:1.25;margin:var(--space-1) var(--space-2) var(--space-4);text-wrap:balance}
+.side ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.side a{display:grid;grid-template-columns:4.6rem 1fr;gap:var(--space-1);padding:var(--space-2);border-radius:var(--radius-sm);color:var(--ink);text-decoration:none;font-size:.92rem;line-height:1.35}
+.side a .sec{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-muted);padding-top:.12rem}
+.side a:hover{background:var(--surface-sunk)}
+.side a[aria-current="true"]{background:var(--accent-soft);font-weight:500}
+.side a[aria-current="true"] .sec{color:var(--accent)}
+@media (min-width:821px){.app.collapsed{grid-template-columns:minmax(0,1fr)}.app.collapsed .side{display:none}}
+.main{min-width:0;display:flex;flex-direction:column}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-5);background:var(--surface);border-bottom:1px solid var(--line);min-height:52px}
+.bar .where{font-size:.92rem;color:var(--ink-muted);min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{flex:1;padding:var(--space-5) var(--space-6) var(--space-7);max-width:96rem;width:100%}
+.slide-head{margin-bottom:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1)}
+.pager-bar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) var(--space-5) calc(var(--space-2) + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+.pager-bar .tp-btn{display:block;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:38px}
+.pager-bar .tp-btn.ghost{visibility:hidden}
+@media (max-width:1100px){.tp-cols,.title-slide,.two{grid-template-columns:minmax(0,1fr)!important}}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;width:min(19rem,85vw);z-index:20;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.25)}
+  .side.open{transform:none}
+  .stage{padding:var(--space-4) var(--space-4) var(--space-6)}
+  .bar,.pager-bar{padding-left:var(--space-4);padding-right:var(--space-4)}
+  .tp-home span,#fsBtn,#zoomOut,#zoomIn{display:none}
+}
+@media (prefers-reduced-motion:reduce){.side{transition:none}}
+
+.title-slide{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--space-6);align-items:start}
+.plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:var(--space-2)}
+.plan a{display:block;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);text-decoration:none;color:var(--ink);font-size:.92rem;line-height:1.4}
+.plan a:hover{border-color:var(--accent)}
+.plan a b{font-family:var(--font-mono);font-weight:500;font-size:.8rem;color:var(--ink-muted);display:block}
+.tp-page ul.tight,.tp-page ol.tight{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:var(--space-1)}
+.kw{color:var(--term);font-family:var(--font-mono)}
+.tag{font-size:.84rem;background:var(--surface-sunk);color:var(--ink-muted);padding:.05rem .5rem;border-radius:var(--radius-sm);white-space:nowrap}
+.fld{display:flex;flex-direction:column;gap:var(--space-1);font-size:.88rem;color:var(--ink-muted);min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-3)}
+.err{color:var(--bad);font-size:.92rem}
+
+
+/* ---------- terms ---------- */
+.term{font-family:var(--font-mono);font-size:.95rem;line-height:1.85;overflow-wrap:anywhere}
+.term .cf{font-weight:600}
+.term .bf{color:var(--term)}
+.term .dn{color:var(--nt)}
+.term .cst{text-decoration:overline;text-decoration-thickness:1.5px}
+.term .pend{color:var(--wip)}
+.term .pend code{font-family:inherit;color:var(--ink)}
+.term .next{outline:1.5px dashed var(--accent);outline-offset:1px;border-radius:3px}
+.term .fresh{background:var(--mark);color:var(--mark-ink);border-radius:3px}
+.term .fresh .pend,.term .fresh .bf,.term .fresh .dn,.term .fresh .pend code{color:inherit}
+.box{background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);overflow-x:auto}
+.pre{white-space:pre;overflow-wrap:normal}
+.hist{display:flex;flex-direction:column;gap:0;max-height:24rem;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md)}
+.hist div{padding:var(--space-1) var(--space-3);border-top:1px solid var(--line)}
+.hist div:first-child{border-top:0}
+.hist div.cur{background:var(--accent-soft)}
+.rulebox{font-size:.92rem;display:flex;flex-direction:column;gap:var(--space-1);min-height:1.6em}
+.rulebox .rn{font-family:var(--font-mono);color:var(--accent);font-weight:600}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:30rem;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md)}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2);padding:var(--space-1) var(--space-3);border-top:1px solid var(--line);font-family:var(--font-mono);font-size:.88rem;line-height:1.7}
+.log li:first-child{border-top:0}
+.log li .tx{overflow-wrap:anywhere}
+.log li .ag{font-family:var(--font-body);font-size:.78rem;color:var(--accent);white-space:nowrap;padding-top:.15rem}
+.log li.cur{background:var(--mark);color:var(--mark-ink)}
+.log li.cur .term *{color:inherit}
+.log li.bad{background:var(--bad-soft);color:var(--bad)}
+.choices{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.choices .tp-btn.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.choices .tp-btn.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.choices .tp-btn.missed{border-style:dashed;border-color:var(--ok);color:var(--ok)}
+.rec{font-family:var(--font-mono);font-size:1.15rem;background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto}
+.case{border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2);background:var(--surface)}
+.case details summary{cursor:pointer;font-size:.9rem;color:var(--accent)}
+.res-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-1) var(--space-3);align-items:baseline}
+.res-grid dt{font-size:.88rem;color:var(--ink-muted)}
+.res-grid dd{margin:0;font-family:var(--font-mono);overflow-wrap:anywhere}
+.fig text{font-family:var(--font-body);font-size:13px;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.fig text.m{font-family:var(--font-mono);font-size:12.5px;fill:var(--term)}
+.fig text.big{font-family:var(--font-mono);font-size:15px;font-weight:600;fill:var(--nt)}
+.fig rect{fill:var(--surface);stroke:var(--line-strong)}
+.fig g.on rect{fill:var(--accent-soft);stroke:var(--accent)}
+.fig path,.fig line{fill:none;stroke:var(--line-strong);stroke-width:1.4}
+.fig .acc{stroke:var(--accent);stroke-width:1.8}
+.fig .dash{stroke-dasharray:5 4}
+.fig .ah{fill:var(--line-strong)}
+.fig .ah2{fill:var(--accent)}
+.fig g[data-k]{cursor:pointer}
+</style>
+<style>
+/* ---------- тема 4: доведення, таблиці станів, графік ---------- */
+.proof-ctl{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding-top:var(--space-2);border-top:1px solid var(--line)}
+.tp-proof .tp-step .k{font-family:var(--font-body);font-size:.84rem;color:var(--accent);font-weight:600;margin-right:.35em}
+.yes{color:var(--ok);font-weight:600}
+.no{color:var(--bad);font-weight:600}
+.tp-table td.m{font-family:var(--font-mono);font-size:.88rem;white-space:nowrap}
+.tp-table td.c{text-align:center}
+.tp-table tr.badrow td{background:var(--bad-soft)}
+.tp-table tr.last td{background:var(--accent-soft)}
+.terms{display:flex;flex-direction:column;gap:var(--space-1)}
+.hyp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-2);align-items:center}
+.hyp label{font-family:var(--font-mono);color:var(--nt);font-weight:600;text-align:right;white-space:nowrap}
+.run{display:flex;flex-direction:column;gap:var(--space-2);border-top:1px solid var(--line);padding-top:var(--space-3)}
+.run:first-child{border-top:0;padding-top:0}
+.run h4{margin:0;font:600 .95rem var(--font-body)}
+.chart text{font-family:var(--font-mono);font-size:12px;fill:var(--ink);text-anchor:middle}
+.chart text.ax{fill:var(--ink-muted);font-family:var(--font-body)}
+.chart rect.bar{fill:var(--accent)}
+.chart rect.bar.stop{fill:var(--ok)}
+.chart rect.bar.up{fill:var(--bad)}
+.chart line{stroke:var(--line-strong);stroke-width:1}
+.chart line.lim{stroke:var(--ok);stroke-dasharray:5 4}
+/* long inline formulas wrap on phones instead of widening the page */
+@media (max-width:720px){.tp-prose .tp-m,.tp-check .tp-m,.tp-def .tp-m,.tp-thm .tp-m,.tp-ex .tp-m{white-space:normal;overflow-wrap:anywhere}}
+</style>
+<style>
+/* ---------- рушій нормальних форм ---------- */
+.nf{--muted:var(--ink-muted);--surface-2:var(--surface-sunk);--t:var(--term)}
+/* step card */
+.nf .cards{display:grid;gap:var(--space-4)}
+.nf .step{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-5);display:grid;gap:var(--space-4);min-width:0}
+.nf .step.noop{border-style:dashed}
+.nf .cards.all .step-meta{display:flex}
+.nf .step-meta{display:none;justify-content:space-between;gap:10px;font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+.nf .step h3{font-family:var(--font-display);font-weight:700;font-size:1.3rem;margin:0;text-wrap:balance;line-height:1.3}
+.nf .explain{max-width:48rem}
+.nf .explain p{margin:0 0 .6em}
+.nf .explain p:last-child{margin-bottom:0}
+.nf .explain code{font-family:var(--font-mono);font-size:.95em;color:var(--ink);white-space:nowrap}
+.nf .formula{font-family:var(--font-mono);font-size:.95rem;background:var(--surface-sunk);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);margin:.5em 0 .8em;overflow-x:auto;line-height:1.8}
+.nf .details{display:grid;gap:var(--space-3);min-width:0}
+.nf .details h4{margin:.3em 0 0;font-family:var(--font-body);font-size:.86rem;font-weight:500;color:var(--ink-muted)}
+.nf .iters{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-family:var(--font-mono);font-size:.95rem}
+.nf .iters li{overflow-wrap:anywhere}
+.nf .iters .new{background:var(--mark);color:var(--mark-ink);border-radius:3px;padding:0 3px}
+.nf .iters .new .nt{color:inherit}
+.nf .iters .stable{color:var(--ink-muted)}
+.nf .concl{margin:0;padding:var(--space-2) var(--space-3);background:var(--surface-sunk);border-radius:var(--radius-md);font-size:.95rem}
+.nf .tbl-wrap{overflow-x:auto}
+.nf table.tb{border-collapse:collapse;font-size:.95rem;min-width:100%}
+.nf table.tb th{text-align:left;font-family:var(--font-body);font-weight:500;font-size:.86rem;color:var(--ink-muted);padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line)}
+.nf table.tb td{padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--line);vertical-align:top;font-family:var(--font-mono)}
+.nf table.tb td.txt{font-family:var(--font-body)}
+.nf table.tb tr:last-child td{border-bottom:0}
+.nf .u{text-decoration:underline 2px var(--wip);text-underline-offset:4px}
+.nf .rl{white-space:nowrap}
+.nf .rlist{display:flex;flex-wrap:wrap;gap:6px 16px}
+
+/* grammar view — Grammar component */
+.nf .gram-wrap{border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);background:var(--surface-sunk);display:grid;gap:var(--space-2);min-width:0}
+.nf .gram-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--font-body);font-size:.86rem;color:var(--ink-muted);font-weight:500}
+.nf .badges{display:flex;gap:6px;text-transform:none;letter-spacing:0}
+.nf .badge{padding:1px 8px;border-radius:var(--radius-sm);font-size:.84rem;font-weight:600}
+.nf .badge.add{background:var(--ok-soft);color:var(--ok)}
+.nf .badge.del{background:var(--bad-soft);color:var(--bad)}
+.nf .badge.n{background:var(--surface);color:var(--ink-muted);font-weight:500}
+.nf .gram{font-family:var(--font-mono);font-size:1rem;display:grid;gap:6px;overflow-x:auto;padding-bottom:2px}
+.nf .grow{display:grid;grid-template-columns:minmax(2.6em,auto) auto minmax(0,1fr);gap:0 .5em;align-items:baseline}
+.nf .glhs{text-align:right;white-space:nowrap}
+.nf .glhs.axiom .nt{text-decoration:underline 1.5px;text-underline-offset:4px}
+.nf .ar{color:var(--ink-muted)}
+.nf .galts{display:flex;flex-wrap:wrap;align-items:baseline;row-gap:4px}
+.nf .bar{color:var(--ink-muted);padding:0 .4em}
+.nf .alt{padding:1px 4px;border-radius:3px;white-space:nowrap}
+.nf .alt.add{background:var(--mark);color:var(--mark-ink)}
+.nf .alt.add .nt,.nf .alt.add .t,.nf .alt.add .eps{color:inherit}
+.nf .alt.del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through 1.5px var(--bad)}
+.nf .alt.del .nt,.nf .alt.del .t,.nf .alt.del .eps{color:inherit}
+.nf .alt.bad{background:var(--wip-soft);box-shadow:inset 0 -2px 0 var(--wip)}
+.nf .tag{font:500 .72rem/1 var(--font-body);color:var(--wip);margin-left:6px;vertical-align:2px}
+.nf .gempty{color:var(--ink-muted);font-style:italic}
+.nf .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.86rem;color:var(--ink-muted)}
+.nf .legend span{display:inline-flex;gap:6px;align-items:center}
+.nf .sw{width:16px;height:12px;border-radius:3px;display:inline-block}
+.nf .sw.add{background:var(--mark)}
+.nf .sw.del{background:var(--bad-soft);box-shadow:inset 0 -2px 0 var(--bad)}
+.nf .sw.bad{background:var(--wip-soft);box-shadow:inset 0 -2px 0 var(--wip)}
+/* Notation */
+.nf .nt{color:var(--nt);font-weight:600;font-family:var(--font-mono)}
+.nf .t{color:var(--term);font-family:var(--font-mono)}
+.nf .nt,.nf .t{margin:0 .05em}
+.nf .eps{color:var(--eps);font-style:italic;font-family:var(--font-mono)}
+/* Status */
+.nf .pill{display:inline-block;padding:1px 8px;border-radius:var(--radius-sm);font-size:.84rem;font-weight:600}
+.nf .pill.ok{background:var(--ok-soft);color:var(--ok)}
+.nf .pill.ok::before{content:"✓ "}
+.nf .pill.no{background:var(--bad-soft);color:var(--bad)}
+.nf .pill.no::before{content:"✕ "}
+.nf .pill.warn{background:var(--wip-soft);color:var(--wip)}
+.nf pre.plain{margin:0;font:400 .9rem/1.6 var(--font-mono);background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);overflow-x:auto;white-space:pre}
+
+/* verification */
+.nf .verify{display:grid;gap:var(--space-3)}
+.nf .verify > h3{font-family:var(--font-display);font-weight:700;font-size:1.2rem;margin:var(--space-2) 0 0}
+.nf .vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:var(--space-4)}
+.nf .vcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4);display:grid;gap:var(--space-3);align-content:start;min-width:0}
+.nf .vcard h4{margin:0;font-family:var(--font-display);font-size:1.05rem;font-weight:600}
+.nf .vcard p{margin:0;font-size:.92rem;color:var(--ink-muted)}
+.nf .vrow{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.nf .vrow input[type=text]{flex:1;min-width:120px;min-height:var(--touch);font-family:var(--font-mono);background:var(--surface-sunk);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:0 var(--space-3)}
+.nf .vrow input[type=number]{width:72px;min-height:36px;font-family:var(--font-mono);background:var(--surface-sunk);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:0 var(--space-2)}
+.nf .words{display:flex;flex-wrap:wrap;gap:4px;font-family:var(--font-mono);font-size:.9rem;max-height:200px;overflow:auto}
+.nf .words span{background:var(--surface-sunk);border-radius:var(--radius-sm);padding:1px 7px}
+.nf .words span.miss{background:var(--bad-soft);color:var(--bad)}
+.nf .cyk{border-collapse:separate;border-spacing:3px;font-family:var(--font-mono);font-size:.88rem}
+.nf .cyk td{min-width:52px;height:36px;text-align:center;background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--radius-sm);padding:2px 4px}
+.nf .cyk td.blank{background:transparent;border-color:transparent}
+.nf .cyk td.hit{background:var(--ok-soft);border-color:var(--ok)}
+.nf .cyk td.miss{background:var(--bad-soft);border-color:var(--bad)}
+.nf .cyk td.w{background:transparent;border:0;font-weight:600;color:var(--term)}
+.nf .cyk th{font-weight:500;color:var(--ink-muted);font-size:.78rem;padding-right:4px}
+.nf .deriv{list-style:none;margin:0;padding:0;font-family:var(--font-mono);font-size:.95rem;display:grid;gap:3px;overflow-x:auto}
+.nf .deriv li{display:grid;grid-template-columns:1.6em auto 1fr;gap:6px;white-space:nowrap}
+.nf .deriv .by{color:var(--ink-muted);font-size:.84rem;padding-left:14px}
+.nf .deriv .done{background:var(--ok-soft);border-radius:3px}
+
+.nf sub{font-size:.7em;line-height:0;vertical-align:-.3em}
+</style>
+<style>
+/* ---------- ПР 4 ---------- */
+.vars{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:var(--space-3)}
+.var-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)}
+.var-card .hd{display:flex;gap:var(--space-2);align-items:baseline;justify-content:space-between}
+.var-card .no{font:600 .86rem var(--font-body);color:var(--accent)}
+.var-card .fn{font-size:.84rem;color:var(--ink-muted);font-family:var(--font-mono)}
+.var-card details summary{cursor:pointer;font-size:.9rem;color:var(--accent)}
+.var-card details p{margin-top:var(--space-1);font-size:.94rem}
+.var-card .go{align-self:flex-start}
+.ws-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--space-5);align-items:start}
+@media (max-width:1100px){.ws-grid{grid-template-columns:minmax(0,1fr)}}
+.tp-trainer h4.sub{margin:var(--space-2) 0 0;font:600 .95rem var(--font-body);padding-top:var(--space-3);border-top:1px solid var(--line)}
+.case pre{margin:0}
+.tp-table td.wrap{white-space:normal}
+.tp-table td.acc{color:var(--accent);white-space:nowrap}
+.errline{font-family:var(--font-mono);font-size:.9rem;white-space:pre;overflow-x:auto;background:var(--surface-sunk);color:var(--ink);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);margin:var(--space-2) 0}
+.errline .x{background:var(--bad-soft);color:var(--bad);border-radius:2px}
+.term .bare{background:var(--bad-soft);color:var(--bad);border-radius:3px;padding:0 .1em}
+.dgrid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-1) var(--space-3);margin-top:var(--space-2);font-weight:400;color:var(--ink)}
+.dgrid > span:nth-child(odd){font-size:.84rem;color:var(--ink-muted);padding-top:.2rem}
+details.ref{border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);background:var(--surface)}
+details.ref summary{cursor:pointer;font-weight:500;color:var(--accent)}
+ol.steps{margin:0;padding-left:1.6rem;display:flex;flex-direction:column;gap:var(--space-1);max-height:22rem;overflow:auto;font-size:.88rem}
+ol.steps li{line-height:1.7}
+ol.steps .rn{font-family:var(--font-mono);color:var(--accent);font-weight:600;margin-right:var(--space-2)}
+@media (max-width:720px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+pre.gtxt{margin:0;font:400 .9rem/1.6 var(--font-mono);background:var(--surface-sunk);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);overflow-x:auto;white-space:pre}
+.var-card .hd{justify-content:flex-start}
+.nf .wlist{margin-top:var(--space-1);font-weight:400;color:var(--ink)}
+.nf .wlist span{font-family:var(--font-mono);background:var(--surface);border-radius:var(--radius-sm);padding:0 .35em}
+.nf .step{padding:var(--space-4)}
+.nf .step h3:empty{display:none}
+.nf .step-meta{display:flex!important}
+.tp-trainer-body.nf .step{border:0;padding:0}
+</style>
+
+<style>
+/* ---------- ПР 7 ---------- */
+code.term{font-family:var(--font-mono);font-size:.9rem;line-height:1.7;background:var(--surface-sunk);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-2);display:block;overflow-wrap:anywhere;color:var(--ink)}
+p code.term,.tp-verdict code.term{display:inline;padding:0 .3em;background:transparent}
+code.term .opn{color:var(--term)}
+code.term .vr{color:var(--nt);font-weight:600}
+code.term .fn{color:var(--accent);font-weight:600}
+code.term .bot,.bot{color:var(--bad);font-weight:600}
+.terms{display:flex;flex-direction:column;gap:var(--space-2)}
+.tl{display:flex;flex-direction:column;gap:2px}
+.tp-table.grid{width:auto;font-size:.86rem}
+.tp-table.grid th,.tp-table.grid td{padding:3px 6px;text-align:center}
+.tp-table.grid th{font-family:var(--font-mono)}
+.tp-table.grid td.c{font-family:var(--font-mono);min-width:2rem}
+.tp-table.grid td.u{color:var(--ink-muted);opacity:.55}
+.tp-table.grid td.d{background:var(--ok-soft);color:var(--ok)}
+.tp-table.grid td.bad{background:var(--bad-soft);color:var(--bad);font-weight:600}
+.tp-table.grid td.nt{background:var(--wip-soft);color:var(--wip)}
+.trace{font-family:var(--font-mono);font-size:.84rem;line-height:1.65;background:var(--surface-sunk);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);max-height:24rem;overflow:auto}
+.trace>div{overflow-wrap:anywhere}
+.trace b{color:var(--accent)}
+.ws-top{align-items:flex-end;gap:var(--space-3) var(--space-4)}
+.ws-top .fld{flex:0 1 14rem}
+.ws-task{flex:1 1 20rem;font-size:.95rem}
+@media (min-width:1101px){.ws-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+.tp-seg[hidden]{display:none}
+.tp-seg{flex-wrap:wrap;width:max-content;max-width:100%}
+details.ref[open]>summary{margin-bottom:var(--space-1)}
+</style>
+<style id="ptp-style">
+/* Оформлення «Теорії програмування» у стилі підручника ПТП: лише кольори, шрифти й рамки. */
+:root{
+  --bg:#ffffff;--surface:#ffffff;--surface-sunk:#f6f7f9;--side:#f5f6f8;--hover:#eceef3;
+  --line:#e4e6eb;--line-strong:#a3abba;--scroll:#c5cad4;--ink:#222733;--ink-muted:#626a79;
+  --accent:#34405a;--accent-soft:#eceef3;--on-accent:#ffffff;--link:#3b63b8;--side-mark:#8fa3c7;
+  --nt:#3b63b8;--term:#0f766e;--eps:#626a79;
+  --radius-sm:5px;--radius-md:6px;--radius-lg:6px;
+  --font-display:"PT Sans","Open Sans",system-ui,sans-serif;
+  --font-body:"PT Sans","Open Sans",system-ui,sans-serif;
+  --font-mono:"PT Mono",Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#1f2430;--surface:#1f2430;--surface-sunk:#262c39;--side:#1a1f29;--hover:#283041;
+  --line:#323a4a;--line-strong:#66728a;--scroll:#465064;--ink:#dfe3ea;--ink-muted:#9aa3b5;
+  --accent:#b9c6e0;--accent-soft:#2f3849;--on-accent:#1f2430;--link:#8fb0f5;--side-mark:#7f93b8;
+  --nt:#8fb0f5;--term:#5fcfb5;--eps:#9aa3b5;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1f2430;--surface:#1f2430;--surface-sunk:#262c39;--side:#1a1f29;--hover:#283041;
+  --line:#323a4a;--line-strong:#66728a;--scroll:#465064;--ink:#dfe3ea;--ink-muted:#9aa3b5;
+  --accent:#b9c6e0;--accent-soft:#2f3849;--on-accent:#1f2430;--link:#8fb0f5;--side-mark:#7f93b8;
+  --nt:#8fb0f5;--term:#5fcfb5;--eps:#9aa3b5;
+}}
+/* текст */
+.tp-page{line-height:1.7}
+.tp-page h1,.tp-page h2,.tp-page h3{color:var(--accent);font-weight:700}
+.stage a{color:var(--link);text-decoration:none}
+.stage a:hover{text-decoration:underline}
+code,pre,.tp-m,.tp-code{font-variant-ligatures:none}
+/* бічне меню */
+.side{background:var(--side);padding:20px 0 40px}
+.side .ttl{font-size:.95rem;color:var(--accent);margin:0 22px 14px}
+.side ol{gap:0}
+.side a{border-radius:0;border-left:3px solid transparent;padding:6px 18px 6px 19px;font-size:.86rem;line-height:1.45}
+.side a .sec{font-family:var(--font-body);font-size:.86rem;padding-top:0}
+.side a:hover{background:var(--hover)}
+.side a[aria-current="true"]{background:var(--hover);border-left-color:var(--side-mark);color:var(--accent);font-weight:700}
+.side a[aria-current="true"] .sec{color:var(--ink-muted)}
+/* верхня й нижня панелі */
+.bar .tp-btn,.bar .tp-tool{border-color:transparent;background:none;color:var(--ink-muted);border-radius:8px}
+.bar .tp-btn:hover,.bar .tp-tool:hover{border-color:transparent;background:var(--hover);color:var(--ink)}
+.bar .tp-home{color:var(--link)}
+/* рамки: означення, теореми, приклади */
+.def .tag,.thm .tag,.tp-def b,.tp-thm b,.tp-def>.tp-label:first-child,.tp-thm>.tp-label:first-child{font-weight:700;color:var(--accent)}
+.def,.thm,.tp-def,.tp-thm,.tp-ex{background:color-mix(in srgb,var(--side-mark) 6%,var(--bg));border:1px solid color-mix(in srgb,var(--side-mark) 45%,var(--line))}
+.stage pre,.tp-code{border-color:transparent}
+.tp-table th,.t th{background:var(--side);color:var(--ink);font-weight:700}
+.stage .plan a{border-radius:6px;color:var(--ink)}
+.stage .plan a:hover{text-decoration:none;background:var(--hover)}
+.plan a b{font-family:var(--font-body)}
+/* зміст курсу, проєкт, правила */
+.hero{background:var(--side)}
+.hero .bnf{border-left:0;padding-left:0}
+.tp-page p a,.tp-page li>a:not(.ttl):not([href^="#s"]),.tp-page dd a,.tp-page .links a{color:var(--link);text-decoration:none}
+.tp-page p a:hover,.tp-page dd a:hover,.tp-page .links a:hover{text-decoration:underline}
+.stage .plan a{color:var(--ink)}
+.num{font-family:var(--font-body)}
+/* тема 9: ті самі правила для її власних назв класів */
+.side h1{font-size:.95rem;color:var(--accent);margin:0 22px 14px}
+.slide-head h2,.stage h2,.stage h3{color:var(--accent);font-weight:700}
+.bar .btn{border-color:transparent;background:none;color:var(--ink-muted);border-radius:8px}
+.bar .btn:hover{border-color:transparent;background:var(--hover);color:var(--ink)}
+.bar a{color:var(--link)}
+.lemma{background:color-mix(in srgb,var(--side-mark) 6%,var(--bg));border:1px solid color-mix(in srgb,var(--side-mark) 45%,var(--line))}
+.def .lab,.lemma .lab{font-weight:700;color:var(--accent)}
+/* ε на жовтому тлі успадковує його колір */
+.nw .eps,.pt .eps,.tp-mark .eps,.alt.new .eps{color:inherit}
+/* за посиланням на слайд заголовок не ховається під верхню панель */
+.slide{scroll-margin-top:110px}
+</style>
+
+<div class="tp-page">
+<div class="app">
+<nav class="side" id="side" aria-label="План практичної роботи">
+  <div class="ttl">ПР 7. Рекурсія в мовах програмування. Рекурсивні функції</div>
+  <ol id="toc"></ol>
+</nav>
+<div class="main">
+  <div class="bar">
+    <button class="tp-btn small" id="menuBtn" aria-controls="side" aria-expanded="true">☰ <span id="menuLbl">Сховати план</span></button>
+    <a class="tp-home" href="index.html">← <span>Зміст курсу</span></a>
+    <span class="where" id="where"></span>
+    <div class="tp-tools">
+      <button class="tp-tool" id="zoomOut" aria-label="Зменшити шрифт">A−</button>
+      <button class="tp-tool" id="zoomIn" aria-label="Збільшити шрифт">A+</button>
+      <button class="tp-tool" id="themeBtn" aria-label="Світла або темна тема">◐</button>
+      <button class="tp-tool" id="fsBtn" aria-label="На весь екран">⛶</button>
+    </div>
+  </div>
+  <main class="stage" id="stage">
+
+
+<!-- 0 -->
+<section class="slide" data-sec="ПР 7" data-title="Мета і завдання">
+  <div class="title-slide">
+    <div class="tp-stack">
+      <span class="tp-label">Теорія програмування · Практична робота 7 · Практикум, розд. 3.1</span>
+      <h1>Рекурсія в мовах програмування. Рекурсивні функції</h1>
+      <p class="tp-small">Лекція: <a href="rekursiia.html#s11">тема 12</a> · <a href="#s9" data-i="9">Тренажер</a></p>
+      <p class="tp-muted">Рекурсивна програма — це рівняння <span class="tp-m" data-tex="f = \varphi (f)">f = ϕ(f)</span>, де невідома — сама функція. Його розв’язок будують послідовними наближеннями від всюди невизначеної функції; границя наближень — найменша нерухома точка оператора ϕ — і є семантикою програми. У цій роботі ви пишете рекурсивну SIPL-функцію, будуєте її семантичний терм, наближення, тестуєте їх і доводите правильність програми.</p>
+      <div class="tp-thm"><span class="tp-label">Завдання</span>
+        <ol class="tight">
+          <li>Написати рекурсивну SIPL-функцію.</li>
+          <li>Побудувати семантичний терм.</li>
+          <li>Побудувати 3 апроксимації.</li>
+          <li>Провести тестування апроксимацій на вхідних даних.</li>
+          <li>Довести правильність рекурсивної програми.</li>
+        </ol>
+      </div>
+      <div class="tp-def"><span class="tp-label">Що потрібно знати</span>
+        <p>Семантичні терми SIPL (<a href="semantychni-termy.html">тема 3</a>, <a href="pr2-semantyka.html">ПР 2</a>), ω-області, неперервність і теорему Кнастера–Тарського–Кліні (<a href="rekursiia.html#s11">тема 12</a>), математичну індукцію.</p>
+      </div>
+      <p class="tp-small tp-muted">Порядок роботи: рекурсивні визначення і найменша нерухома точка → рекурсивні функції в SIPL → приклад практикуму в чотирьох кроках → типові помилки → ваша задача в робочому місці. Робоче місце запускає вашу програму на області автотестів, звіряє терм, будує наближення і протоколи тестування та перевіряє гіпотезу для доведення.</p>
+    </div>
+    <div class="tp-stack">
+      <h3>План</h3>
+      <div class="plan" id="plan"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="slide" data-sec="Теорія" data-title="Рекурсивні визначення і найменша нерухома точка" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <div class="tp-def"><span class="tp-label">Рекурсивне визначення</span>
+        <p>Рівняння <span class="tp-m" data-tex="f = \varphi (f)">f = ϕ(f)</span>, де <span class="tp-m" data-tex="\varphi">ϕ</span> — оператор на просторі часткових функцій. Розв’язків може бути кілька або жодного тотального:</p>
+        <ul class="tight">
+          <li><span class="tp-m" data-tex="f(x) = f(x)">f(x) = f(x)</span> — годиться будь-яка функція;</li>
+          <li><span class="tp-m" data-tex="f(x) = f(x) + 1">f(x) = f(x) + 1</span> — тотального розв’язку немає (згадайте парадокси рекурсивних визначень), але всюди невизначена функція підходить.</li>
+        </ul>
+        <p>Семантикою рекурсивної програми вважають <b>найменший</b> розв’язок.</p>
+      </div>
+      <div class="tp-thm"><span class="tp-label">Теорема Кнастера–Тарського–Кліні</span>
+        <p>Неперервне відображення <span class="tp-m" data-tex="\varphi">ϕ</span> ω-області має найменшу нерухому точку <span class="tp-m" data-tex="\mathit{lfp} \varphi  = \bigcup _{k\in \omega} \varphi ^{k}(\bot )">lfp ϕ = ⋃<sub>k∈ω</sub> ϕᵏ(⊥)</span>.</p>
+      </div>
+      <p>Простір часткових функцій з порядком «графік міститься в графіку» — ω-область, найменший елемент <span class="tp-m" data-tex="\bot">⊥</span> — всюди невизначена функція. Оператори, складені з композицій SIPL, неперервні. Тому:</p>
+      <div class="tp-formula">f₀ = ⊥,&nbsp;&nbsp;f<sub>k+1</sub> = ϕ(f<sub>k</sub>),&nbsp;&nbsp;f = ⋃<sub>k</sub> f<sub>k</sub></div>
+      <p class="tp-small">Ланцюг монотонний: якщо <span class="tp-m" data-tex="f_{k}(\mathit{st})">f<sub>k</sub>(st)</span> визначене, то <span class="tp-m" data-tex="f_{k+1}(\mathit{st}) = f_{k}(\mathit{st})">f<sub>k+1</sub>(st) = f<sub>k</sub>(st)</span>. Апроксимація <span class="tp-m" data-tex="f_{k}">f<sub>k</sub></span> — це програма, якій дозволено не більше <span class="tp-m" data-tex="k - 1">k − 1</span> рівнів рекурсивних викликів.</p>
+    </div>
+    <div class="tp-trainer" id="lab">
+      <div class="tp-trainer-head"><h3>Наближення для своєї програми</h3><span class="tag">⊥ — невизначено</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-row" data-role="pre"></div>
+        <label class="fld">Рекурсивна функція<textarea class="tp-input" data-role="p" rows="2" spellcheck="false"></textarea></label>
+        <div data-role="v"></div>
+        <div class="terms" data-role="terms"></div>
+        <div class="tp-seg" data-role="ks"></div>
+        <div data-role="grid"></div>
+        <p class="tp-small tp-muted">Для функції двох аргументів виберіть апроксимацію; «f» — сама програма (∞ — не завершується). Спробуйте функцію 91: її наближення визначені на щораз ширшій області, а границя дорівнює 91 для всіх n ≤ 101.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-sec="Теорія" data-title="Рекурсивні функції в SIPL. Семантичний терм" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <div class="tp-def"><span class="tp-label">Розширення синтаксису SIPL</span>
+        <div class="tp-gram">
+          <div class="tp-rule"><span class="tp-nt">Def</span><span class="tp-arrow">::=</span><span><span class="tp-t">func</span> <span class="tp-nt">f</span>(<span class="tp-nt">X₁</span>, …, <span class="tp-nt">Xₙ</span>) = <span class="tp-nt">E</span></span></div>
+          <div class="tp-rule"><span class="tp-nt">E</span><span class="tp-arrow">::=</span><span><span class="tp-nt">a</span> <span class="tp-bar">|</span> <span class="tp-t">if</span> <span class="tp-nt">b</span> <span class="tp-t">then</span> <span class="tp-nt">E</span> <span class="tp-t">else</span> <span class="tp-nt">E</span> <span class="tp-bar">|</span> <span class="tp-nt">f</span>(<span class="tp-nt">E</span>, …, <span class="tp-nt">E</span>) <span class="tp-bar">|</span> <span class="tp-nt">E</span> ⊕ <span class="tp-nt">E</span></span></div>
+        </div>
+        <p class="tp-small">⊕ — арифметичні операції, <span class="tp-nt tp-m">a</span>, <span class="tp-nt tp-m">b</span> — арифметичні й булеві вирази SIPL.</p>
+      </div>
+      <div class="tp-def"><span class="tp-label">Семантика нових конструкцій</span>
+        <p><b>Суперпозиція в стан</b>: <span class="tp-m" data-tex="S^{X,Y}(f, g_{1}, g_{2})(\mathit{st}) = f(\mathit{st} \nabla  [X\mapsto g_{1}(\mathit{st}), Y\mapsto g_{2}(\mathit{st})])">S<sup>X,Y</sup>(f, g₁, g₂)(st) = f(st ∇ [X↦g₁(st), Y↦g₂(st)])</span> — рекурсивний виклик з новими значеннями параметрів.</p>
+        <p><b>Умовний вираз</b>: <span class="tp-m" data-tex="\mathrm{IF}(p, g_{1}, g_{2})(\mathit{st}) = g_{1}(\mathit{st})">IF(p, g₁, g₂)(st) = g₁(st)</span>, якщо <span class="tp-m" data-tex="p(\mathit{st}) = \mathit{true}">p(st) = true</span>; <span class="tp-m" data-tex="g_{2}(\mathit{st})">g₂(st)</span>, якщо <span class="tp-m" data-tex="\mathit{false}">false</span>.</p>
+        <p>Решта — як у ПР 2: <span class="tp-m" data-tex="X{\Rightarrow}">X⇒</span> — розіменування, <span class="tp-m" data-tex="S^{2}(\mathit{op}, g_{1}, g_{2})">S²(op, g₁, g₂)</span> — бінарна суперпозиція, константи — сталі функції.</p>
+      </div>
+    </div>
+    <div class="tp-stack">
+      <div class="tp-ex"><span class="tp-label">Від програми до оператора ϕ</span>
+        <p>Тіло функції записуємо термом, у якому <span class="tp-m" data-tex="f">f</span> — змінна. Для прикладу практикуму</p>
+        <pre class="gtxt">func f(X, Y) = if X &lt; Y then 0 else f(X − Y, Y) + 1</pre>
+        <p>отримуємо</p>
+        <div class="tp-formula">ϕ(f) = IF(S²(less, X⇒, Y⇒), 0,<br>&nbsp;&nbsp;S²(add, S<sup>X,Y</sup>(f, S²(sub, X⇒, Y⇒), Y⇒), 1))</div>
+      </div>
+      <div class="tp-def"><span class="tp-label">Правила спрощення з ⊥</span>
+        <ul class="tight">
+          <li><span class="tp-m" data-tex="S^{2}(\mathit{op}, \ldots , \bot , \ldots ) = \bot">S²(op, …, ⊥, …) = ⊥</span>, <span class="tp-m" data-tex="S^{X,Y}(\bot , \ldots ) = \bot">S<sup>X,Y</sup>(⊥, …) = ⊥</span> — суперпозиції строгі;</li>
+          <li><span class="tp-m" data-tex="\mathrm{IF}(p, \bot , \bot ) = \bot">IF(p, ⊥, ⊥) = ⊥</span>, але <span class="tp-m" data-tex="\mathrm{IF}(p, 0, \bot )">IF(p, 0, ⊥)</span> вже не спрощується: на станах, де умова істинна, вона визначена.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-sec="Приклад" data-title="Крок 1. Програма і семантичний терм" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <div class="tp-thm"><span class="tp-label">Завдання прикладу</span>
+        <p>Побудувати рекурсивну SIPL-функцію для обчислення <span class="tp-m" data-tex="x \div  y">x ÷ y</span> (<span class="tp-m" data-tex="x, y &gt; 0">x, y &gt; 0</span>), семантичний терм, три апроксимації, протестувати їх на <span class="tp-m" data-tex="x = 7, y = 4">x = 7, y = 4</span> і довести правильність програми.</p>
+      </div>
+      <p><b>База рекурсії:</b> при <span class="tp-m" data-tex="x &lt; y">x &lt; y</span> маємо <span class="tp-m" data-tex="x \div  y = 0">x ÷ y = 0</span>. <b>Рекурсивний перехід:</b> при <span class="tp-m" data-tex="x \geq  y">x ≥ y</span> <span class="tp-m" data-tex="x \div  y = (x - y) \div  y + 1">x ÷ y = (x − y) ÷ y + 1</span>. Звідси:</p>
+      <pre class="gtxt">func f(X, Y) = if X &lt; Y then 0 else f(X − Y, Y) + 1</pre>
+      <p>Семантичний терм будуємо індукцією за структурою тіла, як у ПР 2: умова <span class="tp-m" data-tex="X &lt; Y">X &lt; Y</span> — <span class="tp-m" data-tex="S^{2}(\mathit{less}, X{\Rightarrow}, Y{\Rightarrow})">S²(less, X⇒, Y⇒)</span>, виклик <span class="tp-m" data-tex="f(X - Y, Y)">f(X − Y, Y)</span> — суперпозиція в стан, додавання одиниці — <span class="tp-m" data-tex="S^{2}(\mathit{add}, \ldots , 1)">S²(add, …, 1)</span>.</p>
+      <div id="exTerm" class="tp-scroll"></div>
+    </div>
+    <div class="tp-stack">
+      <div class="tp-def"><span class="tp-label">Чому саме S<sup>X,Y</sup></span>
+        <p>Виклик <span class="tp-m" data-tex="f(X - Y, Y)">f(X − Y, Y)</span> означає: обчислити нові значення параметрів у поточному стані і застосувати <span class="tp-m" data-tex="f">f</span> до зміненого стану. Порядок індексів у <span class="tp-m" data-tex="S^{X,Y}">S<sup>X,Y</sup></span> відповідає порядку параметрів у заголовку функції.</p>
+      </div>
+      <div class="tp-ex"><span class="tp-label">Перевірте себе</span>
+        <p>Як зміниться терм, якщо записати <span class="tp-m" data-tex="1 + f(X - Y, Y)">1 + f(X − Y, Y)</span>? Аргументи <span class="tp-m" data-tex="\mathit{add}">add</span> поміняються місцями: <span class="tp-m" data-tex="S^{2}(\mathit{add}, 1, S^{X,Y}(\ldots ))">S²(add, 1, S<sup>X,Y</sup>(…))</span>. Семантично це та сама функція, але терм інший.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-sec="Приклад" data-title="Крок 2. Три апроксимації" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Підставляємо в <span class="tp-m" data-tex="\varphi">ϕ</span> попереднє наближення і спрощуємо за правилами з ⊥:</p>
+      <div class="terms" id="exApprox"></div>
+      <p>За термами описуємо функції по випадках:</p>
+      <div class="tp-formula">f₁(st) = 0, якщо st(X) &lt; st(Y); інакше ⊥<br>f₂(st) = 0, якщо st(X) &lt; st(Y); 1, якщо st(Y) ≤ st(X) &lt; 2·st(Y); інакше ⊥</div>
+      <p class="tp-small">Кожне наступне наближення розширює область визначеності на одну «смугу» ширини <span class="tp-m" data-tex="y">y</span> і не змінює вже визначених значень.</p>
+    </div>
+    <div class="tp-trainer" id="exGrid">
+      <div class="tp-trainer-head"><h3>Значення fₖ(st)</h3><span class="tag">рядки — X, стовпці — Y</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-seg" data-role="ks"></div>
+        <div data-role="grid"></div>
+        <p class="tp-small tp-muted">⊥ — апроксимація невизначена. Червоне значення означало б розбіжність із x ÷ y.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-sec="Приклад" data-title="Крок 3. Тестування на вхідних даних" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <p>Застосовуємо апроксимації до стану <span class="tp-m" data-tex="\mathit{st} = [X\mapsto 7, Y\mapsto 4]">st = [X↦7, Y↦4]</span> по черзі, доки не отримаємо визначений результат.</p>
+      <ul class="tight">
+        <li><span class="tp-m" data-tex="f_{0}(\mathit{st}) = \bot (\mathit{st})">f₀(st) = ⊥(st)</span> ↑ — переходимо до наступної.</li>
+        <li><span class="tp-m" data-tex="f_{1}(\mathit{st})">f₁(st)</span>: <span class="tp-m" data-tex="\mathit{less}(7, 4) = \mathit{false}">less(7, 4) = false</span>, друга гілка — ⊥ ↑.</li>
+        <li><span class="tp-m" data-tex="f_{2}(\mathit{st})">f₂(st)</span>: умова хибна, обчислюємо <span class="tp-m" data-tex="S^{X,Y}(f_{1}, S^{2}(\mathit{sub}, X{\Rightarrow}, Y{\Rightarrow}), Y{\Rightarrow})(\mathit{st}) = f_{1}([X\mapsto 3, Y\mapsto 4]) = 0">S<sup>X,Y</sup>(f₁, S²(sub, X⇒, Y⇒), Y⇒)(st) = f₁([X↦3, Y↦4]) = 0</span>, бо <span class="tp-m" data-tex="\mathit{less}(3, 4) = \mathit{true}">less(3, 4) = true</span>. Тоді <span class="tp-m" data-tex="f_{2}(\mathit{st}) = \mathit{add}(0, 1) = 1">f₂(st) = add(0, 1) = 1</span>.</li>
+      </ul>
+      <p>Результат визначений і дорівнює <span class="tp-m" data-tex="7 \div  4 = 1">7 ÷ 4 = 1</span> — тестування успішне. Подальші апроксимації дадуть те саме значення (монотонність).</p>
+    </div>
+    <div class="tp-trainer" id="exTrace">
+      <div class="tp-trainer-head"><h3>Протокол аплікації</h3><span class="tag">st = [X↦7, Y↦4]</span></div>
+      <div class="tp-trainer-body">
+        <div class="tp-seg" data-role="ks"></div>
+        <div data-role="out"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-sec="Приклад" data-title="Крок 4. Доведення правильності" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <div class="tp-proof">
+        <p class="tp-step"><span class="k">1. Гіпотеза.</span>Для <span class="tp-m" data-tex="k \geq  1">k ≥ 1</span>: <span class="tp-m" data-tex="f_{k}(\mathit{st}) = \mathit{st}(X) \div  \mathit{st}(Y)">f<sub>k</sub>(st) = st(X) ÷ st(Y)</span>, якщо <span class="tp-m" data-tex="\mathit{st}(X) &lt; k\cdot \mathit{st}(Y)">st(X) &lt; k·st(Y)</span>; інакше <span class="tp-m" data-tex="f_{k}(\mathit{st})">f<sub>k</sub>(st)</span> ↑. Доводимо індукцією за <span class="tp-m" data-tex="k">k</span>.</p>
+        <p class="tp-step"><span class="k">2. База, k = 1.</span>Гіпотеза дає <span class="tp-m" data-tex="x \div  y">x ÷ y</span> при <span class="tp-m" data-tex="x &lt; y">x &lt; y</span>, тобто 0 (бо <span class="tp-m" data-tex="x, y &gt; 0">x, y &gt; 0</span>), і ⊥ інакше — це збігається з побудованою <span class="tp-m" data-tex="f_{1}">f₁</span>.</p>
+        <p class="tp-step"><span class="k">3. Крок, визначені стани.</span>Нехай гіпотеза справджується для <span class="tp-m" data-tex="n \geq  1">n ≥ 1</span>. Якщо <span class="tp-m" data-tex="x &lt; n\cdot y">x &lt; n·y</span>, то <span class="tp-m" data-tex="f_{n}(\mathit{st})">f<sub>n</sub>(st)</span>↓ і за монотонністю ланцюга <span class="tp-m" data-tex="f_{n+1}(\mathit{st}) = f_{n}(\mathit{st}) = x \div  y">f<sub>n+1</sub>(st) = f<sub>n</sub>(st) = x ÷ y</span>.</p>
+        <p class="tp-step"><span class="k">4. Крок, нова смуга.</span>Нехай <span class="tp-m" data-tex="x \geq  n\cdot y \geq  y">x ≥ n·y ≥ y</span>. Умова <span class="tp-m" data-tex="\mathit{less}(x, y)">less(x, y)</span> хибна, тому <span class="tp-m" data-tex="f_{n+1}(\mathit{st}) = \mathit{add}(f_{n}(\mathit{st} \nabla  [X\mapsto x - y, Y\mapsto y]), 1)">f<sub>n+1</sub>(st) = add(f<sub>n</sub>(st ∇ [X↦x − y, Y↦y]), 1)</span>. Якщо <span class="tp-m" data-tex="n\cdot y \leq  x &lt; (n + 1)\cdot y">n·y ≤ x &lt; (n + 1)·y</span>, то <span class="tp-m" data-tex="x - y &lt; n\cdot y">x − y &lt; n·y</span>, і за припущенням <span class="tp-m" data-tex="f_{n+1}(\mathit{st}) = (x - y) \div  y + 1 = x \div  y">f<sub>n+1</sub>(st) = (x − y) ÷ y + 1 = x ÷ y</span>.</p>
+        <p class="tp-step"><span class="k">5. Крок, поза областю.</span>Якщо <span class="tp-m" data-tex="x \geq  (n + 1)\cdot y">x ≥ (n + 1)·y</span>, то <span class="tp-m" data-tex="x - y \geq  n\cdot y">x − y ≥ n·y</span>, <span class="tp-m" data-tex="f_{n}">f<sub>n</sub></span> на новому стані невизначена, отже невизначене і додавання: <span class="tp-m" data-tex="f_{n+1}(\mathit{st})">f<sub>n+1</sub>(st)</span> ↑. Гіпотезу доведено.</p>
+        <p class="tp-step"><span class="k">6. Границя.</span>Для будь-яких <span class="tp-m" data-tex="x, y &gt; 0">x, y &gt; 0</span> існує <span class="tp-m" data-tex="k">k</span> з <span class="tp-m" data-tex="x &lt; k\cdot y">x &lt; k·y</span>, тому <span class="tp-m" data-tex="f = \bigcup  f_{k}">f = ⋃ f<sub>k</sub></span> визначена всюди і <span class="tp-m" data-tex="f(\mathit{st}) = x \div  y">f(st) = x ÷ y</span>. За теоремою Кнастера–Тарського–Кліні це найменша нерухома точка ϕ, тобто семантика програми. ▄</p>
+        <div class="proof-ctl"><button class="tp-btn small primary" data-role="more" type="button">Наступний крок</button><button class="tp-btn small" data-role="allp" type="button">Усе доведення</button><span class="tp-count" data-role="pc"></span></div>
+      </div>
+    </div>
+    <div class="tp-trainer" id="exHyp">
+      <div class="tp-trainer-head"><h3>Перевірка гіпотези</h3><span class="tag">k = 1 … 7</span></div>
+      <div class="tp-trainer-body">
+        <label class="fld">Область визначеності D<sub>k</sub><input class="tp-input" data-role="d" spellcheck="false"></label>
+        <label class="fld">Значення f<sub>k</sub> на D<sub>k</sub><input class="tp-input" data-role="val" spellcheck="false"></label>
+        <div data-role="out"></div>
+        <p class="tp-small tp-muted">Змінні — параметри функції і <span class="tp-m" data-tex="k">k</span>; операції <span class="tp-m" data-tex="+ - * \mathit{div} \mathit{mod} \text{^}">+ − * div mod ^</span>, порівняння, <span class="tp-m" data-tex="\mathit{and}/\mathit{or}/\mathit{not}">and/or/not</span>, функції <span class="tp-m" data-tex="\mathit{log}(b, y)">log(b, y)</span>, <span class="tp-m" data-tex="\mathit{fact}(n)">fact(n)</span>, <span class="tp-m" data-tex="\mathit{dfact}(n)">dfact(n)</span>. Спробуйте <span class="tp-m" data-tex="X \leq  k*Y">X ≤ k*Y</span>, щоб побачити, де гіпотеза ламається.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-sec="Помилки" data-title="Типові помилки" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <div class="tp-scroll"><table class="tp-table">
+        <thead><tr><th>Помилка</th><th>Як правильно</th></tr></thead>
+        <tbody>
+          <tr><td>першою апроксимацією взято базовий випадок (<span class="tp-m" data-tex="f_{0} = 0">f₀ = 0</span>)</td><td><span class="tp-m" data-tex="f_{0} = \bot">f₀ = ⊥</span>; базовий випадок з’являється у <span class="tp-m" data-tex="f_{1}">f₁</span></td></tr>
+          <tr><td>рекурсивний виклик записано як <span class="tp-m" data-tex="f(S^{2}(\mathit{sub}, X{\Rightarrow}, Y{\Rightarrow}), Y{\Rightarrow})">f(S²(sub, X⇒, Y⇒), Y⇒)</span></td><td>суперпозиція в стан: <span class="tp-m" data-tex="S^{X,Y}(f, S^{2}(\mathit{sub}, X{\Rightarrow}, Y{\Rightarrow}), Y{\Rightarrow})">S<sup>X,Y</sup>(f, S²(sub, X⇒, Y⇒), Y⇒)</span></td></tr>
+          <tr><td><span class="tp-m" data-tex="\mathrm{IF}(p, 0, \bot )">IF(p, 0, ⊥)</span> спрощено до ⊥</td><td>спрощується лише строга суперпозиція з ⊥ або <span class="tp-m" data-tex="\mathrm{IF}(p, \bot , \bot )">IF(p, ⊥, ⊥)</span></td></tr>
+          <tr><td>тестування зупинено на першій невизначеній апроксимації</td><td>брати наступні, доки результат не стане визначеним</td></tr>
+          <tr><td>у гіпотезі не вказано, де <span class="tp-m" data-tex="f_{k}">f<sub>k</sub></span> невизначена</td><td>гіпотеза — і значення, і область визначеності <span class="tp-m" data-tex="D_{k}">D<sub>k</sub></span></td></tr>
+          <tr><td>доведено лише гіпотезу про <span class="tp-m" data-tex="f_{k}">f<sub>k</sub></span></td><td>ще потрібна границя: кожен стан потрапляє в деяку <span class="tp-m" data-tex="D_{k}">D<sub>k</sub></span></td></tr>
+          <tr><td>рекурсія не наближається до бази (наприклад, <span class="tp-m" data-tex="f(X + Y, Y)">f(X + Y, Y)</span>)</td><td>аргумент має зменшуватися до базового випадку; інакше границя — ⊥</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="tp-trainer" id="q7">
+      <div class="tp-trainer-head"><h3>Перевірте себе</h3><span class="tp-count" data-role="score"></span></div>
+      <div class="tp-trainer-body"><div class="tp-stack" data-role="cases"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-sec="Варіанти" data-title="Перелік задач" hidden>
+  <div class="tp-stack">
+    <p>Для своєї задачі напишіть рекурсивну SIPL-функцію, побудуйте семантичний терм і три апроксимації, протестуйте апроксимації на вхідних даних і доведіть правильність програми.</p>
+    <p class="tp-small tp-muted">Підказка дає рекурсивне співвідношення, але не готову програму. Перевіряйте кожен крок у робочому місці; доведення пишіть самі.</p>
+    <div class="vars" id="varList"></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-sec="Робоче місце" data-title="Перевірка своєї задачі" hidden>
+  <div class="tp-trainer" id="ws">
+    <div class="tp-trainer-head"><h3>Робоче місце ПР 7</h3><span class="tag">програма · терм · fₖ · тести · гіпотеза</span></div>
+    <div class="tp-trainer-body">
+      <div class="tp-row ws-top">
+        <label class="fld">Задача<select class="tp-input" data-role="var"></select></label>
+        <div class="ws-task" data-role="task"></div>
+      </div>
+      <div class="ws-grid">
+        <div class="tp-stack">
+          <label class="fld">1. Рекурсивна функція<textarea class="tp-input" data-role="p" rows="3" spellcheck="false"></textarea></label>
+          <div data-role="vp"></div>
+          <label class="fld">2. Семантичний терм ϕ(f)<textarea class="tp-input" data-role="t" rows="3" spellcheck="false"></textarea></label>
+          <div data-role="vt"></div>
+          <p class="tp-small tp-muted">Запис як у практикумі: <span class="tp-m" data-tex="S2(\mathit{add}, \ldots )">S2(add, …)</span> або <span class="tp-m" data-tex="S^{2}">S²</span>, <span class="tp-m" data-tex="X{\Rightarrow}">X⇒</span> або <span class="tp-m" data-tex="X=&gt;">X=&gt;</span>, суперпозиція <span class="tp-m" data-tex="\mathrm{SX},Y(f, \ldots )">SX,Y(f, …)</span> або <span class="tp-m" data-tex="S\text{^}\{X,Y\}(f, \ldots )">S^{X,Y}(f, …)</span>; базові функції add, sub, mult, div, mod, less, leq, gr, geq, eq, neq, and, or, neg.</p>
+        </div>
+        <div class="tp-stack">
+          <details class="ref"><summary>3. Апроксимації f₁, f₂, f₃ (перевірте свої)</summary><div class="terms" data-role="apx" style="margin-top:var(--space-2)"></div></details>
+          <div data-role="gridbox"><div class="tp-seg" data-role="ks"></div><div data-role="grid"></div></div>
+          <h4 class="sub">4. Тестування на вхідних даних</h4>
+          <div data-role="tests"></div>
+          <h4 class="sub">5. Гіпотеза для доведення</h4>
+          <label class="fld">Область визначеності D<sub>k</sub><input class="tp-input" data-role="d" spellcheck="false"></label>
+          <label class="fld">Значення f<sub>k</sub> на D<sub>k</sub><input class="tp-input" data-role="val" spellcheck="false"></label>
+          <div data-role="vh"></div>
+        </div>
+      </div>
+      <details class="ref" data-role="refbox"><summary>Еталонне розв’язання</summary><div style="margin-top:var(--space-2)" data-role="ref"></div></details>
+    </div>
+    <div class="tp-trainer-foot">
+      <span class="tp-small tp-muted">Відповіді зберігаються в цьому браузері окремо для кожної задачі. Перевірка на скінченній області не замінює доведення.</span>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-sec="Підсумки" data-title="Звіт і контрольні питання" hidden>
+  <div class="tp-cols">
+    <div class="tp-prose">
+      <h3>Що має бути у звіті</h3>
+      <ol class="tight">
+        <li>Рекурсивна SIPL-функція з поясненням бази і рекурсивного переходу.</li>
+        <li>Семантичний терм <span class="tp-m" data-tex="\varphi (f)">ϕ(f)</span>.</li>
+        <li>Апроксимації <span class="tp-m" data-tex="f_{0} = \bot , f_{1}, f_{2}">f₀ = ⊥, f₁, f₂</span> (терми зі спрощеннями) і їх опис по випадках.</li>
+        <li>Протокол застосування апроксимацій до вхідних даних до першого визначеного результату.</li>
+        <li>Гіпотеза про <span class="tp-m" data-tex="f_{k}">f<sub>k</sub></span> (значення та область), доведення індукцією, обчислення границі.</li>
+      </ol>
+      <div class="tp-def"><span class="tp-label">Самоперевірка перед здачею</span>
+        <ul class="tight">
+          <li>Автотести програми проходять на всій області.</li>
+          <li>Терм збігається з термом вашої програми.</li>
+          <li>Гіпотеза збігається з <span class="tp-m" data-tex="f_{1} \ldots  f_{7}">f₁ … f₇</span>, і кожен стан рано чи пізно потрапляє в <span class="tp-m" data-tex="D_{k}">D<sub>k</sub></span>.</li>
+        </ul>
+      </div>
+      <p>Назад: <a href="pr6-nakachka.html">ПР 6</a>. Проєктна робота: <a href="proekt.html">окрема сторінка з завданням</a>. <a href="index.html">← Зміст курсу</a></p>
+    </div>
+    <div class="tp-stack">
+      <h3>Контрольні питання</h3>
+      <div class="tp-check">
+        <details><summary>1. Що таке рекурсивне визначення?</summary><p>Рівняння, у якому визначуваний об’єкт входить у праву частину: f = ϕ(f).</p></details>
+        <details><summary>2. Які парадокси пов’язані з рекурсивними визначеннями?</summary><p>Визначення може не мати розв’язку (f(x) = f(x) + 1 серед тотальних функцій, парадокс Рассела) або мати багато (f = f).</p></details>
+        <details><summary>3. Який метод застосовують для розв’язання рекурсивних рівнянь?</summary><p>Метод послідовних наближень від найменшого елемента; поняття — ω-область, ланцюг, супремум, неперервність.</p></details>
+        <details><summary>4. Що таке ω?</summary><p>Перший граничний (нескінченний) ординал — множина натуральних чисел, індекси наближень.</p></details>
+        <details><summary>5. Що таке ω-область?</summary><p>Частково впорядкована множина з найменшим елементом, у якій кожен ω-ланцюг має супремум.</p></details>
+        <details><summary>6. Яке відображення неперервне?</summary><p>Таке, що зберігає супремуми ω-ланцюгів: ϕ(⋃ fₖ) = ⋃ ϕ(fₖ).</p></details>
+        <details><summary>7. Сформулюйте теорему Кнастера–Тарського–Кліні.</summary><p>Неперервне відображення ω-області має найменшу нерухому точку ⋃ ϕᵏ(⊥).</p></details>
+        <details><summary>8. Яку структуру має множина нерухомих точок?</summary><p>Вона має найменший елемент lfp ϕ; нерухомі точки утворюють ω-область відносно того ж порядку.</p></details>
+        <details><summary>9. Які властивості оператора lfp?</summary><p>lfp сам монотонний і неперервний на просторі неперервних відображень (тема 12, § 12.6).</p></details>
+        <details><summary>10. Як ННТ застосовують до синтаксису і семантики мов?</summary><p>Мова КВ-граматики — найменший розв’язок системи рівнянь (ПР 5); семантика циклів і рекурсивних програм — найменша нерухома точка оператора, побудованого з тіла.</p></details>
+        <details><summary>11. Як визначають рекурсивні розширення SIPL?</summary><p>Додають оголошення функцій і виклики; семантика виклику — суперпозиція в стан S<sup>X,Y</sup>, семантика функції — lfp ϕ.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+  </main>
+  <nav class="pager-bar" aria-label="Сусідні розділи">
+    <button class="tp-btn" id="prev">← Назад</button>
+    <span class="tp-count" id="pos"></span>
+    <button class="tp-btn primary" id="next">Далі →</button>
+  </nav>
+</div>
+</div>
+</div>
+
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const role=(root,r)=>root.querySelector(`[data-role="${r}"]`);
+const norm=s=>s.replace(/\s+/g,' ').trim();
+const SUBD='₀₁₂₃₄₅₆₇₈₉', sub=i=>String(i).split('').map(d=>SUBD[+d]).join('');
+/* ============ доведення по кроках ============ */
+function proofs(){
+  $$('.tp-proof').forEach(P=>{
+    const steps=$$('.tp-step',P); if(!role(P,'more')) return; let k=1;
+    const draw=()=>{ steps.forEach((s,i)=>s.hidden=i>=k); role(P,'pc').textContent=`крок ${k} з ${steps.length}`; role(P,'more').disabled=role(P,'allp').disabled=k>=steps.length; };
+    role(P,'more').onclick=()=>{ k++; draw(); }; role(P,'allp').onclick=()=>{ k=steps.length; draw(); }; draw();
+  });
+}
+
+/* ============ quiz ============ */
+function mcQuiz(R,items,opts={}){
+  let score=0, seen=0;
+  role(R,'cases').innerHTML=items.map((c,i)=>{ const o=c.o||opts.o;
+    return `<div class="case" data-i="${i}"><div>${c.q}</div><div class="choices">${o.map((x,j)=>`<button class="tp-btn small" type="button" data-a="${j}">${x}</button>`).join('')}</div><div data-role="v"></div></div>`; }).join('');
+  role(R,'cases').addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const box=b.closest('.case'); if(box.dataset.done) return; box.dataset.done=1;
+    const c=items[+box.dataset.i], o=c.o||opts.o, ok=+b.dataset.a===c.a; seen++; if(ok) score++;
+    $$('[data-a]',box).forEach(x=>{ if(+x.dataset.a===c.a) x.classList.add(ok?'right':'missed'); else if(x===b) x.classList.add('wrong'); });
+    role(box,'v').innerHTML=`<div class="tp-verdict ${ok?'ok':'bad'}">${ok?'✓':'✕'} ${o[c.a]}. ${c.w}</div>`;
+    role(R,'score').textContent=`правильно ${score} з ${seen}`; });
+}
+
+/* ============ ПР 7: рекурсивні функції SIPL, апроксимації, найменша нерухома точка ============ */
+const BOT={bot:true};
+const isBot=v=>v===BOT;
+class OutOfFuel extends Error{}
+const SUBD7='₀₁₂₃₄₅₆₇₈₉', subk=k=>String(k).split('').map(d=>SUBD7[+d]).join('');
+const showV=v=>isBot(v)?'⊥':v===true?'true':v===false?'false':String(v);
+
+/* ---------- лексер і парсер виразів SIPL ---------- */
+const KW=new Set(['if','then','else','and','or','not','div','mod','true','false','func']);
+function lex(src){
+  const out=[]; let i=0; const s=src;
+  while(i<s.length){ const c=s[i];
+    if(/\s/.test(c)){ i++; continue; }
+    if(/[0-9]/.test(c)){ let j=i; while(j<s.length&&/[0-9]/.test(s[j])) j++; out.push({t:'num',v:+s.slice(i,j),p:i}); i=j; continue; }
+    if(/[\p{L}_]/u.test(c)){ let j=i; while(j<s.length&&/[\p{L}0-9_′']/u.test(s[j])) j++; const w=s.slice(i,j); out.push({t:KW.has(w.toLowerCase())?'kw':'id',v:KW.has(w.toLowerCase())?w.toLowerCase():w.replace(/'/g,'′'),p:i}); i=j; continue; }
+    const two=s.slice(i,i+2);
+    if(['<=','>=','!=','<>','=>','->'].includes(two)){ out.push({t:'op',v:{'<=':'≤','>=':'≥','!=':'≠','<>':'≠','=>':'⇒','->':'⇒'}[two],p:i}); i+=2; continue; }
+    if('+-−*·×/<>=≤≥≠()^,'.includes(c)){ out.push({t:'op',v:{'−':'-','·':'*','×':'*','/':'div'}[c]||c,p:i}); i++; continue; }
+    const e=new Error(`незрозумілий символ «${c}»`); e.pos=i; throw e;
+  }
+  out.push({t:'end',p:s.length}); return out;
+}
+/* opts: {fname, params:Set, vars:Set, builtins:Set, pow:bool} */
+function parseE(toks,opts){
+  let i=0; const pk=()=>toks[i], nx=()=>toks[i++];
+  const err=(m,t=pk())=>{ const e=new Error(m); e.pos=t.p; throw e; };
+  const isKw=v=>pk().t==='kw'&&pk().v===v, isOp=v=>pk().t==='op'&&pk().v===v;
+  const expect=(v,what)=>{ if(isOp(v)||isKw(v)) return nx(); err(`очікується «${what||v}»`); };
+  function expr(){ if(isKw('if')){ nx(); const c=expr(); expect('then'); const a=expr(); if(!isKw('else')) err('після then … очікується else'); nx(); const b=expr(); return {k:'if',c,a,b}; } return or(); }
+  function or(){ let a=and(); while(isKw('or')){ nx(); a={k:'bin',op:'or',a,b:and()}; } return a; }
+  function and(){ let a=not(); while(isKw('and')){ nx(); a={k:'bin',op:'and',a,b:not()}; } return a; }
+  function not(){ if(isKw('not')){ nx(); return {k:'not',a:not()}; } return rel(); }
+  function rel(){ const a=add(); if(pk().t==='op'&&['<','>','=','≤','≥','≠'].includes(pk().v)){ const op=nx().v; return {k:'bin',op,a,b:add()}; } return a; }
+  function add(){ let a=mul(); while(isOp('+')||isOp('-')){ const op=nx().v; a={k:'bin',op,a,b:mul()}; } return a; }
+  function mul(){ let a=pw(); while(isOp('*')||isKw('div')||isKw('mod')||isOp('div')){ const op=nx().v; a={k:'bin',op,a,b:pw()}; } return a; }
+  function pw(){ const a=un(); if(isOp('^')){ if(!opts.pow) err('степінь ^ у програмі недоступний: виразіть його рекурсією'); nx(); return {k:'bin',op:'^',a,b:pw()}; } return a; }
+  function un(){ if(isOp('-')){ nx(); return {k:'neg',a:un()}; } return atom(); }
+  function atom(){ const t=pk();
+    if(t.t==='num'){ nx(); return {k:'num',v:t.v}; }
+    if(t.t==='kw'&&(t.v==='true'||t.v==='false')){ nx(); return {k:'bool',v:t.v==='true'}; }
+    if(t.t==='kw'&&t.v==='if') return expr();
+    if(isOp('(')){ nx(); const e=expr(); expect(')'); return e; }
+    if(t.t==='id'){ nx();
+      if(isOp('(')){ nx(); const args=[]; if(!isOp(')')){ args.push(expr()); while(isOp(',')){ nx(); args.push(expr()); } } expect(')');
+        if(t.v===opts.fname) return {k:'call',args,p:t.p};
+        if(opts.builtins&&opts.builtins.has(t.v)) return {k:'fn',f:t.v,args};
+        err(`невідома функція ${t.v}`,t); }
+      if(opts.vars.has(t.v)) return {k:'var',v:t.v};
+      err(t.v===opts.fname?`${t.v} — функція, її треба викликати з аргументами`:`невідома змінна ${t.v}${/^\p{Ll}/u.test(t.v)&&opts.vars.has(t.v.toUpperCase())?` (імена змінних — великими літерами: ${t.v.toUpperCase()})`:''}`,t); }
+    err(t.t==='end'?'вираз обірвано':`неочікуване «${t.v}»`); }
+  const e=expr(); if(pk().t!=='end') err(`зайве «${pk().v}»`); return e;
+}
+function parseProg(src){
+  const s=src.replace(/\r?\n/g,' ').trim();
+  const m=/^(?:func\s+)?(\p{Ll}[\p{L}0-9_]*)\s*\(\s*([^)]*)\)\s*=/u.exec(s);
+  if(!m) return {error:'Програма має вигляд: func f(X, Y) = вираз'};
+  const params=m[2].split(',').map(x=>x.trim()).filter(Boolean);
+  for(const p of params) if(!/^\p{Lu}[\p{L}0-9]*$/u.test(p)) return {error:`параметр «${esc(p)}» має бути ім’ям змінної з великої літери`};
+  if(!params.length) return {error:'у функції має бути хоча б один параметр'};
+  if(new Set(params).size<params.length) return {error:'параметри повторюються'};
+  const body=s.slice(m[0].length);
+  try{ const toks=lex(body); const ast=parseE(toks,{fname:m[1],vars:new Set(params)});
+    const calls=[]; walk(ast,n=>{ if(n.k==='call') calls.push(n); });
+    for(const c of calls) if(c.args.length!==params.length) return {error:`виклик ${m[1]} має ${c.args.length} аргумент(и), а параметрів ${params.length}`};
+    return {fname:m[1],params,ast,body,calls:calls.length};
+  }catch(e){ return {error:e.message,pos:e.pos,body}; }
+}
+function walk(n,f){ f(n); for(const k of ['c','a','b']) if(n[k]) walk(n[k],f); if(n.args) n.args.forEach(x=>walk(x,f)); }
+const opsUsed=ast=>{ const s=new Set(); walk(ast,n=>{ if(n.k==='bin'&&['+','-','*','div','mod','^'].includes(n.op)) s.add(n.op); if(n.k==='neg') s.add('-'); }); return s; };
+
+/* ---------- обчислення: f_k та «справжня» f з обмеженням кроків ---------- */
+const BUILT={log:(b,y)=>{ if(b<2||y<1) return BOT; let r=0; while(y>=b){ y=Math.floor(y/b); r++; } return r; },
+  fact:n=>{ if(n<0) return BOT; let r=1; for(let i=2;i<=n;i++) r*=i; return r; },
+  dfact:n=>{ if(n<0) return BOT; let r=1; for(let i=n;i>1;i-=2) r*=i; return r; },
+  min:(a,b)=>Math.min(a,b), max:(a,b)=>Math.max(a,b), abs:a=>Math.abs(a)};
+function binop(op,a,b){
+  switch(op){
+    case '+': return a+b; case '-': return a-b; case '*': return a*b;
+    case 'div': return b===0?BOT:Math.floor(a/b); case 'mod': return b===0?BOT:a-b*Math.floor(a/b);
+    case '^': return b<0?BOT:a**b;
+    case '<': return a<b; case '>': return a>b; case '=': return a===b; case '≤': return a<=b; case '≥': return a>=b; case '≠': return a!==b;
+  }
+}
+const isBoolOp=op=>['<','>','=','≤','≥','≠'].includes(op);
+/* call(args) — що робити з рекурсивним викликом */
+function ev(n,env,call){
+  switch(n.k){
+    case 'num': return n.v; case 'bool': return n.v; case 'var': return env[n.v];
+    case 'neg': { const a=ev(n.a,env,call); return isBot(a)?BOT:-a; }
+    case 'not': { const a=ev(n.a,env,call); return isBot(a)?BOT:!a; }
+    case 'if': { const c=ev(n.c,env,call); if(isBot(c)) return BOT; return c?ev(n.a,env,call):ev(n.b,env,call); }
+    case 'bin': {
+      if(n.op==='and'||n.op==='or'){ const a=ev(n.a,env,call); if(isBot(a)) return BOT; const b=ev(n.b,env,call); if(isBot(b)) return BOT; return n.op==='and'?a&&b:a||b; }
+      const a=ev(n.a,env,call); if(isBot(a)) return BOT; const b=ev(n.b,env,call); if(isBot(b)) return BOT;
+      if(typeof a!=='number'||typeof b!=='number') return BOT; return binop(n.op,a,b); }
+    case 'fn': { const xs=n.args.map(x=>ev(x,env,call)); if(xs.some(isBot)) return BOT; return BUILT[n.f](...xs); }
+    case 'call': { const xs=n.args.map(x=>ev(x,env,call)); if(xs.some(isBot)) return BOT; return call(xs); }
+  }
+}
+function approx(P,k,args){
+  if(k<=0) return BOT;
+  const env={}; P.params.forEach((p,i)=>env[p]=args[i]);
+  return ev(P.ast,env,xs=>approx(P,k-1,xs));
+}
+/* «справжня» функція: обмеження кількості викликів; повертає {v} або {nt:true} */
+function runF(P,args,fuel=3000){
+  const st={f:fuel};
+  const go=xs=>{ if(--st.f<0) throw new OutOfFuel(); const env={}; P.params.forEach((p,i)=>env[p]=xs[i]); return ev(P.ast,env,go); };
+  try{ const v=go(args); return {v}; }catch(e){ if(e instanceof OutOfFuel) return {nt:true}; if(e instanceof RangeError) return {nt:true}; throw e; }
+}
+/* найменше k, при якому f_k(args) визначене */
+function needK(P,args,maxK=60){ for(let k=0;k<=maxK;k++){ const v=approx(P,k,args); if(!isBot(v)) return {k,v}; } return null; }
+
+/* ---------- семантичний терм ---------- */
+const OPN={'+':'add','-':'sub','*':'mult','div':'div','mod':'mod','<':'less','>':'gr','=':'eq','≤':'leq','≥':'geq','≠':'neq','and':'and','or':'or'};
+function termOf(n,P){
+  switch(n.k){
+    case 'num': return {h:String(n.v)};
+    case 'bool': return {h:String(n.v)};
+    case 'var': return {h:n.v+'⇒',v:true};
+    case 'neg': return {h:'S²',a:[{h:'sub',op:true},{h:'0'},termOf(n.a,P)]};
+    case 'not': return {h:'S¹',a:[{h:'neg',op:true},termOf(n.a,P)]};
+    case 'if': return {h:'IF',a:[termOf(n.c,P),termOf(n.a,P),termOf(n.b,P)]};
+    case 'bin': return {h:'S²',a:[{h:OPN[n.op],op:true},termOf(n.a,P),termOf(n.b,P)]};
+    case 'call': return {h:'SUP',a:[{h:'f',fn:true},...n.args.map(x=>termOf(x,P))]};
+  }
+}
+const isB=t=>t.h==='⊥';
+function substT(t,T){ if(t.h==='f'&&t.fn) return T; if(!t.a) return t; return {...t,a:t.a.map(x=>substT(x,T))}; }
+function simpT(t){
+  if(!t.a) return t;
+  const a=t.a.map(simpT), r={...t,a};
+  if((t.h==='S²'||t.h==='S¹'||t.h==='SUP')&&a.some(isB)) return {h:'⊥'};
+  if(t.h==='IF'&&(isB(a[0])||(isB(a[1])&&isB(a[2])))) return {h:'⊥'};
+  return r;
+}
+function fkTerm(P,k){ let T={h:'⊥'}; const phi=termOf(P.ast,P); for(let i=0;i<k;i++) T=simpT(substT(phi,T)); return T; }
+function supHead(P,html){ const ps=P.params.join(','); return html?`S<sup>${ps}</sup>`:`S^{${ps}}`; }
+function ppT(t,P,html=true,fsub=''){
+  const h=t.h==='SUP'?supHead(P,html):t.h==='f'&&t.fn?(html?`<span class="fn">f${fsub}</span>`:'f'):t.h==='⊥'?(html?'<span class="bot">⊥</span>':'⊥'):t.op&&html?`<span class="opn">${t.h}</span>`:t.v&&html?`<span class="vr">${esc(t.h)}</span>`:esc(t.h);
+  if(!t.a) return h;
+  return h+'('+t.a.map(x=>ppT(x,P,html,fsub)).join(', ')+')';
+}
+const termLen=t=>1+(t.a?t.a.reduce((s,x)=>s+termLen(x),0):0);
+
+/* ---------- розбір терму студента ---------- */
+const ALIAS={mul:'mult',times:'mult',plus:'add',minus:'sub',lt:'less',ls:'less',le:'leq',gt:'gr',greater:'gr',ge:'geq',equal:'eq',ne:'neq',not:'neg'};
+function normTermSrc(s){
+  return s.replace(/^\s*(ϕ|φ|phi|sem)\s*\(\s*f\s*\)\s*=\s*/i,'')
+    .replace(/\s+/g,'').replace(/=>|->|→/g,'⇒').replace(/S\^?\(?2\)?(?=\()/g,'S²').replace(/S\^?\(?1\)?(?=\()/g,'S¹')
+    .replace(/S\^?[{(<]?((?:\p{Lu}[0-9′']*,)*\p{Lu}[0-9′']*)[})>]?(?=\()/gu,(m,ps)=>'SUP['+ps.replace(/,/g,';')+']').replace(/⊥|bot|_\|_/g,'⊥').replace(/'/g,'′');
+}
+function parseTermSrc(src){
+  const s=normTermSrc(src); let i=0;
+  const err=m=>{ const e=new Error(m); e.pos=i; e.s=s; throw e; };
+  function term(){ let j=i; while(j<s.length&&!'(),'.includes(s[j])) j++; const head=s.slice(i,j); if(!head) err('очікується ім’я функції, змінна X⇒ або константа'); i=j;
+    let t={h:head};
+    if(/^SUP\[/.test(head)) t={h:'SUP',ps:head.slice(4,-1)};
+    else if(ALIAS[head.toLowerCase()]) t={h:ALIAS[head.toLowerCase()]};
+    else if(head==='IF'||head==='if') t={h:'IF'};
+    if(s[i]==='('){ i++; t.a=[term()]; while(s[i]===','){ i++; t.a.push(term()); } if(s[i]!==')') err('немає «)»'); i++; }
+    return t; }
+  const t=term(); if(i<s.length) err(`зайве: «${s.slice(i,i+10)}»`); return t;
+}
+function cmpTerm(ref,stu,P,path=[]){
+  /* повертає null або опис першої розбіжності */
+  const h=x=>x.h==='SUP'?'S^{…}':x.h;
+  if(ref.h==='f'&&ref.fn){ if(stu.h==='f'&&!stu.a) return null; return {stu,msg:'тут має бути сама рекурсивна функція f'}; }
+  if(ref.h==='SUP'){ if(stu.h!=='SUP') return {stu,msg:`очікується суперпозиція в стан ${supHead(P,true)}(f, …)`};
+    if(stu.ps!==P.params.join(';')) return {stu,msg:`верхні індекси суперпозиції — параметри функції: ${supHead(P,true)}`}; }
+  else if(ref.h!==stu.h) return {stu,msg:ref.op?'не та базова функція':ref.v?'не та змінна':/^\d+$/.test(ref.h)?'не та константа':ref.h==='IF'?'очікується IF(умова, …, …)':ref.h==='S²'?'очікується бінарна суперпозиція S²(операція, …, …)':`очікується ${esc(h(ref))}`};
+  const ra=ref.a||[], sa=stu.a||[];
+  if(ra.length!==sa.length) return {stu,msg:`кількість аргументів: очікується ${ra.length}, записано ${sa.length}`};
+  for(let j=0;j<ra.length;j++){ const d=cmpTerm(ra[j],sa[j],P); if(d) return d; }
+  return null;
+}
+function stuTermHTML(t,P){ const h=t.h==='SUP'?`S<sup>${esc(t.ps.replace(/;/g,','))}</sup>`:esc(t.h); return t.a?h+'('+t.a.map(x=>stuTermHTML(x,P)).join(', ')+')':h; }
+
+/* ---------- тестування: протокол аплікації f_k ---------- */
+const stHTML=(P,args)=>'['+P.params.map((p,i)=>`${esc(p)}↦${showV(args[i])}`).join(', ')+']';
+function traceK(P,k,args,maxLines=220){
+  const L=[]; const push=(d,h)=>{ if(L.length<maxLines) L.push({d,h}); };
+  function app(k,args,d){
+    push(d,`<b>f${subk(k)}</b>(st), st = ${stHTML(P,args)}`);
+    if(k===0){ push(d+1,`f₀ = ⊥ — всюди невизначена, тому f₀(st) ↑`); return BOT; }
+    const env={}; P.params.forEach((p,i)=>env[p]=args[i]);
+    const v=node(P.ast,env,k,d+1);
+    push(d,`f${subk(k)}(st) = ${isBot(v)?'⊥ ↑':'<b>'+showV(v)+'</b>'}`);
+    return v;
+  }
+  function node(n,env,k,d){
+    if(n.k==='if'){ const c=ev(n.c,env,cc=>approx(P,k-1,cc));
+      const ct=ppT(termOf(n.c,P),P,true,subk(k-1));
+      if(isBot(c)){ push(d,`умова ${ct}(st) невизначена ↑`); return BOT; }
+      push(d,`умова ${ct}(st) = ${condDetail(n.c,env)} = <b>${showV(c)}</b>, отже ${c?'перша':'друга'} гілка`);
+      return node(c?n.a:n.b,env,k,d); }
+    if(!hasCall(n)){ const v=ev(n,env,()=>BOT); push(d,`${ppT(termOf(n,P),P,true,subk(k-1))}(st) = <b>${showV(v)}</b>`); return v; }
+    if(n.k==='call'){ const xs=n.args.map(a=>ev(a,env,c=>{ /* вкладені виклики в аргументах */ return approx(P,k-1,c); }));
+      push(d,`${ppT(termOf(n,P),P,true,subk(k-1))}(st) = f${subk(k-1)}(st∇${stHTML(P,xs)})`);
+      if(xs.some(isBot)){ push(d+1,'аргумент невизначений ↑'); return BOT; }
+      return app(k-1,xs,d+1); }
+    if(n.k==='bin'){ const a=node(n.a,env,k,d); if(isBot(a)) { push(d,`${OPN[n.op]}(⊥, …) ↑`); return BOT; } const b=node(n.b,env,k,d); if(isBot(b)){ push(d,`${OPN[n.op]}(…, ⊥) ↑`); return BOT; }
+      const v=['and','or'].includes(n.op)?(n.op==='and'?a&&b:a||b):binop(n.op,a,b); push(d,`${OPN[n.op]}(${showV(a)}, ${showV(b)}) = <b>${showV(v)}</b>`); return v; }
+    if(n.k==='neg'||n.k==='not'){ const a=node(n.a,env,k,d); if(isBot(a)) return BOT; return n.k==='neg'?-a:!a; }
+    return ev(n,env,c=>approx(P,k-1,c));
+  }
+  function condDetail(c,env){ if(c.k==='bin'&&!hasCall(c)){ const a=ev(c.a,env,()=>BOT), b=ev(c.b,env,()=>BOT); return `${OPN[c.op]}(${showV(a)}, ${showV(b)})`; } return '…'; }
+  const v=app(k,args,0);
+  return {v,html:`<div class="trace">${L.map(l=>`<div style="padding-left:${l.d*1.1}rem">${l.h}</div>`).join('')}${L.length>=maxLines?'<div class="tp-muted">… протокол обрізано</div>':''}</div>`};
+}
+const hasCall=n=>{ let f=false; walk(n,x=>{ if(x.k==='call') f=true; }); return f; };
+
+/* ---------- таблиця наближень ---------- */
+function domVals(dom){ const out=[]; const rec=(i,acc)=>{ if(i===dom.length){ out.push(acc); return; } for(let v=dom[i][0];v<=dom[i][1];v++) rec(i+1,[...acc,v]); }; rec(0,[]); return out; }
+function gridHTML(P,dom,k,refF){
+  const cell=args=>{ const v=k==='∞'?runF(P,args):{v:approx(P,k,args)}; if(v.nt) return '<td class="c nt" title="не завершується за ліміт кроків">∞</td>';
+    if(isBot(v.v)) return '<td class="c u">⊥</td>';
+    const bad=refF&&refF(...args)!==v.v; return `<td class="c d${bad?' bad':''}">${showV(v.v)}</td>`; };
+  if(P.params.length===1){ const [a,b]=dom[0], xs=[]; for(let x=a;x<=b&&xs.length<24;x++) xs.push(x);
+    const ks=k==='all'?[0,1,2,3,4,5,6]:[k];
+    return `<div class="tp-scroll"><table class="tp-table grid"><thead><tr><th>${esc(P.params[0])} →</th>${xs.map(x=>`<th class="c">${x}</th>`).join('')}</tr></thead><tbody>${ks.map(kk=>`<tr><th>f${subk(kk)}</th>${xs.map(x=>{ const v=approx(P,kk,[x]); return isBot(v)?'<td class="c u">⊥</td>':`<td class="c d${refF&&refF(x)!==v?' bad':''}">${showV(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`; }
+  if(P.params.length===2){ const [a,b]=dom[0], [c,d]=dom[1], ys=[]; for(let y=c;y<=d&&ys.length<24;y++) ys.push(y);
+    const rows=[]; for(let x=a;x<=b&&rows.length<20;x++) rows.push(x);
+    return `<div class="tp-scroll"><table class="tp-table grid"><thead><tr><th>${esc(P.params[0])} \\ ${esc(P.params[1])}</th>${ys.map(y=>`<th class="c">${y}</th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr><th>${x}</th>${ys.map(y=>cell([x,y])).join('')}</tr>`).join('')}</tbody></table></div>`; }
+  return '<p class="tp-muted">Таблицю показано лише для функцій одного чи двох аргументів.</p>';
+}
+function gridTool(R,getP,getDom,getRef){
+  const ks=role(R,'ks'); let k=2;
+  const draw=()=>{ const P=getP(); if(!P||P.error){ role(R,'grid').innerHTML=''; return; }
+    const one=P.params.length===1;
+    ks.innerHTML=one?'':[0,1,2,3,4,5,6,'∞'].map(x=>`<button type="button" data-k="${x}" aria-pressed="${String(x)===String(k)}">${x==='∞'?'f':'f'+subk(x)}</button>`).join('');
+    ks.hidden=one;
+    role(R,'grid').innerHTML=gridHTML(P,getDom(P),one?'all':k,getRef&&getRef());
+  };
+  ks.onclick=e=>{ const b=e.target.closest('[data-k]'); if(!b) return; k=b.dataset.k==='∞'?'∞':+b.dataset.k; draw(); };
+  return draw;
+}
+
+/* ---------- гіпотеза для доведення ---------- */
+function parseHypE(src,P){
+  const toks=lex(src); return parseE(toks,{vars:new Set([...P.params,'k']),builtins:new Set(Object.keys(BUILT)),pow:true});
+}
+function hypCheck(P,dom,dSrc,vSrc,refF,K=7){
+  let D,V; try{ D=parseHypE(dSrc,P); }catch(e){ return `<div class="tp-verdict bad">✕ Область: ${esc(e.message)}</div>`; }
+  try{ V=parseHypE(vSrc,P); }catch(e){ return `<div class="tp-verdict bad">✕ Значення: ${esc(e.message)}</div>`; }
+  const pts=domVals(dom); let first=null, checked=0;
+  for(let k=1;k<=K&&!first;k++) for(const args of pts){
+    const env={k}; P.params.forEach((p,i)=>env[p]=args[i]);
+    const inD=ev(D,env,()=>BOT), val=ev(V,env,()=>BOT), fk=approx(P,k,args); checked++;
+    if(typeof inD!=='boolean'){ return '<div class="tp-verdict bad">✕ Область має бути умовою (порівнянням), наприклад <span class="tp-m">X &lt; k*Y</span>.</div>'; }
+    const exp=inD?val:BOT;
+    if(isBot(fk)!==!inD||(!isBot(fk)&&fk!==exp)){ first={k,args,fk,exp,inD}; break; }
+  }
+  if(first){ const f=first; return `<div class="tp-verdict bad">✕ Розбіжність при k = ${f.k}, st = ${stHTML(P,f.args)}: f${subk(f.k)}(st) = ${showV(f.fk)}${isBot(f.fk)?' ↑':''}, а за гіпотезою ${f.inD?showV(f.exp):'⊥ (стан поза областю)'}.</div>`; }
+  let lim='';
+  if(refF){ const env0=a=>{ const e={k:1000}; P.params.forEach((p,i)=>e[p]=a[i]); return e; };
+    const badL=pts.find(a=>{ const v=ev(V,env0(a),()=>BOT); return v!==refF(...a); });
+    lim=badL?`<div class="tp-verdict bad">✕ Але значення не збігається із заданою функцією: при st = ${stHTML(P,badL)} гіпотеза дає ${showV(ev(V,env0(badL),()=>BOT))}, а треба ${showV(refF(...badL))}.</div>`:`<div class="tp-verdict ok">✓ Значення збігається із заданою функцією на всій області перевірки, а кожен стан потрапляє в область D<sub>k</sub> при досить великому k — отже, границя ланцюга дорівнює заданій функції.</div>`;
+    const never=pts.find(a=>{ for(let k=1;k<=200;k++){ const e={k}; P.params.forEach((p,i)=>e[p]=a[i]); if(ev(D,e,()=>BOT)===true) return false; } return true; });
+    if(never&&!badL) lim=`<div class="tp-verdict wip">Стан ${stHTML(P,never)} не потрапляє в область D<sub>k</sub> навіть при k = 200: функція там невизначена.</div>`; }
+  return `<div class="tp-verdict ok">✓ Гіпотеза збігається з f₁ … f${subk(K)} на всіх ${pts.length} станах області перевірки.</div>`+lim;
+}
+
+/* ============ варіанти ============ */
+const V7=[
+ {n:'Приклад практикуму',task:'Обчислити x ÷ y (ціла частка), x, y > 0',inp:[7,4],ops:['+','-'],dom:[[1,14],[1,5]],ref:(x,y)=>Math.floor(x/y),
+  prog:'func f(X, Y) = if X < Y then 0 else f(X − Y, Y) + 1',D:'X < k*Y',V:'X div Y'},
+ {task:'Обчислити x − y, використовуючи функцію − (x, y > 0)',inp:[4,1],ops:['-'],dom:[[1,8],[1,8]],ref:(x,y)=>x-y,
+  prog:'func f(X, Y) = if Y = 0 then X else f(X − 1, Y − 1)',D:'Y < k',V:'X − Y',note:'У тексті практикуму верхні індекси втрачено; завдання прочитано як x − y через віднімання одиниці.'},
+ {task:'Обчислити x mod y (x, y > 0)',inp:[3,2],ops:['+','-'],dom:[[1,14],[1,5]],ref:(x,y)=>x%y,prog:'func f(X, Y) = if X < Y then X else f(X − Y, Y)',D:'X < k*Y',V:'X mod Y'},
+ {task:'Обчислити суму арифметичної прогресії 2, 4, …, 2n, використовуючи +, − (n > 0)',inp:[1],ops:['+','-'],dom:[[1,10]],ref:n=>n*(n+1),prog:'func f(N) = if N = 0 then 0 else f(N − 1) + N + N',D:'N < k',V:'N*(N + 1)'},
+ {task:'Обчислити xʸ, використовуючи *, +, − (x, y > 0)',inp:[5,2],ops:['*','+','-'],dom:[[1,5],[1,6]],ref:(x,y)=>x**y,prog:'func f(X, Y) = if Y = 0 then 1 else f(X, Y − 1) * X',D:'Y < k',V:'X^Y'},
+ {task:'Обчислити [logₓ y], використовуючи div, mod, +, − (x > 1, y > 0)',inp:[3,7],ops:['div','mod','+','-'],dom:[[2,5],[1,30]],ref:(x,y)=>BUILT.log(x,y),prog:'func f(X, Y) = if Y < X then 0 else f(X, Y div X) + 1',D:'Y < X^k',V:'log(X, Y)'},
+ {task:'Перевірити, чи ділиться x на y, використовуючи +, − (x, y > 0)',inp:[9,5],ops:['+','-'],dom:[[1,14],[1,5]],ref:(x,y)=>x%y===0,prog:'func f(X, Y) = if X < Y then X = 0 else f(X − Y, Y)',D:'X < k*Y',V:'X mod Y = 0'},
+ {task:'Обчислити 3ˣ, використовуючи *, +, − (x > 0)',inp:[2],ops:['*','+','-'],dom:[[1,8]],ref:x=>3**x,prog:'func f(X) = if X = 0 then 1 else f(X − 1) * 3',D:'X < k',V:'3^X'},
+ {task:'Обчислити [log₂ n], використовуючи div, mod, +, − (n > 0)',inp:[3],ops:['div','mod','+','-'],dom:[[1,40]],ref:n=>BUILT.log(2,n),prog:'func f(N) = if N < 2 then 0 else f(N div 2) + 1',D:'N < 2^k',V:'log(2, N)'},
+ {task:'Обчислити (2n)!! (n > 0)',inp:[2],ops:['*','+','-'],dom:[[1,8]],ref:n=>BUILT.dfact(2*n),prog:'func f(N) = if N = 0 then 1 else f(N − 1) * (N + N)',D:'N < k',V:'dfact(2*N)'},
+ {task:'Обчислити (2n + 1)!! (n > 0)',inp:[2],ops:['*','+','-'],dom:[[1,8]],ref:n=>BUILT.dfact(2*n+1),prog:'func f(N) = if N = 0 then 1 else f(N − 1) * (N + N + 1)',D:'N < k',V:'dfact(2*N + 1)'},
+ {task:'Обчислити суму геометричної прогресії 1, 2, 4, …, 2ⁿ, використовуючи *, +, − (n > 0)',inp:[3],ops:['*','+','-'],dom:[[1,10]],ref:n=>2**(n+1)-1,prog:'func f(N) = if N = 0 then 1 else f(N − 1) * 2 + 1',D:'N < k',V:'2^(N + 1) − 1'},
+ {task:'Перевірити парність числа n, не використовуючи div, mod (n > 0)',inp:[5],ops:['+','-'],dom:[[1,16]],ref:n=>n%2===0,prog:'func f(N) = if N < 2 then N = 0 else f(N − 2)',D:'N < 2*k',V:'N mod 2 = 0'},
+ {task:'Обчислити суму арифметичної прогресії 3, 6, …, 3n, використовуючи +, − (n > 0)',inp:[3],ops:['+','-'],dom:[[1,10]],ref:n=>3*n*(n+1)/2,prog:'func f(N) = if N = 0 then 0 else f(N − 1) + N + N + N',D:'N < k',V:'3*N*(N + 1) div 2'},
+ {task:'Обчислити суму геометричної прогресії 1, 3, 9, …, 3ⁿ, використовуючи *, +, − (n > 0)',inp:[3],ops:['*','+','-'],dom:[[1,10]],ref:n=>(3**(n+1)-1)/2,prog:'func f(N) = if N = 0 then 1 else f(N − 1) * 3 + 1',D:'N < k',V:'(3^(N + 1) − 1) div 2'}];
+V7.forEach((v,i)=>{ if(!v.n) v.n='Задача '+i; });
+const OPNAME={'+':'+','-':'−','*':'*','div':'div','mod':'mod'};
+const opsText=v=>v.ops.map(o=>OPNAME[o]).join(', ');
+const HINT7=[null,
+ 'Що станеться з різницею, якщо від обох аргументів відняти по 1? Базовий випадок — коли від’ємник став нулем.',
+ 'Остача не змінюється, якщо від x відняти y. Коли x уже менше y, остача — сам x.',
+ 'Сума для n відрізняється від суми для n − 1 одним доданком 2n. Множення недоступне: 2n = n + n.',
+ 'xʸ = xʸ⁻¹ · x; база — y = 0. Рекурсія йде за другим аргументом, x не змінюється.',
+ 'Якщо y ≥ x, то [logₓ y] = [logₓ (y div x)] + 1. База — y < x.',
+ 'Відповідь — істина чи хиба. Віднімайте y, доки x ≥ y; після цього x ділиться на y тоді й лише тоді, коли залишок нуль.',
+ '3ˣ = 3ˣ⁻¹ · 3, база x = 0.',
+ '[log₂ n] = [log₂ (n div 2)] + 1 для n ≥ 2. Скільки наближень потрібно для n = 3?',
+ '(2n)!! = 2 · 4 · … · 2n = (2n − 2)!! · 2n.',
+ '(2n + 1)!! = 1 · 3 · … · (2n + 1) = (2n − 1)!! · (2n + 1).',
+ '1 + 2 + … + 2ⁿ = 2 · (1 + 2 + … + 2ⁿ⁻¹) + 1. Так обходимося без степеня.',
+ 'Парність n збігається з парністю n − 2. Базові випадки — 0 і 1. Зверніть увагу: область визначеності f_k зростає на 2 за крок.',
+ 'Сума для n відрізняється від суми для n − 1 доданком 3n = n + n + n.',
+ '1 + 3 + … + 3ⁿ = 3 · (1 + 3 + … + 3ⁿ⁻¹) + 1.'];
+
+/* ============ слайди теорії ============ */
+const LAB_PRE=[
+ ['x ÷ y (приклад)','func f(X, Y) = if X < Y then 0 else f(X − Y, Y) + 1'],
+ ['факторіал','func f(N) = if N = 0 then 1 else f(N − 1) * N'],
+ ['f(x) = f(x) + 1','func f(N) = f(N) + 1'],
+ ['функція 91','func f(N) = if N > 100 then N − 10 else f(f(N + 11))'],
+ ['лише парні','func f(N) = if N = 0 then 0 else f(N − 2) + 1']];
+const LAB_DOM=P=>P.params.length===1?(/f\(f\(/.test(P.body)?[[88,104]]:[[0,12]]):[[0,14],[1,5]];
+function labTool(){
+  const R=$('#lab'), ta=role(R,'p'); let P=null;
+  role(R,'pre').innerHTML=LAB_PRE.map((p,i)=>`<button class="tp-btn small" type="button" data-i="${i}">${esc(p[0])}</button>`).join('');
+  const draw=gridTool(R,()=>P,()=>LAB_DOM(P));
+  const run=()=>{ P=parseProg(ta.value);
+    if(P.error){ role(R,'v').innerHTML=`<div class="tp-verdict bad">✕ ${esc(P.error)}</div>`; role(R,'grid').innerHTML=''; role(R,'terms').innerHTML=''; return; }
+    role(R,'v').innerHTML='';
+    role(R,'terms').innerHTML=`<div class="tl"><span class="tp-label">ϕ(f) =</span><code class="term">${ppT(termOf(P.ast,P),P)}</code></div>`+[1,2].map(k=>{ const T=fkTerm(P,k); return `<div class="tl"><span class="tp-label">f${subk(k)} = ϕ(f${subk(k-1)}) =</span><code class="term">${termLen(T)>160?'… (терм завеликий)':ppT(T,P)}</code></div>`; }).join('');
+    draw(); };
+  role(R,'pre').onclick=e=>{ const b=e.target.closest('[data-i]'); if(!b) return; ta.value=LAB_PRE[+b.dataset.i][1]; run(); };
+  ta.addEventListener('input',()=>{ clearTimeout(ta._t); ta._t=setTimeout(run,350); });
+  ta.value=LAB_PRE[0][1]; run();
+}
+
+/* ============ слайди прикладу ============ */
+function exTools7(){
+  const v=V7[0], P=parseProg(v.prog);
+  $('#exTerm').innerHTML=`<code class="term">ϕ(f) = ${ppT(termOf(P.ast,P),P)}</code>`;
+  $('#exApprox').innerHTML=[0,1,2,3].map(k=>`<div class="tl"><span class="tp-label">f${subk(k)} =</span><code class="term">${ppT(fkTerm(P,k),P)}</code></div>`).join('');
+  const G=$('#exGrid'); gridTool(G,()=>P,()=>v.dom,()=>v.ref)();
+  const T=$('#exTrace'), ks=role(T,'ks'); let k=2;
+  const drawT=()=>{ ks.innerHTML=[0,1,2,3].map(x=>`<button type="button" data-k="${x}" aria-pressed="${x===k}">f${subk(x)}</button>`).join('');
+    const r=traceK(P,k,v.inp); role(T,'out').innerHTML=r.html+(isBot(r.v)?`<div class="tp-verdict wip">f${subk(k)} на тестових даних невизначена — розглядаємо наступну апроксимацію.</div>`:`<div class="tp-verdict ok">✓ f${subk(k)}(st) = ${showV(r.v)} = 7 ÷ 4. Тестування завершено.</div>`); };
+  ks.onclick=e=>{ const b=e.target.closest('[data-k]'); if(!b) return; k=+b.dataset.k; drawT(); }; drawT();
+  const H=$('#exHyp'), d=role(H,'d'), val=role(H,'val');
+  const runH=()=>{ role(H,'out').innerHTML=hypCheck(P,v.dom,d.value,val.value,v.ref); };
+  d.value=v.D; val.value=v.V; [d,val].forEach(x=>x.addEventListener('input',()=>{ clearTimeout(H._t); H._t=setTimeout(runH,350); })); runH();
+}
+
+/* ============ quiz ============ */
+function quiz7(){
+  mcQuiz($('#q7'),[
+    {q:'Яка функція є першою апроксимацією f₀?',o:['тотожна','всюди невизначена ⊥','нульова'],a:1,w:'Наближення починають з найменшого елемента простору часткових функцій.'},
+    {q:'Чому дорівнює f₁(st) для прикладу на st = [X↦7, Y↦4]?',o:['1','0','⊥ (невизначена)'],a:2,w:'Умова less(7, 4) хибна, а друга гілка містить ⊥.'},
+    {q:'Якщо f<sub>k</sub>(st)↓, то f<sub>k+1</sub>(st)…',o:['може бути невизначеною','визначена і дорівнює f<sub>k</sub>(st)','більша за f<sub>k</sub>(st)'],a:1,w:'Ланцюг наближень монотонний: f<sub>k</sub> ⊆ f<sub>k+1</sub> як графіки.'},
+    {q:'Чому дорівнює S<sup>X,Y</sup>(⊥, g₁, g₂)?',o:['g₁','⊥','залежить від g₂'],a:1,w:'Суперпозиція з невизначеною функцією — всюди невизначена.'},
+    {q:'Рівняння f = ϕ(f) з ϕ(f) = f має розв’язками…',o:['лише ⊥','будь-яку функцію; найменший — ⊥','жодної функції'],a:1,w:'Тому рекурсивній програмі ставлять у відповідність саме найменшу нерухому точку.'},
+    {q:'Що задає програма func f(X, Y) = if X = Y then 0 else f(X − Y, Y) + 1 (x, y > 0)?',o:['x ÷ y для всіх x, y','x ÷ y, коли y ділить x; інакше — невизначеність','помилку синтаксису'],a:1,w:'Якщо x не кратне y, X перескочить через значення Y і рекурсія не завершиться: у найменшій нерухомій точці значення ⊥.'},
+    {q:'Найменша нерухома точка неперервного ϕ дорівнює…',o:['ϕ(⊥)','⋃<sub>k∈ω</sub> ϕᵏ(⊥)','перетину всіх нерухомих точок, побудованому інакше'],a:1,w:'Теорема Кнастера–Тарського–Кліні.'},
+    {q:'Скільки наближень потрібно, щоб обчислити 7 ÷ 4 у прикладі?',o:['f₁','f₂','f₇'],a:1,w:'f₂: один рекурсивний виклик f₁([X↦3, Y↦4]) = 0, далі add(0, 1) = 1. У загальному f<sub>k</sub> визначена при x &lt; k·y.'}
+  ],{});
+}
+
+/* ============ варіанти ============ */
+function varList7(){
+  $('#varList').innerHTML=V7.slice(1).map((v,j)=>`<div class="var-card"><div class="hd"><span class="no">${v.n}</span></div><p>${esc(v.task)}.</p><p class="tp-small tp-muted">Вхідні дані: ${parseProg(v.prog).params.map((p,i)=>p.toLowerCase()+' = '+v.inp[i]).join(', ')}. Операції: ${opsText(v)}, порівняння.</p><details><summary>Підказка</summary><p>${HINT7[j+1]}</p></details><button class="tp-btn small go" type="button" data-v="${j+1}">До робочого місця →</button></div>`).join('');
+  $('#varList').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(!b) return; wsSelect7(+b.dataset.v); go(slides.indexOf($('#ws').closest('.slide'))); });
+}
+
+/* ============ робоче місце ============ */
+let wsSelect7=()=>{};
+function wsTool7(){
+  const R=$('#ws'), sel=role(R,'var'), tp=role(R,'p'), tt=role(R,'t'), td=role(R,'d'), tv=role(R,'val');
+  let vi=0, P=null;
+  sel.innerHTML=V7.map((v,i)=>`<option value="${i}">${v.n}</option>`).join('');
+  const drawG=gridTool(role(R,'gridbox'),()=>P,()=>V7[vi].dom,()=>V7[vi].ref);
+  wsSelect7=i=>{ vi=i; sel.value=String(i); const v=V7[i];
+    role(R,'task').innerHTML=`<b>${esc(v.task)}.</b> Вхідні дані: ${stHTML(parseProg(v.prog),v.inp)}. Дозволені операції: ${opsText(v)}, порівняння, and, or, not.${v.note?`<br><span class="tp-small tp-muted">${esc(v.note)}</span>`:''}`;
+    tp.value=store.get('pr7-p-'+i)??(i===0?v.prog:''); tt.value=store.get('pr7-t-'+i)??(i===0?'ϕ(f) = IF(S2(less, X⇒, Y⇒), 0, S2(add, SX,Y(f, S2(sub, X⇒, Y⇒), Y⇒), 1))':'');
+    td.value=store.get('pr7-d-'+i)??(i===0?v.D:''); tv.value=store.get('pr7-v-'+i)??(i===0?v.V:'');
+    const rp=parseProg(v.prog);
+    role(R,'ref').innerHTML=`<pre class="gtxt">${esc(v.prog)}</pre><p><span class="tp-label">Терм:</span> <code class="term">ϕ(f) = ${ppT(termOf(rp.ast,rp),rp)}</code></p><p><span class="tp-label">Гіпотеза:</span> f<sub>k</sub>(st) = <span class="tp-m">${esc(v.V)}</span>, якщо <span class="tp-m">${esc(v.D)}</span>; інакше ⊥.</p><p class="tp-small tp-muted">Одна з можливих програм; ваша може відрізнятися.</p>`;
+    role(R,'refbox').open=false; check(); };
+  function checkProg(){
+    const v=V7[vi]; P=null;
+    if(!tp.value.trim()) return '<div class="tp-verdict wip">Запишіть функцію: <span class="tp-m">func f(X, Y) = if … then … else …</span></div>';
+    const p=parseProg(tp.value);
+    if(p.error) return `<div class="tp-verdict bad">✕ ${esc(p.error)}</div>${p.pos!==undefined?`<div class="errline">${esc(p.body.slice(0,p.pos))}<span class="x">${esc(p.body[p.pos]||' ')}</span>${esc(p.body.slice(p.pos+1))}</div>`:''}`;
+    P=p; const out=[];
+    if(P.params.length!==v.inp.length) out.push(`<div class="tp-verdict bad">✕ Потрібно ${v.inp.length} параметр(и), а записано ${P.params.length}.</div>`);
+    if(!P.calls) out.push('<div class="tp-verdict bad">✕ Функція не рекурсивна: у тілі немає виклику '+esc(P.fname)+'(…).</div>');
+    const bad=[...opsUsed(P.ast)].filter(o=>!v.ops.includes(o));
+    if(bad.length) out.push(`<div class="tp-verdict bad">✕ Недозволені операції: ${bad.map(o=>OPNAME[o]||o).join(', ')}. Дозволено: ${opsText(v)}.</div>`);
+    if(P.params.length!==v.inp.length){ P=null; return out.join(''); }
+    const pts=domVals(v.dom); let fails=[], nts=[];
+    for(const a of pts){ const r=runF(P,a); if(r.nt) nts.push(a); else if(r.v!==v.ref(...a)) fails.push([a,r.v]); }
+    if(!fails.length&&!nts.length) out.push(`<div class="tp-verdict ok">✓ Автотести: ${pts.length} з ${pts.length} станів області (${v.dom.map((d,i)=>`${esc(P.params[i])} = ${d[0]}…${d[1]}`).join(', ')}) дають правильний результат.</div>`);
+    else out.push(`<div class="tp-verdict bad">✕ Автотести: ${pts.length-fails.length-nts.length} з ${pts.length}.${fails.length?` Неправильно: ${fails.slice(0,4).map(([a,r])=>`${stHTML(P,a)} → ${showV(r)} (треба ${showV(v.ref(...a))})`).join('; ')}.`:''}${nts.length?` Не завершується: ${nts.slice(0,3).map(a=>stHTML(P,a)).join(', ')}.`:''}</div>`);
+    const r=runF(P,v.inp); out.push(`<p class="tp-small">На вхідних даних ${stHTML(P,v.inp)}: ${r.nt?'не завершується':'<b>'+showV(r.v)+'</b>'}.</p>`);
+    return out.join('');
+  }
+  function checkTerm(){
+    if(!P) return '<div class="tp-verdict wip">Спершу потрібна правильно записана програма.</div>';
+    if(!tt.value.trim()) return `<div class="tp-verdict wip">Запишіть терм як у практикумі: <span class="tp-m">ϕ(f) = IF(S2(less, X⇒, Y⇒), 0, …)</span>; суперпозицію в стан — <span class="tp-m">S${P.params.join(',')}(f, …)</span> або <span class="tp-m">S^{${P.params.join(',')}}(f, …)</span>.</div>`;
+    let t; try{ t=parseTermSrc(tt.value); }catch(e){ return `<div class="tp-verdict bad">✕ ${esc(e.message)}</div><div class="errline">${esc(e.s.slice(0,e.pos))}<span class="x">${esc(e.s[e.pos]||' ')}</span>${esc(e.s.slice(e.pos+1))}</div>`; }
+    const d=cmpTerm(termOf(P.ast,P),t,P);
+    return d?`<div class="tp-verdict bad">✕ Підтерм <code class="term">${stuTermHTML(d.stu,P)}</code>: ${d.msg}.</div>`:'<div class="tp-verdict ok">✓ Терм відповідає вашій програмі.</div>';
+  }
+  function check(){
+    store.set('pr7-p-'+vi,tp.value); store.set('pr7-t-'+vi,tt.value); store.set('pr7-d-'+vi,td.value); store.set('pr7-v-'+vi,tv.value);
+    const v=V7[vi];
+    role(R,'vp').innerHTML=checkProg();
+    role(R,'vt').innerHTML=checkTerm();
+    if(P){ role(R,'apx').innerHTML=[1,2,3].map(k=>{ const T=fkTerm(P,k); return `<div class="tl"><span class="tp-label">f${subk(k)} =</span><code class="term">${termLen(T)>200?'… (терм завеликий)':ppT(T,P)}</code></div>`; }).join('');
+      drawG();
+      const nk=needK(P,v.inp);
+      role(R,'tests').innerHTML=(nk?`<p class="tp-small">На вхідних даних уперше визначена апроксимація <b>f${subk(nk.k)}</b>, результат ${showV(nk.v)}${nk.v===v.ref(...v.inp)?' — правильний':' — <span class="no">неправильний</span>'}.</p>`:'<p class="no">Жодна з f₀ … f₆₀ не визначена на вхідних даних.</p>')+
+        [...Array(Math.min(nk?nk.k+1:4,6)).keys()].map(k=>`<details class="ref"><summary>f${subk(k)}(st)</summary>${traceK(P,k,v.inp).html}</details>`).join('');
+      role(R,'vh').innerHTML=td.value.trim()&&tv.value.trim()?hypCheck(P,v.dom,td.value,tv.value,v.ref):'<div class="tp-verdict wip">Запишіть область визначеності D<sub>k</sub> (умову з k) і значення f<sub>k</sub> на ній.</div>';
+    } else { role(R,'apx').innerHTML=''; role(role(R,'gridbox'),'grid').innerHTML=''; role(R,'tests').innerHTML=''; role(R,'vh').innerHTML=''; }
+  }
+  let tm; [tp,tt,td,tv].forEach(el=>el.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(check,450); }));
+  sel.addEventListener('change',()=>wsSelect7(+sel.value));
+  wsSelect7(0);
+}
+
+/* ============ navigation ============ */
+const slides=$$('.slide'); let curS=0;
+function go(i,push=true){
+  curS=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,j)=>s.hidden=j!==curS);
+  $$('#toc a').forEach((a,j)=>a.setAttribute('aria-current',j===curS?'true':'false'));
+  const s=slides[curS]; $('#where').textContent=`${s.dataset.sec} · ${s.dataset.title}`;
+  const pv=$('#prev'), nx=$('#next'), last=slides.length-1;
+  pv.classList.toggle('ghost',curS===0); nx.classList.toggle('ghost',curS===last);
+  pv.textContent=curS>0?`← ${slides[curS-1].dataset.title}`:'← Назад';
+  nx.textContent=curS<last?`${slides[curS+1].dataset.title} →`:'Далі →';
+  pv.title=pv.textContent; nx.title=nx.textContent;
+  $('#pos').textContent=`${curS+1} / ${slides.length}`;
+  if(push){ try{ history.replaceState(null,'','#s'+curS); }catch(e){} }
+  window.scrollTo({top:0}); $('#side').classList.remove('open');
+}
+function buildNav(){
+  slides.forEach((s,i)=>{
+    $('#toc').insertAdjacentHTML('beforeend',`<li><a href="#s${i}" data-i="${i}"><span class="sec">${s.dataset.sec}</span><span>${s.dataset.title}</span></a></li>`);
+    if(i>0){ $('#plan').insertAdjacentHTML('beforeend',`<a href="#s${i}" data-i="${i}"><b>${s.dataset.sec}</b>${s.dataset.title}</a>`);
+      const h=document.createElement('div'); h.className='slide-head'; h.innerHTML=`<span class="tp-label">${s.dataset.sec}</span><h2>${s.dataset.title}</h2>`; s.prepend(h); }
+  });
+  document.addEventListener('click',e=>{ const a=e.target.closest('a[data-i]'); if(a){ e.preventDefault(); go(+a.dataset.i); } });
+  $('#prev').onclick=()=>go(curS-1); $('#next').onclick=()=>go(curS+1);
+  const narrow=matchMedia('(max-width:820px)');
+  const syncMenu=()=>{ const shown=narrow.matches?$('#side').classList.contains('open'):!$('.app').classList.contains('collapsed');
+    $('#menuLbl').textContent=shown?'Сховати план':'План'; $('#menuBtn').setAttribute('aria-expanded',String(shown)); };
+  if(store.get('sipl-plan')==='hidden') $('.app').classList.add('collapsed');
+  $('#menuBtn').onclick=()=>{ if(narrow.matches) $('#side').classList.toggle('open');
+    else { const c=$('.app').classList.toggle('collapsed'); store.set('sipl-plan',c?'hidden':'shown'); } syncMenu(); };
+  try{ narrow.addEventListener('change',syncMenu); }catch(e){}
+  document.addEventListener('click',()=>setTimeout(syncMenu)); syncMenu();
+  document.addEventListener('keydown',e=>{ if(e.target.closest('input,textarea,select')) return; if(e.altKey||e.ctrlKey||e.metaKey) return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'){ e.preventDefault(); go(curS+1); }
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); go(curS-1); } });
+  let z=parseFloat(store.get('tp-zoom'))||1; const setZ=v=>{ z=Math.round(Math.max(.8,Math.min(1.6,v))*10)/10; document.documentElement.style.setProperty('--zoom',z); store.set('tp-zoom',z); }; setZ(z);
+  $('#zoomIn').onclick=()=>setZ(z+.1); $('#zoomOut').onclick=()=>setZ(z-.1);
+  const root=document.documentElement;
+  const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  const saved=store.get('tp-theme'); if(saved==='dark'||saved==='light') root.dataset.theme=saved;
+  $('#themeBtn').onclick=()=>{ const t=isDark()?'light':'dark'; root.dataset.theme=t; store.set('tp-theme',t); };
+  $('#fsBtn').onclick=()=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else { const p=root.requestFullscreen&&root.requestFullscreen(); p&&p.catch(()=>{}); } }catch(e){} };
+  const m=/^#s(\d+)$/.exec(location.hash); go(m?+m[1]:0,false);
+}
+
+
+/* ============ init ============ */
+buildNav(); proofs(); labTool(); exTools7(); quiz7(); varList7(); wsTool7();
+</script>
+</body>
+</html>
